@@ -30,7 +30,7 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 - Root cause: the stable release adds packets, removes the volume-entity packets, and changes existing fields including the `NetworkSettings` trailer, text queue, editor-pack flags, transfer UI options, managed chat, audio enums, and DataStore records.
 - Implementation: select game version `1.26.70` / protocol `2259`, port the reviewed released codec, retain local raw packet and VoxelShapes hooks, and keep capture schema `bedrockdebugproxy.capture.v1`. The paired archive import contract remains unchanged.
 - Evidence and validation: [the 1.26.70 protocol review](research/protocol-1.26.70.md) records official schema evidence, independent codec checks, known source disagreements, and the source/license decision. [AUDIT-0281](audits/AUDIT-0281-protocol-1.26.70.md) records producer checks; [AUDIT-0282](audits/AUDIT-0282-paired-protocol-1.26.70-validation.md) records the matched BedrockPackArchive revision and exact stamped fixture.
-- Status: automated protocol tests and the synthetic producer-to-consumer fixture are required evidence; live client/server interoperability remains pending the focused smoke plan.
+- Status: automated protocol tests and the paired synthetic producer-to-consumer fixture passed. Live client/server interoperability remains pending the focused smoke plan.
 
 ### FIX-0184 - Update the stable metadata baseline to Bedrock 1.26.66
 

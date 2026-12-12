@@ -26,7 +26,7 @@ Advance BedrockDebugProxy from Bedrock 1.26.66 / protocol 2225 to stable Bedrock
 - `tools/quality.ps1` passed, including the complete test suite, build, static analysis, module checks, third-party license inventory, viewer checks, and whitespace validation.
 - Focused protocol tests cover protocol metadata, new packet IDs and directions, removed registrations, NetworkSettings byte order, Text queue position, resource-pack editor flags, Transfer UI optionals, managed chat, string attributes, audio/music enums, DataStore variants, and PlayerAuthInput fields.
 - The vulnerability scan found no vulnerable symbols. Its one module-only finding is GO-2026-6865, which the existing [`AUDIT-0267`](AUDIT-0267-minimal-spawn-release-validation.md) review classifies as unreachable by the project.
-- The BedrockPackArchive compatibility version test and documentation were updated. Its exact stamped-producer importer fixture and consumer build checks remain for the paired validation follow-up, [`AUDIT-0282`](AUDIT-0282-paired-protocol-1.26.70-validation.md).
+- The paired BedrockPackArchive metadata update and exact stamped-producer importer fixture passed; the matching commit and fixture evidence are recorded in [`AUDIT-0282`](AUDIT-0282-paired-protocol-1.26.70-validation.md).
 - No live Bedrock client or server session was run. The focused live smoke plan remains pending.
 
 ## Limits
