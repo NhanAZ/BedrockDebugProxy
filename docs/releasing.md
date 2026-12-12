@@ -12,8 +12,8 @@ When the maintainer says "I want to release", the AI agent should drive this doc
 4. The agent inspects each closed capture, verifies its exact revision, authentication, pack exchange, decryption of every encrypted offered pack, spawn, bidirectional decoded traffic, errors, and artifacts, then generates the sanitized report. The maintainer does not need to run report scripts.
 5. After all required sessions, the agent runs the release gate, prepares the checksum and release notes, and reports any exact blocker. A candidate that adds only allowed Markdown documentation after the matrix may use the documented docs-only equivalence with the original validated runtime revision; the reports themselves must not be edited.
 6. If the maintainer explicitly requested a release, the version is settled, every gate passes, and signing or GitHub access is available, the agent creates and pushes the tag, publishes the release assets, and verifies the result. It must not publish from an incomplete or mismatched validation set.
-7. After the published release is verified, the agent reads the private maintainer handoff README at `https://github.com/NhanAZ-Assets/.github-private/blob/main/profile/README.md`, follows its applicable instructions without copying private content into this repository, synchronizes the recovery mirror, and verifies the refs.
-8. Only after the release, private handoff, and recovery synchronization succeed, the agent removes local captures and derived decrypted resource-pack artifacts. Sanitized reports and release assets remain available; raw captures and decrypted third-party content do not.
+7. After the published release is verified, the agent reads the private maintainer handoff README at `https://github.com/NhanAZ-Assets/.github-private/blob/main/profile/README.md` and follows its applicable instructions without copying private content into this repository.
+8. After the release and private handoff are complete, the agent removes local captures and derived decrypted resource-pack artifacts. Sanitized reports and release assets remain available; raw captures and decrypted third-party content do not.
 
 The remaining sections retain the complete manual procedure so another developer can reproduce and audit what the agent performs.
 
@@ -202,7 +202,7 @@ The release notes file must be reviewed and must not contain credentials, server
 4. Confirm the README quick start matches the released CLI.
 5. Record any external outage, known limitation, or pending compatibility investigation in the release notes instead of silently omitting it.
 
-A release is not complete until the published tag, binary metadata, reports, release notes, private handoff, cleanup, and verified recovery mirror identify the candidate revision and, when docs-only equivalence is used, the separately stated validated runtime revision.
+A release is not complete until the published tag, binary metadata, reports, release notes, private handoff, and cleanup identify the candidate revision and, when docs-only equivalence is used, the separately stated validated runtime revision.
 
 ## 7. Read the private maintainer handoff
 
@@ -212,7 +212,7 @@ If the private repository is unavailable, the agent must not guess the next acti
 
 ## 8. Clean local release artifacts
 
-After the published release, private handoff, and recovery synchronization are verified, remove local raw captures and derived decrypted resource-pack artifacts. Keep sanitized reports under `validation/local/<REVISION>/`, the release assets, Git history, and public-safe audit records. Do not remove a capture before any required private archive or release asset has been independently verified.
+After the published release and private handoff are verified, remove local raw captures and derived decrypted resource-pack artifacts. Keep sanitized reports under `validation/local/<REVISION>/`, the release assets, Git history, and public-safe audit records. Do not remove a capture before any required private archive or release asset has been independently verified.
 
 Use explicit paths and inspect the resolved targets before deletion:
 
@@ -230,34 +230,3 @@ Get-ChildItem -LiteralPath $tempRoot -File -Filter "bedrock-debug-proxy-decrypte
 ```
 
 The second cleanup removes only stale temporary files created by the documented decryption path. If a process is still running, stop it and rerun cleanup. Never delete the entire temporary directory or the ignored `validation/local/` directory.
-
-## 9. Synchronize the source-history backup
-
-The private repository [`NhanAZ/BedrockDebugProxy-Backup`](https://github.com/NhanAZ/BedrockDebugProxy-Backup) is a recovery mirror for Git-tracked source and history. After the release has been verified, push all local branches and tags to this remote and verify that its default branch points to the candidate revision.
-
-Do not mirror ignored captures, authentication state, resource-pack keys, private keys, build output, or other local artifacts. GitHub Release assets are not copied by Git pushes and remain attached to the release itself.
-
-```powershell
-$backupUrl = "https://github.com/NhanAZ/BedrockDebugProxy-Backup.git"
-$configuredBackupUrl = git remote get-url backup 2>$null
-if ($LASTEXITCODE -ne 0) {
-    git remote add backup $backupUrl
-} elseif (($configuredBackupUrl | Select-Object -First 1).TrimEnd('/') -ne $backupUrl.TrimEnd('/')) {
-    throw "The backup remote does not point to $backupUrl"
-}
-
-git push backup --all
-git push backup --tags
-
-$backupRevision = (git ls-remote backup "refs/heads/main" | ForEach-Object { ($_ -split "\s+")[0] } | Select-Object -First 1)
-if ($backupRevision -ne $revision) {
-    throw "Backup main is $backupRevision, expected tested revision $revision"
-}
-
-$backupTag = git ls-remote --tags backup "refs/tags/v$version"
-if (-not $backupTag) {
-    throw "Backup tag v$version was not found"
-}
-```
-
-If the backup remote is unavailable or the ref check fails, retain the published release but report the backup step as incomplete. Do not claim that the recovery mirror is current until the push and verification succeed. Keep the backup repository private and restrict its collaborators and tokens.

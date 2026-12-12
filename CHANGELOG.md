@@ -13,6 +13,10 @@ Supported Bedrock version: 1.26.70 (protocol 2259).
 - Updated the selected Bedrock client metadata and packet codec to stable 1.26.70 / protocol 2259. Added the released packet IDs and fields, removed obsolete volume packet registrations, and retained raw packet observation with capture schema v1.
 - Updated the Go toolchain to 1.27.5 and `golang.org/x/net` to v0.64.0 to address GO-2026-7052.
 
+### Documentation
+
+- Removed the retired private source backup mirror from the release and agent workflows.
+
 ## [0.6.2] - 2026-11-21
 
 Supported Bedrock version: 1.26.62 (protocol 2225).
