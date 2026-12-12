@@ -139,6 +139,17 @@ Each event's `blob.path` points to the exact retained bytes under the capture di
 
 An exported `.bdpcap` is a portable copy, not a redacted copy. It can contain all sensitive evidence present in the source capture.
 
+## Archive resource packs
+
+[BedrockPackArchive](cmd/bedrock-pack-archive/README.md) now builds from this checkout. Import a closed proxy or Golem session without starting Minecraft or connecting to a server. Replace `<SESSION>` with the capture directory name.
+
+```powershell
+go build -trimpath -o bin/bedrock-pack-archive.exe ./cmd/bedrock-pack-archive
+.\bin\bedrock-pack-archive.exe archive --capture .\captures\<SESSION> --output .\out
+```
+
+Encrypted offers require the derived archive and contents manifests recorded during the connection. The companion also supports authenticated `fetch` for explicitly selected [Experience routes](cmd/bedrock-pack-archive/NAVIGATION.md). Keep captures and extracted content private and follow the [snapshot handoff](docs/archive-handoff.md).
+
 ## Status and limitations
 
 The project currently selects Bedrock 1.26.66 client metadata and protocol 2225, through the reviewed 1.26.60 gophertunnel packet definitions, the official 1.26.66 stable schema, and local featured-experience compatibility patches. The official 1.26.66 schema tree matches the reviewed 1.26.62 tree, so no packet definitions changed. Preview-only 1.26.70 packet additions remain excluded. This source review does not establish complete live compatibility across all servers. See [the current protocol review](docs/research/protocol-1.26.66.md) for evidence and validation limits. It supports one downstream client. With `--follow-transfers`, subsequent upstream hops remain in the same process and capture session. Automated tests include a full local RakNet session and focused tests for capture integrity, representative packet preservation, Experience response parsing, transport capability preservation, protocol metadata, and new packet bodies.
@@ -181,7 +192,8 @@ Use the document that matches your task.
 
 ## Repository layout
 
-- `cmd/bedrock-debug-proxy` contains the CLI.
+- `cmd/bedrock-debug-proxy` contains the proxy and Golem CLI.
+- `cmd/bedrock-pack-archive` contains the companion archive CLI and its compatibility tests.
 - `internal/experience` resolves Experience names and selects the returned upstream transport.
 - `internal/bedrock` adapts transport and packet observation hooks.
 - `internal/proxy` owns login, resource-pack negotiation, spawn, and forwarding.

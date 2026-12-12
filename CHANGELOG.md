@@ -10,6 +10,8 @@ Supported Bedrock version: 1.26.70 (protocol 2259).
 
 ### Added
 
+- Integrated [BedrockPackArchive](cmd/bedrock-pack-archive/README.md) as a companion executable. Import verified proxy and Golem captures offline or fetch selected Experiences with a trusted producer. Fetch now retains temporary captures by default.
+
 - Added [Golem MCP](docs/golem-mcp.md) over stdio for headless network sessions, disposable GolemAgent simulation and read-only packet queries on live or closed proxy and Golem captures. Packet details require explicit opt-in.
 
 ### Changed

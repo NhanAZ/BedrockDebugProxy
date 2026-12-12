@@ -14,6 +14,17 @@ The legacy signaling portions of `internal/experience/signaling.go` are substant
 
 The resource-pack decryption behavior was cross-checked against MIT, Apache-2.0, LGPL-3.0, and AGPL-3.0 implementations plus official NIST AES validation material. No source from those projects was copied or adapted. Exact revisions, file links, licenses, the resolved header-field discrepancy, and validation boundaries are recorded in [`docs/research/resource-pack-encryption.md`](docs/research/resource-pack-encryption.md).
 
+## BedrockPackArchive
+
+The eleven Go source and test files under `cmd/bedrock-pack-archive`
+are adapted from the project owner's `NhanAZ-Tools/BedrockPackArchive`
+at `3b7569e8b15338604ef64d6cc900edd4a9df281d`. The original project
+had no separate license. Its owner expressly authorized distribution
+of this code under `GPL-3.0-or-later` under the root license.
+The integration uses the existing local protocol forks and Go dependencies.
+The [migration review](docs/research/archive-integration.md) records the
+source boundaries. No license to captured or extracted assets is implied.
+
 ## Optional Golem development runtime
 
 The optional GolemAgent companion uses `achedon12/golem` 0.7.0 at revision `18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31`, copyright (c) 2026 Achedon12, under MIT. The source context in the standalone [NhanAZ-Plugins/GolemAgent](https://github.com/NhanAZ-Plugins/GolemAgent) repository's `golem-0.7.0.patch` is adapted from `src/Runtime/Network/GolemSession.php` at that revision. The patch selects the current Axolotl resource-pack response enum while retaining the legacy API. The complete upstream notice and source hash lock remain in that plugin repository and its built PHAR retains the applicable licenses. See [the review](docs/research/golem-development-runtime.md).
