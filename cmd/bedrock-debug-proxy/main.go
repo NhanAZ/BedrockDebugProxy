@@ -784,62 +784,6 @@ func writeVerificationProgress(writer io.Writer, progress capture.VerificationPr
 	_, _ = fmt.Fprintf(writer, "Verification progress - phase %s, scanned %d events, verified %d blobs.\n", progress.Phase, progress.Events, progress.Blobs)
 }
 
-func runInspect(args []string, stdout, stderr io.Writer) int {
-	flags := flag.NewFlagSet("inspect", flag.ContinueOnError)
-	flags.SetOutput(stderr)
-	kind := flags.String("kind", "", "exact event kind")
-	packetName := flags.String("packet", "", "exact decoded packet name")
-	direction := flags.String("direction", "", "exact event direction")
-	channel := flags.String("channel", "", "exact event channel")
-	fromSequence := flags.Uint64("from-sequence", 0, "minimum event sequence")
-	limit := flags.Uint64("limit", 0, "maximum matching events - zero keeps all")
-	flags.Usage = func() {
-		_, _ = fmt.Fprintln(stderr, "Usage - bedrock-debug-proxy inspect [filters] CAPTURE_DIRECTORY")
-		flags.PrintDefaults()
-	}
-	if err := flags.Parse(args); err != nil {
-		return 2
-	}
-	if flags.NArg() != 1 {
-		flags.Usage()
-		return 2
-	}
-	if !validDirectionFilter(*direction) {
-		_, _ = fmt.Fprintf(stderr, "Unsupported direction %q.\n", *direction)
-		return 2
-	}
-	verification, err := capture.Verify(flags.Arg(0))
-	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "Inspect capture - %v\n", err)
-		return 1
-	}
-	encoder := json.NewEncoder(stdout)
-	var matched uint64
-	err = capture.ScanEvents(flags.Arg(0), func(event capture.Event) error {
-		if event.Sequence < *fromSequence || *kind != "" && event.Kind != *kind ||
-			*direction != "" && string(event.Direction) != *direction || *channel != "" && event.Channel != *channel ||
-			*packetName != "" && (event.Packet == nil || event.Packet.Name != *packetName) {
-			return nil
-		}
-		if *limit != 0 && matched >= *limit {
-			return nil
-		}
-		matched++
-		return encoder.Encode(event)
-	})
-	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "Inspect capture - %v\n", err)
-		return 1
-	}
-	if len(verification.Issues) != 0 {
-		for _, issue := range verification.Issues {
-			_, _ = fmt.Fprintf(stderr, "Capture issue - %s\n", issue)
-		}
-		return 1
-	}
-	return 0
-}
-
 func runView(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("view", flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -1026,7 +970,7 @@ func printUsage(writer io.Writer) {
 	_, _ = fmt.Fprintln(writer, "Capture inspection")
 	_, _ = fmt.Fprintln(writer, "  view [--live] [--no-open] CAPTURE_DIRECTORY         Open the web viewer")
 	_, _ = fmt.Fprintln(writer, "  verify CAPTURE_DIRECTORY                              Verify capture integrity")
-	_, _ = fmt.Fprintln(writer, "  inspect [filters] CAPTURE_DIRECTORY                   Filter ordered events")
+	_, _ = fmt.Fprintln(writer, "  inspect [filters] CAPTURE_DIRECTORY                   Filter events, search blobs, export csv, raw, pcapng or stats")
 	_, _ = fmt.Fprintln(writer, "  analyze CAPTURE_DIRECTORY                             Summarize captured behavior")
 	_, _ = fmt.Fprintln(writer, "  explain CAPTURE_DIRECTORY                             Explain capture findings")
 	_, _ = fmt.Fprintln(writer, "  export CAPTURE_DIRECTORY OUTPUT.bdpcap               Export a portable capture")
@@ -1088,8 +1032,7 @@ func printCommandHelp(writer io.Writer, command string) bool {
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy verify CAPTURE_DIRECTORY")
 		_, _ = fmt.Fprintln(writer, "Check capture files, hashes, event ordering, and completeness metadata.")
 	case "inspect":
-		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy inspect [filters] CAPTURE_DIRECTORY")
-		_, _ = fmt.Fprintln(writer, "Print matching ordered events as machine-readable JSON.")
+		inspectFlags(writer, &inspectOptions{}).Usage()
 	case "analyze":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy analyze CAPTURE_DIRECTORY")
 		_, _ = fmt.Fprintln(writer, "Summarize packets, flows, errors, timing, and observed limitations.")

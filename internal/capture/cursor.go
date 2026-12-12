@@ -39,6 +39,50 @@ func OpenCursor(directory string) (*Cursor, error) {
 
 func (c *Cursor) Close() error { return c.root.Close() }
 
+// VisitBlob streams a canonical blob through a reusable buffer and checks its
+// digest. The visitor receives one empty slice for an empty blob. Discard
+// any derived output if the read, callback or final integrity check fails.
+func (c *Cursor) VisitBlob(ref BlobRef, buffer []byte, visit func(offset int64, chunk []byte) error) error {
+	path, err := validateBlobRef(ref)
+	if err != nil {
+		return err
+	}
+	if len(buffer) == 0 {
+		return errors.New("empty blob read buffer")
+	}
+	file, err := c.root.Open(path)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = file.Close() }()
+	info, err := file.Stat()
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() || info.Size() != ref.Size {
+		return errors.New("invalid blob file or size")
+	}
+	digest := sha256.New()
+	for offset := int64(0); ; {
+		chunk := buffer[:min(int64(len(buffer)), ref.Size-offset)]
+		if _, err := io.ReadFull(file, chunk); err != nil {
+			return err
+		}
+		_, _ = digest.Write(chunk)
+		if err := visit(offset, chunk); err != nil {
+			return err
+		}
+		offset += int64(len(chunk))
+		if offset == ref.Size {
+			break
+		}
+	}
+	if n, err := file.Read(buffer[:1]); n != 0 || !errors.Is(err, io.EOF) || hex.EncodeToString(digest.Sum(nil)) != ref.SHA256 {
+		return errors.New("blob size or SHA-256 mismatch")
+	}
+	return nil
+}
+
 func (c *Cursor) Manifest() (Manifest, error) {
 	var m Manifest
 	file, err := c.root.Open(manifestName)

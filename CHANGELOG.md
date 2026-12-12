@@ -6,6 +6,10 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ## [Unreleased]
 
+### Added
+
+- Filter captured events by packet ID, connection, elapsed time, size, decoded field or blob content. Use `inspect` for interval statistics, compact summaries, text, CSV, exact blob bytes and Wireshark Upper PDU PCAPNG output.
+
 ### Fixed
 
 - Decode larger `StartGame` custom block lists within a bounded limit while retaining raw packet evidence.

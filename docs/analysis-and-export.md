@@ -46,13 +46,53 @@ The explanation is evidence navigation, not a protocol verdict. A valid capture 
 
 ## Event inspection
 
-`inspect` streams original event objects as JSON Lines without loading the complete event stream into memory. Filters are exact matches and can be combined.
+`inspect` streams event objects as JSON Lines by default. All filters apply together in capture order. Use `help inspect` for the full list.
 
 ```powershell
 bedrock-debug-proxy inspect --kind packet.decode_error --direction server_to_client --from-sequence 100 --limit 20 C:\path\to\capture
 ```
 
-The command verifies referenced blobs before streaming and exits with status 1 if the verifier found an issue. Event output may include private payload metadata and resource-pack content keys. Treat it with the same care as the capture.
+| Selection | Semantics |
+| --- | --- |
+| `--kind`, `--channel`, `--direction`, `--stage`, `--connection`, `--hop` | Exact recorded values. Zero hop matches all. |
+| `--packet`, `--exclude-packet`, `--packet-id`, `--decode-status` | Names are case sensitive. Exclusions repeat. IDs accept decimal or `0x` hex including ID zero. Raw proxy events often have only an ID. |
+| `--sequence`, `--parent-sequence` | Select one sequence or direct children of an explicit parent. Zero disables each filter. No inferred relationships. |
+| `--from-sequence`, `--to-sequence`, `--limit` | Inclusive range instead of a single sequence. Zero means unbounded. Limit counts matching events before formatting. |
+| `--since`, `--until` | Elapsed durations from capture start. Start inclusive, end exclusive. Zero disables the bound. |
+| `--min-bytes`, `--max-bytes` | Inclusive blob length. An empty blob has size zero. Events without a blob cannot match. |
+| `--contains-hex` or `--contains-text` | One exact pattern in the full referenced blob, including across read boundaries. Supply contiguous hex pairs or UTF-8 text, 1 to 65536 bytes after conversion. |
+| `--field /pointer=JSON` | Repeat for exact scalar matches inside `event.data`. Use zero-based array indexes and JSON Pointer escapes `~0` and `~1`. The first equals sign separates the path and value. Missing keys differ from null. Number spellings must match exactly. |
+
+The command verifies the complete capture before streaming, even with a limit. Metadata inspection still emits diagnostic results on verifier issues. Blob searches and binary outputs require successful verification and a finalized manifest (`closed` or `failed`). They open canonical blob paths under a confined capture root and check the size and SHA-256 while reading. Keep input files unchanged during inspection. Invalid arguments exit 2. Verification, read or output failures exit 1. A stream can contain a partial result on failure. Discard it. No matches normally produce an empty selection.
+
+### Selected views
+
+```powershell
+bedrock-debug-proxy inspect --kind packet.raw --packet-id 0x09 --min-bytes 16 --format summary "<CAPTURE>"
+bedrock-debug-proxy inspect --kind packet.decoded --field '/dimension=0' --format text "<CAPTURE>"
+bedrock-debug-proxy inspect --kind packet.raw --contains-hex 68656c6c6f --format csv "<CAPTURE>"
+bedrock-debug-proxy inspect --kind transport.payload --channel upstream --interval 1s --format stats "<CAPTURE>"
+```
+
+`--format summary` emits metadata JSON Lines including packet fields, blob length and digest when present. `text` gives a compact line per event. `csv` writes metadata with a header and prefixes potential spreadsheet formulas or control-bearing cells with an apostrophe. These views omit event data, endpoint objects and error messages. They remain private. Full JSON Lines may include content keys. Shell history can also reveal search terms.
+
+`stats` writes one JSON report grouped by connection, channel, hop, direction, kind, packet ID, name and decode status, ordered by first observation. Optional `--interval` subdivides groups by elapsed time from capture start. Only occupied intervals appear. A value on the boundary belongs to the next interval. At most 65536 groups are allowed. Narrow the selection or increase the interval if the command fails at this limit.
+
+Each group has first and last sequence, event and error counts, unread bytes, blob reference count, summed bytes and observed length range. Histogram bin 0 counts empty blobs. Bin n covers lengths from 2^(n-1) inclusive to 2^n exclusive. Missing blobs contribute no lengths. Identical blobs count once per observation, including on different hops. Use one kind and channel for traffic accounting. A body and a transport batch measure different layers. Neither measures on-wire bandwidth.
+
+### Binary output
+
+Use a binary-safe redirect such as PowerShell 7.4 or later. Choose a fresh private destination outside the capture. Shell redirection can overwrite an existing file. Never redirect into the capture directory.
+
+```powershell
+bedrock-debug-proxy inspect --sequence 42 --format raw "<CAPTURE>" > observation.bin
+bedrock-debug-proxy inspect --kind packet.raw --channel upstream --format pcapng "<CAPTURE>" > upstream.pcapng
+tshark -r upstream.pcapng -T fields -e frame.time_epoch -e frame.comment -e data.data
+```
+
+`raw` writes one exact blob. A missing event or blob fails. A zero-byte blob succeeds with empty output. `pcapng` requires one explicit layer, either `packet.raw` for Bedrock bodies or `transport.payload` for application batches. A selected event without bytes fails. Both formats refuse terminal output. Binary exports can contain credentials, keys, chat and third-party assets. They carry no redistribution permission.
+
+PCAPNG uses Wireshark Upper PDU link type 252 and the data dissector. Each frame carries the original Unix nanosecond timestamp and a JSON comment with capture ID, sequence, elapsed time, connection, hop, channel, direction, stage, kind, packet metadata when available, full blob size, SHA-256 and byte offset. Bodies exclude the separately observed packet header. No UDP or RakNet fields are synthesized. A blob over 128 KiB spans frames with the same sequence. Concatenate the data fields by offset and check size and digest. An empty blob still produces one frame. Frame counts can exceed the event count. A comment over 65535 bytes or a pre-epoch timestamp fails explicitly. Use the canonical capture for complete evidence. See the [source comparison](research/bedrock-tooling-2026-12.md).
 
 ## Local capture viewer
 

@@ -1,0 +1,379 @@
+package main
+
+import (
+	"bytes"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+)
+
+type inspectOptions struct {
+	kind, name, direction, channel    string
+	connection, stage, status, format string
+	excluded                          map[string]bool
+	parent                            uint64
+	since, until                      time.Duration
+	hop                               int
+	id                                *uint32
+	sequence, from, to, limit         uint64
+	minBytes, maxBytes                *int64
+	needle                            []byte
+	fields                            []fieldMatch
+	interval                          time.Duration
+}
+
+func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
+	f := flag.NewFlagSet("inspect", flag.ContinueOnError)
+	f.SetOutput(w)
+	f.Usage = func() {
+		_, _ = fmt.Fprintln(w, "Usage - bedrock-debug-proxy inspect [filters] CAPTURE_DIRECTORY")
+		_, _ = fmt.Fprintln(w, "Combine filters with AND. Binary output requires a closed verified capture and a binary-safe pipe or redirect. Discard output on failure.")
+		f.PrintDefaults()
+	}
+	f.StringVar(&o.kind, "kind", "", "exact event kind")
+	f.StringVar(&o.name, "packet", "", "exact decoded packet name")
+	f.Func("exclude-packet", "exclude an exact packet name, repeatable", func(name string) error {
+		if name == "" {
+			return errors.New("expected a packet name")
+		}
+		if o.excluded == nil {
+			o.excluded = make(map[string]bool)
+		}
+		o.excluded[name] = true
+		return nil
+	})
+	f.StringVar(&o.direction, "direction", "", "exact event direction")
+	f.StringVar(&o.channel, "channel", "", "exact event channel")
+	f.StringVar(&o.connection, "connection", "", "exact connection ID")
+	f.StringVar(&o.stage, "stage", "", "exact observation stage")
+	f.StringVar(&o.status, "decode-status", "", "exact packet decode status")
+	f.IntVar(&o.hop, "hop", 0, "connection hop, zero matches all")
+	f.Uint64Var(&o.sequence, "sequence", 0, "single event sequence, zero matches all")
+	f.Uint64Var(&o.from, "from-sequence", 0, "minimum event sequence")
+	f.Uint64Var(&o.to, "to-sequence", 0, "maximum event sequence, zero keeps all")
+	f.Uint64Var(&o.parent, "parent-sequence", 0, "direct children of this sequence, zero matches all")
+	f.DurationVar(&o.since, "since", 0, "inclusive elapsed time from capture start")
+	f.DurationVar(&o.until, "until", 0, "exclusive elapsed time from capture start, zero keeps all")
+	f.Uint64Var(&o.limit, "limit", 0, "maximum matching events, zero keeps all")
+	f.Func("packet-id", "packet ID in decimal or 0x hex", func(value string) error {
+		base := 10
+		if strings.HasPrefix(value, "0x") {
+			base = 16
+			value = value[2:]
+		}
+		id, err := strconv.ParseUint(value, base, 32)
+		if err != nil {
+			return err
+		}
+		n := uint32(id)
+		o.id = &n
+		return nil
+	})
+	for name, target := range map[string]**int64{"min-bytes": &o.minBytes, "max-bytes": &o.maxBytes} {
+		f.Func(name, "inclusive blob size bound, requires a blob", func(value string) error {
+			size, err := strconv.ParseInt(value, 10, 64)
+			if err != nil || size < 0 {
+				return errors.New("expected a nonnegative byte count")
+			}
+			*target = &size
+			return nil
+		})
+	}
+	for _, name := range []string{"contains-text", "contains-hex"} {
+		f.Func(name, "exact UTF-8 text or contiguous hex bytes in a blob, one pattern up to 64 KiB", func(value string) error {
+			if len(o.needle) > 0 {
+				return errors.New("only one blob pattern is allowed")
+			}
+			pattern := []byte(value)
+			if name == "contains-hex" {
+				var err error
+				pattern, err = hex.DecodeString(value)
+				if err != nil {
+					return err
+				}
+			}
+			if len(pattern) == 0 || len(pattern) > 64<<10 {
+				return errors.New("expected 1 to 65536 bytes")
+			}
+			o.needle = pattern
+			return nil
+		})
+	}
+	f.Func("field", "match a JSON scalar under event.data by /pointer=JSON, repeatable", func(value string) error {
+		field, err := parseField(value)
+		if err != nil {
+			return err
+		}
+		o.fields = append(o.fields, field)
+		return nil
+	})
+	f.StringVar(&o.format, "format", "jsonl", "jsonl, summary, text, csv, stats, raw (requires --sequence) or pcapng (requires --kind packet.raw or transport.payload)")
+	f.Func("interval", "positive duration for stats time buckets, for example 1s", func(value string) error {
+		d, err := time.ParseDuration(value)
+		if err != nil || d <= 0 {
+			return errors.New("expected a positive interval")
+		}
+		o.interval = d
+		return nil
+	})
+	return f
+}
+
+func (o inspectOptions) validate() error {
+	if !validDirectionFilter(o.direction) {
+		return fmt.Errorf("unsupported direction %q", o.direction)
+	}
+	if o.since < 0 || o.until < 0 || o.until != 0 && o.since >= o.until {
+		return errors.New("invalid elapsed time range")
+	}
+	if o.hop < 0 || o.to != 0 && o.to < o.from || o.sequence != 0 && (o.from != 0 || o.to != 0) || o.minBytes != nil && o.maxBytes != nil && *o.minBytes > *o.maxBytes {
+		return errors.New("invalid hop, sequence or byte range")
+	}
+	if o.interval != 0 && o.format != "stats" {
+		return errors.New("--interval requires --format stats")
+	}
+	switch o.format {
+	case "jsonl", "summary", "text", "csv", "stats":
+	case "raw":
+		if o.sequence == 0 {
+			return errors.New("--format raw requires a positive --sequence")
+		}
+	case "pcapng":
+		if o.kind != "packet.raw" && o.kind != "transport.payload" {
+			return errors.New("--format pcapng requires --kind packet.raw or transport.payload")
+		}
+	default:
+		return fmt.Errorf("unsupported format %q", o.format)
+	}
+	return nil
+}
+
+func (o inspectOptions) matches(e capture.Event) bool {
+	if o.parent != 0 && (e.ParentSequence == nil || *e.ParentSequence != o.parent) ||
+		o.since != 0 && time.Duration(e.ElapsedNano) < o.since || o.until != 0 && time.Duration(e.ElapsedNano) >= o.until ||
+		e.Packet != nil && o.excluded[e.Packet.Name] {
+		return false
+	}
+	if e.Sequence < o.from || o.to != 0 && e.Sequence > o.to || o.sequence != 0 && e.Sequence != o.sequence ||
+		o.kind != "" && e.Kind != o.kind || o.direction != "" && string(e.Direction) != o.direction ||
+		o.channel != "" && e.Channel != o.channel || o.connection != "" && e.ConnectionID != o.connection ||
+		o.hop != 0 && e.Hop != o.hop || o.stage != "" && o.stage != e.Stage {
+		return false
+	}
+	if o.name != "" || o.status != "" || o.id != nil {
+		p := e.Packet
+		if p == nil || o.name != "" && p.Name != o.name || o.status != "" && p.DecodeStatus != o.status || o.id != nil && p.ID != *o.id {
+			return false
+		}
+	}
+	if o.minBytes != nil || o.maxBytes != nil || len(o.needle) > 0 {
+		if e.Blob == nil || o.minBytes != nil && e.Blob.Size < *o.minBytes || o.maxBytes != nil && e.Blob.Size > *o.maxBytes {
+			return false
+		}
+	}
+	if len(o.fields) > 0 {
+		var data any
+		dec := json.NewDecoder(bytes.NewReader(e.Data))
+		dec.UseNumber()
+		if dec.Decode(&data) != nil {
+			return false
+		}
+		for _, field := range o.fields {
+			if !field.matches(data) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+type fieldMatch struct {
+	path  []string
+	value any
+}
+
+func parseField(value string) (fieldMatch, error) {
+	path, raw, ok := strings.Cut(value, "=")
+	if !ok || !strings.HasPrefix(path, "/") || !json.Valid([]byte(raw)) {
+		return fieldMatch{}, errors.New("expected /pointer=JSON")
+	}
+	field := fieldMatch{path: strings.Split(path[1:], "/")}
+	for i, key := range field.path {
+		if strings.Contains(strings.NewReplacer("~1", "", "~0", "").Replace(key), "~") {
+			return fieldMatch{}, errors.New("invalid JSON pointer escape")
+		}
+		field.path[i] = strings.NewReplacer("~1", "/", "~0", "~").Replace(key)
+	}
+	dec := json.NewDecoder(strings.NewReader(raw))
+	dec.UseNumber()
+	if err := dec.Decode(&field.value); err != nil {
+		return fieldMatch{}, err
+	}
+	switch field.value.(type) {
+	case []any, map[string]any:
+		return fieldMatch{}, errors.New("expected a scalar field value")
+	}
+	return field, nil
+}
+
+func (f fieldMatch) matches(value any) bool {
+	for _, key := range f.path {
+		switch obj := value.(type) {
+		case map[string]any:
+			var exists bool
+			value, exists = obj[key]
+			if !exists {
+				return false
+			}
+		case []any:
+			index, err := strconv.Atoi(key)
+			if err != nil || index < 0 || index >= len(obj) || strconv.Itoa(index) != key {
+				return false
+			}
+			value = obj[index]
+		default:
+			return false
+		}
+	}
+	return value == f.value
+}
+
+func runInspect(args []string, stdout, stderr io.Writer) int {
+	var o inspectOptions
+	flags := inspectFlags(stderr, &o)
+	if err := flags.Parse(args); err != nil {
+		return 2
+	}
+	if flags.NArg() != 1 {
+		flags.Usage()
+		return 2
+	}
+	if err := o.validate(); err != nil {
+		_, _ = fmt.Fprintln(stderr, err)
+		return 2
+	}
+	if err := o.inspect(flags.Arg(0), stdout, stderr); err != nil {
+		_, _ = fmt.Fprintf(stderr, "Inspect capture - %v\n", err)
+		return 1
+	}
+	return 0
+}
+
+func (o inspectOptions) inspect(root string, out, stderr io.Writer) error {
+	binaryOutput := o.format == "pcapng" || o.format == "raw"
+	if binaryOutput {
+		if file, ok := out.(*os.File); ok {
+			info, err := file.Stat()
+			if err != nil {
+				return err
+			}
+			if info.Mode()&os.ModeCharDevice != 0 {
+				return errors.New("redirect binary output to a file or pipe")
+			}
+		}
+	}
+	verification, err := capture.Verify(root)
+	if err != nil {
+		return err
+	}
+	for _, issue := range verification.Issues {
+		_, _ = fmt.Fprintf(stderr, "Capture issue - %s\n", issue)
+	}
+	var cursor *capture.Cursor
+	var buffer []byte
+	if binaryOutput || len(o.needle) > 0 {
+		if len(verification.Issues) > 0 || (verification.Manifest.Status != "closed" && verification.Manifest.Status != "failed") {
+			return errors.New("blob search and binary output require a closed verified capture")
+		}
+		cursor, err = capture.OpenCursor(root)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = cursor.Close() }()
+		buffer = make([]byte, (128<<10)+max(0, len(o.needle)-1))
+	}
+	output := inspectionOutput{format: o.format, w: out, cursor: cursor, buffer: buffer}
+	if err := output.start(o.interval); err != nil {
+		return err
+	}
+	done := errors.New("selection complete")
+	// Bound memoization independently from the number of blob references.
+	hits := make(map[string]bool)
+	var matched uint64
+	err = capture.ScanEvents(root, func(e capture.Event) error {
+		if len(verification.Issues) == 0 && (o.to != 0 && e.Sequence > o.to || o.sequence != 0 && e.Sequence > o.sequence) {
+			return done
+		}
+		if !o.matches(e) {
+			return nil
+		}
+		if len(o.needle) > 0 {
+			found, known := hits[e.Blob.SHA256]
+			if !known {
+				var err error
+				found, err = blobContains(cursor, *e.Blob, buffer, o.needle)
+				if err != nil {
+					return err
+				}
+				if len(hits) < 65536 {
+					hits[e.Blob.SHA256] = found
+				}
+			}
+			if !found {
+				return nil
+			}
+		}
+		if err := output.event(e); err != nil {
+			return err
+		}
+		matched++
+		if matched == o.limit || o.sequence != 0 {
+			return done
+		}
+		return nil
+	})
+	if err != nil && !errors.Is(err, done) {
+		return err
+	}
+	if o.format == "raw" && matched == 0 {
+		return errors.New("no matching event for raw output")
+	}
+	if err := output.finish(verification.Manifest.CaptureID); err != nil {
+		return err
+	}
+	if len(verification.Issues) > 0 {
+		return errors.New("capture verification failed")
+	}
+	return nil
+}
+
+// Keep the previous chunk's suffix immediately before the next read so a
+// pattern crossing a read boundary is visible to bytes.Contains.
+func blobContains(cursor *capture.Cursor, ref capture.BlobRef, buffer, needle []byte) (bool, error) {
+	overlap := len(needle) - 1
+	found := false
+	err := cursor.VisitBlob(ref, buffer[overlap:], func(offset int64, chunk []byte) error {
+		if found {
+			return nil
+		}
+		window := chunk
+		if offset != 0 {
+			window = buffer[:overlap+len(chunk)]
+		}
+		found = bytes.Contains(window, needle)
+		if len(chunk) >= overlap {
+			copy(buffer[:overlap], chunk[len(chunk)-overlap:])
+		}
+		return nil
+	})
+	return found, err
+}

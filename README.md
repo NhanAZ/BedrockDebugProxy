@@ -41,10 +41,11 @@ Replace `<CAPTURE>` with the printed capture directory.
 .\bin\bedrock-debug-proxy.exe verify "<CAPTURE>"
 .\bin\bedrock-debug-proxy.exe view "<CAPTURE>"
 .\bin\bedrock-debug-proxy.exe inspect --kind packet.decoded --packet PlayerSkin --limit 5 "<CAPTURE>"
+.\bin\bedrock-debug-proxy.exe inspect --kind packet.raw --channel upstream --format stats --interval 1s "<CAPTURE>"
 .\bin\bedrock-debug-proxy.exe analyze "<CAPTURE>"
 ```
 
-The viewer provides filters, decoded fields, raw JSON, and blob previews. Use `view --live` for an open session. See [analysis and export](docs/analysis-and-export.md) for more commands.
+The viewer provides filters, decoded fields, raw JSON, and blob previews. Use `view --live` for an open session. Use `help inspect` for field and byte searches, CSV, selected raw bytes and Wireshark PCAPNG output. See [analysis and export](docs/analysis-and-export.md) for examples and binary export precautions.
 
 ## Headless control and pack archives
 
