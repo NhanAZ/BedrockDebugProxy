@@ -40,7 +40,7 @@ These collection flows are separate from [release validation](../../docs/validat
 | OneBlockOnline | Golem waits 60 seconds after spawn for an automatic transfer. Keep initial-hop offers and report missing child observations separately. |
 | Enchanted [Skyblock] | Explore eligible form buttons using current form IDs. Recheck fingerprints and labels on reconnect. Reject ambiguous changes. A timeout after the final choice can be a no-follow-up result. It does not prove a child transfer. |
 | Mineville Zeqa | Discover routes from current forms. Preserve original option positions, exclude navigation and purchase controls, and revalidate choices on reconnect. The older lobby waypoint model remains covered by local tests. Fetch uses forms. |
-| Dimension Clash | Check the expected splash and 3vs3 elements and stop on layout changes. An account with an unfinished interactive tutorial cannot complete this route headlessly. No tutorial automation is included. |
+| Dimension Clash | Check the expected splash and 3vs3 elements and stop on layout changes. An account with an unfinished interactive tutorial cannot complete this route headlessly. No tutorial automation is included. On 2026-12-12, the observed 3vs3 choice did not produce a transfer before the bounded wait expired. The Hub offer was captured separately. |
 
 Enchanted and Mineville traversal each stop at 128 sessions, eight levels
 or 64 options per menu. Filters are heuristic. Stop on unexpected account
