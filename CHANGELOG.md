@@ -6,6 +6,8 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-12
+
 Supported Bedrock version: 1.26.70 (protocol 2259).
 
 ### Added
@@ -16,6 +18,7 @@ Supported Bedrock version: 1.26.70 (protocol 2259).
 
 ### Changed
 
+- Release validation now closes immediately after authenticated lobby spawn on each of the six servers. The archive companion accepts 0.7.x producers.
 - Protocol checks now use the in-tree archive importer. The [snapshot handoff](docs/archive-handoff.md) replaces the separate private guide for post-release verification.
 
 - Redesigned the local capture web-viewer (`internal/viewer`) from the ground up with React, Tailwind CSS, and shadcn/ui as a resizable master-detail inspection workbench with searchable packet and kind combobox filters, tabbed Decoded / Raw JSON / Blob Bytes inspection, session diagnostics sheet, and dark/light themes, while preserving existing read-only loopback APIs, live tailing, and display limits.

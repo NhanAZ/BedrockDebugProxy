@@ -1,6 +1,6 @@
 # Require lobby spawn, then close release sessions
 
-> Superseded by [decision 0019](0019-full-session-release-validation.md). This decision remains historical evidence for reports accepted under the minimal-spawn policy.
+> Reinstated by the maintainer on 2026-12-12 for v0.7.0 and later releases. [Decision 0019](0019-full-session-release-validation.md) describes the preceding stability requirement. Historical reports keep their original evidence.
 
 ## Decision
 

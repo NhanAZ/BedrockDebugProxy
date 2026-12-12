@@ -1,5 +1,7 @@
 # Require post-spawn stability for release validation
 
+> Superseded on 2026-12-12 by the reinstated [decision 0018](0018-minimal-spawn-release-validation.md). This record applies to earlier validation runs.
+
 ## Decision
 
 Every official release requires authenticated Go `golem network` sessions for The Hive, Galaxite, Lifeboat, Mineville Zeqa, Enchanted, and CubeCraft. Each session must complete its offered packs, reach spawn, retain bidirectional decoded traffic for at least 30 seconds after spawn, and close with verified capture integrity and complete artifacts. Decrypt every encrypted offered pack. The report must pass `cli_session`, `authenticated_upstream`, and `post_spawn_stability`.

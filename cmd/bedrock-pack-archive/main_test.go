@@ -135,7 +135,8 @@ func TestCheckProducerVersion(t *testing.T) {
 		{version: "0.6.0", accept: true},
 		{version: "0.6.1", accept: true},
 		{version: "0.6.1-dev", accept: true},
-		{version: "0.7.0"},
+		{version: "0.7.0", accept: true},
+		{version: "0.8.0"},
 		{version: "1.4.0"},
 		{version: "dev"},
 	} {

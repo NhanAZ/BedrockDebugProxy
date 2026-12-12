@@ -160,6 +160,13 @@ func TestCommandHelpAndUnknownHelp(t *testing.T) {
 	}
 }
 
+func TestNetworkHelpReleaseScenario(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"help", "golem", "network"}, &stdout, &stderr); code != 0 || !strings.Contains(stdout.String(), "quit immediately after spawn") {
+		t.Fatalf("network help code=%d stdout=%s stderr=%s", code, stdout.String(), stderr.String())
+	}
+}
+
 func TestRunHelpDocumentsPacksOnlyMode(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	if code := run([]string{"help", "run"}, &stdout, &stderr); code != 0 {

@@ -21,7 +21,7 @@ Replace `<SESSION>` with a closed proxy or Golem capture directory.
 The built-in verifier checks the full capture before extraction. Existing
 scripts may pass `--bedrock-debug-proxy PATH` to use that trusted executable's
 `version` and `verify` commands instead. External executables must report
-a supported 0.3.x through 0.6.x version or a stamped development revision.
+a supported 0.3.x through 0.7.x version or a stamped development revision.
 Version acceptance alone does not guarantee support for each network option.
 
 The importer looks up derived ZIPs and contents manifests by parent
