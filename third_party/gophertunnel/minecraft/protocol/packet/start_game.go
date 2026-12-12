@@ -281,6 +281,10 @@ type StartGame struct {
 	OwnerID string
 }
 
+// maxStartGameBlockEntries bounds allocation for the server's custom blocks.
+// It is a local safety limit and does not assert a protocol maximum.
+const maxStartGameBlockEntries = 8192
+
 // ID ...
 func (*StartGame) ID() uint32 {
 	return IDStartGame
@@ -354,7 +358,7 @@ func (pk *StartGame) Marshal(io protocol.IO) {
 	protocol.PlayerMoveSettings(io, &pk.PlayerMovementSettings)
 	io.Int64(&pk.Time)
 	io.Varint32(&pk.EnchantmentSeed)
-	protocol.Slice(io, &pk.Blocks)
+	protocol.SliceWithMaxLen(io, &pk.Blocks, maxStartGameBlockEntries)
 	io.String(&pk.MultiPlayerCorrelationID)
 	io.Bool(&pk.ServerAuthoritativeInventory)
 	io.String(&pk.GameVersion)

@@ -2,6 +2,8 @@
 
 ## Project code
 
+The StartGame custom block limit and its synthetic regressions are independent project changes to the retained MIT gophertunnel fork. The [source review](docs/research/start-game-block-limit.md) distinguishes protocol research from copied source.
+
 The deferred resource-pack completion boundary in the retained MIT gophertunnel dialer and its synthetic regressions are independently written project changes. They add no copied upstream source. The [completion-order decision](docs/decisions/0014-defer-upstream-pack-completion.md) records the protocol sources, evidence, and scope.
 
 The archive stream error correction in the retained MIT gophertunnel `minecraft/resource/pack.go` and its synthetic regressions are independently written project changes. They preserve the existing dependency license and add no copied upstream patch. The [capture failure review](docs/research/capture-failure-review-2026-10-18.md) records the local reproduction and scope.

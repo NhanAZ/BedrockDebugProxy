@@ -216,6 +216,24 @@ func TestImportCaptureAcceptsNestedOnlyPackManifest(t *testing.T) {
 	testImportCapturePreservesPackMetadata(t, 1, []byte("pack.name=Root Pack\n"), protocol.CurrentVersion, true, "bedrock-debug-proxy")
 }
 
+// The expanded StartGame block list does not change the archive contract.
+// Keep the in-tree consumer's verified synthetic import in the same gate.
+func TestStartGameBlockLimitKeepsArchiveCompatibility(t *testing.T) {
+	pk := packet.StartGame{OwnerID: "synthetic", PropertyData: map[string]any{}, Blocks: make([]protocol.BlockEntry, 2056)}
+	for i := range pk.Blocks {
+		pk.Blocks[i] = protocol.BlockEntry{Name: fmt.Sprintf("synthetic:block_%d", i), Properties: map[string]any{"state": int32(i)}}
+	}
+	var encoded bytes.Buffer
+	pk.Marshal(protocol.NewWriter(&encoded, 0))
+	reader := bytes.NewReader(encoded.Bytes())
+	var decoded packet.StartGame
+	decoded.Marshal(protocol.NewReader(reader, 0, true))
+	if len(decoded.Blocks) != len(pk.Blocks) || reader.Len() != 0 {
+		t.Fatalf("decoded %d blocks with %d bytes remaining", len(decoded.Blocks), reader.Len())
+	}
+	testImportCapturePreservesPackMetadata(t, 1, []byte("pack.name=Root Pack\n"), protocol.CurrentVersion, false, "bedrock-debug-proxy-golem")
+}
+
 func TestHasManifestUsesProducerCaseSensitiveName(t *testing.T) {
 	for _, test := range []struct {
 		name string

@@ -14,6 +14,13 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0187 - Bound larger StartGame custom block lists
+
+- Symptom: owner-controlled sessions encountered the generic 1,024-entry limit while decoding `StartGame` custom blocks.
+- Classification: local decoder safety-limit mismatch. The original packet remains raw evidence.
+- Implementation: apply an explicit 8,192-entry local bound only to the block list. Counts above it remain errors.
+- Evidence and validation: [research and synthetic regression](research/start-game-block-limit.md). The archive consumer contract stays unchanged and has an in-tree compatibility test. Fresh affected live sessions remain required.
+
 ### FIX-0185 - Patch the Go HTTP trailer vulnerability
 
 - Symptom: the required project quality gate failed its vulnerability scan on the Go 1.27.4 toolchain and `golang.org/x/net` v0.60.0.

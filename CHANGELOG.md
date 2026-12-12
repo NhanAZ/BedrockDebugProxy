@@ -6,6 +6,10 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Decode larger `StartGame` custom block lists within a bounded limit while retaining raw packet evidence.
+
 ## [0.7.0] - 2026-12-12
 
 Supported Bedrock version: 1.26.70 (protocol 2259).
