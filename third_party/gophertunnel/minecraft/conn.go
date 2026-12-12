@@ -953,6 +953,7 @@ func (conn *Conn) handleRequestNetworkSettings(pk *packet.RequestNetworkSettings
 	settings := &packet.NetworkSettings{
 		CompressionThreshold: uint16(conn.compressionThreshold),
 		CompressionAlgorithm: conn.compression.EncodeCompression(),
+		SCTPRecoveryProfile:  packet.SCTPRecoveryProfileFast,
 	}
 	conn.networkSettingsMu.Lock()
 	conn.networkSettings = settings

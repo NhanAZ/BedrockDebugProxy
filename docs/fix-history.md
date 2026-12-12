@@ -23,6 +23,15 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 - Evidence and validation: [AUDIT-0280](audits/AUDIT-0280-go-1.27.5-net-http-vulnerability.md) records the upstream fix versions, clean quality gate, and module review.
 - Status: remediated in the repository baseline; no packet definitions or capture contracts changed.
 
+### FIX-0186 - Update stable Bedrock 1.26.70 protocol support
+
+- Symptom: Mojang's stable `v1.26.70` release advanced the protocol to `2259` and changed packet layouts while BedrockDebugProxy still selected protocol `2225` and a 1.26.60 codec.
+- Classification: stable protocol update. The report is not evidence of one server-specific failure.
+- Root cause: the stable release adds packets, removes the volume-entity packets, and changes existing fields including the `NetworkSettings` trailer, text queue, editor-pack flags, transfer UI options, managed chat, audio enums, and DataStore records.
+- Implementation: select game version `1.26.70` / protocol `2259`, port the reviewed released codec, retain local raw packet and VoxelShapes hooks, and keep capture schema `bedrockdebugproxy.capture.v1`. The paired archive import contract remains unchanged.
+- Evidence and validation: [the 1.26.70 protocol review](research/protocol-1.26.70.md) records official schema evidence, independent codec checks, known source disagreements, and the source/license decision. [AUDIT-0281](audits/AUDIT-0281-protocol-1.26.70.md) records producer checks; [AUDIT-0282](audits/AUDIT-0282-paired-protocol-1.26.70-validation.md) records the matched BedrockPackArchive revision and exact stamped fixture.
+- Status: automated protocol tests and the synthetic producer-to-consumer fixture are required evidence; live client/server interoperability remains pending the focused smoke plan.
+
 ### FIX-0184 - Update the stable metadata baseline to Bedrock 1.26.66
 
 - Symptom: the scheduled watcher reported the official stable `v1.26.66` release because the project baseline still named `1.26.62`.

@@ -6,11 +6,11 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ## [Unreleased]
 
-Supported Bedrock version: 1.26.66 (protocol 2225).
+Supported Bedrock version: 1.26.70 (protocol 2259).
 
 ### Changed
 
-- Updated the selected Bedrock client metadata and schema baseline to 1.26.66. The official v1.26.66 schema tree matches the reviewed v1.26.62 tree, so the protocol ID, packet codec, and capture schema remain unchanged.
+- Updated the selected Bedrock client metadata and packet codec to stable 1.26.70 / protocol 2259. Added the released packet IDs and fields, removed obsolete volume packet registrations, and retained raw packet observation with capture schema v1.
 - Updated the Go toolchain to 1.27.5 and `golang.org/x/net` to v0.64.0 to address GO-2026-7052.
 
 ## [0.6.2] - 2026-11-21

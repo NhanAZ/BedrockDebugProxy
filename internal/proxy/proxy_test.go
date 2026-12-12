@@ -704,7 +704,7 @@ func TestRunnerForwardsBidirectionalPacketsAndCapturesSession(t *testing.T) {
 		BaseGameVersion:              "1.26.51-integration-base",
 		Experiments:                  []protocol.ExperimentData{{Name: "integration-experiment", Enabled: true}},
 		ExperimentsPreviouslyToggled: true,
-		IncludeEditorPacks:           true,
+		EditorPackTypes:              packet.EditorPackTypeCore | packet.EditorPackTypeAnnotation,
 	}
 	integrationResourcePackStackRaw := integrationRawPacket(t, integrationResourcePackStack)
 	integrationResourcePacksInfo := &packet.ResourcePacksInfo{
@@ -1093,7 +1093,7 @@ func TestRunnerForwardsBidirectionalPacketsAndCapturesSession(t *testing.T) {
 		stack.BaseGameVersion != integrationResourcePackStack.BaseGameVersion ||
 		!reflect.DeepEqual(stack.Experiments, integrationResourcePackStack.Experiments) ||
 		stack.ExperimentsPreviouslyToggled != integrationResourcePackStack.ExperimentsPreviouslyToggled ||
-		stack.IncludeEditorPacks != integrationResourcePackStack.IncludeEditorPacks {
+		stack.EditorPackTypes != integrationResourcePackStack.EditorPackTypes {
 		_ = client.Close()
 		t.Fatalf("downstream resource-pack stack was not preserved: %#v", stack)
 	}

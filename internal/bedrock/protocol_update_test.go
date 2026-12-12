@@ -12,11 +12,11 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
-func TestProtocolVersion12666(t *testing.T) {
-	if got, want := protocol.CurrentProtocol, 2225; got != want {
+func TestProtocolVersion12670(t *testing.T) {
+	if got, want := protocol.CurrentProtocol, 2259; got != want {
 		t.Fatalf("protocol ID = %d, want %d", got, want)
 	}
-	if got, want := protocol.CurrentVersion, "1.26.66"; got != want {
+	if got, want := protocol.CurrentVersion, "1.26.70"; got != want {
 		t.Fatalf("game version = %q, want %q", got, want)
 	}
 }
