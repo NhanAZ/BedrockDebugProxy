@@ -3,6 +3,9 @@
 Only requested `experience:NAME` selectors run. Duplicate names are
 rejected after normalization. Known names run in the order below. Other
 names follow in input order. `Enchanted` resolves to `Enchanted [Skyblock]`.
+This is the implementation's order, not the current server catalog. The
+[server catalog](../../docs/server-targets.md) records the names observed
+on 2026-12-12, including `FarmIt! Beta` and `Colosseum Nova`.
 
 1. The Hive
 2. CubeCraft

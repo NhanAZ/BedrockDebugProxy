@@ -2,6 +2,18 @@
 
 This catalog records the server selectors and endpoint references used by the project. An endpoint is an operational reference, not a guarantee that the service is available or that the service permits proxy connections. Experience resolution may discover a different address at runtime.
 
+## Server list observed on 2026-12-12
+
+The maintainer supplied screenshots of the Minecraft server list. They show Farm It!, Lifeboat, CubeCraft, The Hive, Treasure Hunt ★ LUCKY BLOCKS ★, Mineville Zeqa, SoulSteel, Mob Maze, Enchanted [OP SMP], Dimension Clash, Rob a Mob, GenWars, OneBlockOnline, GALAXITE and MegaSMP. On 2026-12-12 the authenticated Minecraft discovery catalog listed the following selectors for the three names that differ from the screenshots.
+
+| Displayed name | Catalog selector |
+| --- | --- |
+| Farm It! | `experience:FarmIt! Beta` |
+| Treasure Hunt ★ LUCKY BLOCKS ★ | `experience:Treasure Hunt` |
+| Enchanted [OP SMP] | `experience:Enchanted [Skyblock]` |
+
+The service rejected the exact screenshot names. The catalog also listed `experience:Colosseum Nova`, which was not visible in the supplied screenshots. The Enchanted selector exposed an OP SMP route. Catalog names and server menus can change.
+
 ## Proxy-use disclaimer
 
 BedrockDebugProxy is a read-only observation and research tool, but that does not make proxy use authorized by a server. Each server controls its own rules, terms, authentication, and anti-abuse systems. A server may reject a connection, disconnect or kick a player, or issue a temporary or permanent ban even when the proxy does not intentionally modify, inject, replay, or automate gameplay traffic. Check the server's current policy before connecting through a proxy. An explicit maintainer request to run an owner-controlled session is sufficient authorization for this internal workflow. Do not request, store, or publish private server messages. The project does not provide authorization to use any listed service.
