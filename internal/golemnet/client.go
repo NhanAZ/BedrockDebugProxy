@@ -688,6 +688,26 @@ func (c *Client) observeInventory(value packet.Packet) {
 	}
 }
 
+// Hotbar returns observed slots in selection order without private item NBT.
+func (c *Client) Hotbar() []HotbarItem {
+	c.stateMu.Lock()
+	defer c.stateMu.Unlock()
+	items := make([]HotbarItem, 0, 9)
+	for slot := uint32(0); slot < 9; slot++ {
+		item, ok := c.inventory[slot]
+		if ok && item.Stack.Count != 0 && item.Stack.ItemType.NetworkID != 0 {
+			items = append(items, HotbarItem{Slot: slot, NetworkID: item.Stack.ItemType.NetworkID, Count: item.Stack.Count})
+		}
+	}
+	return items
+}
+
+type HotbarItem struct {
+	Slot      uint32 `json:"slot"`
+	NetworkID int32  `json:"network_id"`
+	Count     uint16 `json:"count"`
+}
+
 // UseItem selects an observed hotbar item and sends a normal item-use input.
 // It does not click entities, move the player, or choose a server-sent form.
 func (c *Client) UseItem(ctx context.Context, slot int) error {

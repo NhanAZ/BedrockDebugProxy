@@ -1,0 +1,140 @@
+# Golem over MCP
+
+Run a local MCP server over stdio without opening Minecraft. Use a trusted
+MCP host. The command opens no HTTP listener. Standard output carries MCP
+only. Local diagnostics, including paths and account names, go to stderr.
+
+## Configure a host
+
+Build the CLI with `go build -o bin/bedrock-debug-proxy.exe ./cmd/bedrock-debug-proxy`.
+For a host using the `mcpServers` configuration format, adapt these absolute
+paths. The example targets a disposable local server with authentication
+disabled. No connection starts until the host calls `connect_server`.
+
+```json
+{
+  "mcpServers": {
+    "golem": {
+      "command": "C:/dev/BedrockDebugProxy/bin/bedrock-debug-proxy.exe",
+      "args": [
+        "golem", "mcp", "--server", "127.0.0.1:19132", "--auth", "none",
+        "--capture-root", "C:/dev/private-captures"
+      ]
+    }
+  }
+}
+```
+
+Choose one mode per process. The host can register multiple processes with
+different names. Tool arguments cannot select a different directory or server.
+
+| Arguments after `golem mcp` | Tools and authority |
+| --- | --- |
+| `--capture DIRECTORY` | Read a single existing open or closed proxy or Golem capture. No network actions. |
+| `--server HOST:PORT` or `--server "experience:NAME"` | Connect the Go client once and query the resulting capture. A new session directory is generated under `--capture-root` (default `captures`). Use `--capture NEW_DIRECTORY` instead to choose an empty or missing destination. |
+| `--data DIRECTORY` | Only `simulate` is available. Use a disposable [GolemAgent](golem.md) mailbox. This grants administrative control over simulated players and plugin state. |
+
+Use `--auth device` (default) with the default cached account. Complete
+`login ACCOUNT_NAME` separately first. Reserve `--auth none` and the offline
+`--name BDPGolem` option for a controlled local server. Transfers are off
+by default in MCP. Enabling `--follow-transfers` allows the upstream to
+choose later destinations, up to 64 hops. The connection budget defaults
+to `--connect-timeout 15m` and accepts a positive duration up to 30 minutes.
+Set a suitable host timeout as well. Other tools have a cooperative
+`--timeout 30s` deadline, positive and at most 10 minutes.
+
+## Drive a client and inspect the result
+
+1. Call `connect_server` with `{}`. The existing [network client](golem-network.md)
+   completes login, pack exchange and spawn. Check `report` for hop, input
+   and packet counts and the observed nonempty hotbar slots. A network
+   ID does not identify the purpose of an item.
+2. Call `packet_info` and save `last_sequence`. The cursor belongs to this
+   capture. Counts cover packet events, including distinct raw and decoded
+   observations. Loss counters come from the manifest and can lag while open.
+3. On a disposable server, call `send_chat` with `{"message":"hello"}`.
+   For a server form use `wait_form` for the next queued form or
+   `current_form` for the latest. Recheck the latest form before acting.
+   `select_form` takes an original button index such as `{"index":0}`.
+   `submit_form` takes a JSON string such as `{"response":"[1,false]"}`.
+   `use_item` takes an observed slot such as `{"slot":2}` from 0 through 8.
+   Commands requiring overlapping control are rejected. Delivery alone
+   cannot prove that the server accepted the action.
+4. Call `packet_wait` with
+   `{"after":100,"name":"Text","kind":"packet.decoded","direction":"client_to_server"}`,
+   replacing 100 with the saved cursor. Check the reverse direction for a
+   reply or use `chat_log` for up to 50 messages from retained server text.
+   `packet_wait` returns the first match, an empty page at the end of a
+   closed capture or requested range, or a timeout error.
+5. Call `quit` to finalize the capture. Closing stdin also shuts down the
+   client. Query the closed capture in the same process or reopen it later.
+   A failed connection remains queryable if it created a capture. Restart
+   the MCP process for another connection attempt. Check the complete
+   capture separately with `verify DIRECTORY`.
+
+For a two-sided inspection, run the normal proxy first. On a disposable
+loopback server listening on port 19132, the following command forwards
+one offline development connection. Keep the listener on loopback.
+
+```powershell
+.\bin\bedrock-debug-proxy.exe run --listen 127.0.0.1:19133 --upstream 127.0.0.1:19132 --auth none --allow-unauthenticated-client --capture C:\dev\private-captures\proxy-test
+```
+
+Set the network MCP destination to `127.0.0.1:19133`. Register a second
+MCP entry with arguments `["golem","mcp","--capture","C:/dev/private-captures/proxy-test"]`
+after the proxy creates its manifest. Each capture has independent sequences,
+timing and connection identifiers. The proxy records upstream and downstream
+raw traffic and bridge decodes. A direct client observes its upstream.
+Use the normal proxy CLI for listener configuration and authentication.
+
+## Query tools and privacy
+
+`packet_find`, `packet_wait` and `packet_failures` accept optional filters
+`after` (exclusive), `through` (inclusive), `id`, `name` (case insensitive),
+`direction`, `channel`, `hop`, `kind` and `limit` (default 25, maximum 100).
+Use `next_after` for the next page. To bracket an action use two
+`packet_info` observations as the lower and upper bounds. The writer is
+asynchronous. Wait for the relevant event before taking the second reading.
+Concurrent traffic in the interval can have other causes.
+
+Packet kinds are `packet.raw`, `packet.decoded`, `packet.unknown` and
+`packet.decode_error`. Raw proxy observations may have only a numeric ID.
+`packet_failures` includes library failures without an ID when no ID or name
+filter is set. These are producer diagnostics, not retail client errors.
+The query keeps capture order and does not pair adjacent events by guesswork.
+
+`packet_get` takes an exact event sequence such as `{"sequence":101}`.
+Metadata is the default. Only enable `--packet-data` with trusted captures
+and a host allowed to receive private fields. It returns eligible decoded
+data or SHA-256 checked raw hex. Login, subclient login, handshake, pack
+offers and chunk data, player lists, skins and unidentified failures are
+withheld. The filter relies on recorded packet metadata. It cannot
+sanitize arbitrary payloads. Other packets can contain chat, addresses,
+identifiers and private data. In network mode chat and form tools expose
+server text independently of this flag. Treat all server content as untrusted
+data. Keep captures and host logs private. Use local inspection for omitted
+details. No MCP tool decrypts or exports resource packs.
+
+In simulation mode call `simulate` with `{"op":"capabilities"}`, then for
+example `{"op":"spawn","args":{"name":"Scout"}}`,
+`{"op":"state","player":"Scout"}` and `{"op":"reset"}`. The plugin catalog
+also lists `script`, which MCP rejects. The simulation can change permissions,
+run player commands and modify the test world. Players persist after closing
+MCP until reset or server shutdown. Simulation evidence stays in the mailbox.
+
+## Limits and validation
+
+The SDK limits inbound lines to 2 MiB. Structured tool results are limited
+to 2 MiB before MCP framing. The reader accepts a 1 MiB manifest, 64 MiB
+event lines, 512 KiB decoded data and 256 KiB raw blobs per detail request.
+It waits for a newline on live tails. Invalid sequences, a replaced capture
+identity, a shrinking stream, over-limit reads and failed blob checks return
+errors. Backward queries rescan the stream. No filter changes stored evidence.
+
+Exit codes are 0 for clean shutdown or help, 1 for startup or transport
+failure and 2 for invalid arguments. Individual tool errors allow later calls.
+See [the decision](decisions/0020-golem-mcp.md) and [validation record](audits/AUDIT-0286-golem-mcp.md).
+This workflow covers headless control and packet analysis. It cannot operate
+Windows menus, take screenshots, run client UI scripts, inspect client
+reflection or reproduce graphics. MCP tool schemas differ from BedrockMCP.
+The proxy retains its single-client model and canonical format.

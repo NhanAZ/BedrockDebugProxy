@@ -404,6 +404,9 @@ func TestClientUsesObservedHotbarItemInPlayerInput(t *testing.T) {
 		case <-time.After(10 * time.Millisecond):
 		}
 	}
+	if slots := client.Hotbar(); len(slots) != 1 || slots[0] != (HotbarItem{Slot: 2, NetworkID: 400, Count: 1}) {
+		t.Fatalf("hotbar = %+v", slots)
+	}
 	if err := client.UseItem(ctx, 2); err != nil {
 		t.Fatal(err)
 	}

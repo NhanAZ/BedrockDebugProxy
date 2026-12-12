@@ -8,6 +8,10 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 Supported Bedrock version: 1.26.70 (protocol 2259).
 
+### Added
+
+- Added [Golem MCP](docs/golem-mcp.md) over stdio for headless network sessions, disposable GolemAgent simulation and read-only packet queries on live or closed proxy and Golem captures. Packet details require explicit opt-in.
+
 ### Changed
 
 - Redesigned the local capture web-viewer (`internal/viewer`) from the ground up with React, Tailwind CSS, and shadcn/ui as a resizable master-detail inspection workbench with searchable packet and kind combobox filters, tabbed Decoded / Raw JSON / Blob Bytes inspection, session diagnostics sheet, and dark/light themes, while preserving existing read-only loopback APIs, live tailing, and display limits.

@@ -122,143 +122,17 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	tokenSource, accountName, err := configureGolemNetworkAuth(*authMode, stderr)
-	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "Configure authentication - %v\n", err)
-		return 1
-	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	target, err := experience.Resolve(ctx, server, tokenSource, nil)
-	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "Resolve server - %v\n", err)
-		return 1
+	session, code := startNetworkSession(ctx, networkOptions{
+		server: server, authMode: *authMode, name: *name, captureRoot: *captureRoot,
+		followTransfers: *followTransfers, maxHops: *maxHops, decryptResourcePacks: *decryptResourcePacks, connectTimeout: *connectTimeout,
+	}, stderr)
+	if code != 0 {
+		return code
 	}
-	if accountName != "" {
-		_, _ = fmt.Fprintf(stderr, "Using Microsoft account %q.\n", accountName)
-	}
-	identity := login.IdentityData{}
-	if *authMode == "none" {
-		identity = login.IdentityData{Identity: uuid.NewString(), DisplayName: *name}
-	}
-	var recorder *capture.Recorder
-	var evidence *golemCapture
-	var liveArtifacts *artifacts.Live
-	if strings.TrimSpace(*captureRoot) != "" {
-		capturePath, pathErr := filepath.Abs(*captureRoot)
-		if pathErr != nil {
-			_ = target.Close()
-			_, _ = fmt.Fprintf(stderr, "Resolve capture path - %v\n", pathErr)
-			return 2
-		}
-		recorder, err = capture.New(capturePath, capture.Options{
-			GeneratorName: "bedrock-debug-proxy-golem",
-			Version:       buildinfo.Version,
-			Commit:        buildinfo.Commit,
-			RawLayers:     []string{"bedrock_packet_payload"},
-			Values: map[string]string{
-				"operation_mode":         "golem_network",
-				"upstream_selector":      target.Selector,
-				"upstream_name":          target.Name,
-				"upstream_address":       target.Address,
-				"upstream_transport":     target.Transport,
-				"protocol_id":            strconv.FormatInt(int64(protocol.CurrentProtocol), 10),
-				"game_version":           protocol.CurrentVersion,
-				"decrypt_resource_packs": strconv.FormatBool(*decryptResourcePacks),
-				"automatic_artifacts":    artifacts.Schema,
-				"follow_transfers":       strconv.FormatBool(*followTransfers),
-				"direct_client":          "true",
-			},
-			Limitations: []string{
-				"This capture proves direct protocol-client behavior and does not claim retail-client rendering or full gameplay coverage",
-			},
-		})
-		if err != nil {
-			_ = target.Close()
-			_, _ = fmt.Fprintf(stderr, "Create canonical Golem capture - %v\n", err)
-			return 1
-		}
-		evidence = newGolemCapture(recorder, "golem-"+uuid.NewString(), *decryptResourcePacks)
-		if err := evidence.onStart(); err != nil {
-			_ = recorder.Close("failed", err)
-			_ = target.Close()
-			_, _ = fmt.Fprintf(stderr, "Start canonical Golem capture - %v\n", err)
-			return 1
-		}
-		liveArtifacts, err = artifacts.Start(capturePath, int32(protocol.CurrentProtocol), nil)
-		if err != nil {
-			_ = recorder.Close("failed", err)
-			_ = target.Close()
-			_, _ = fmt.Fprintf(stderr, "Start automatic capture artifacts - %v\n", err)
-			return 1
-		}
-	}
-	finishCapture := func(cause error, snapshot golemnet.Report) error {
-		if evidence == nil || recorder == nil {
-			return nil
-		}
-		evidence.onClose(cause, snapshot, snapshot.Hops)
-		status := "closed"
-		if cause != nil || evidence.error() != nil {
-			status = "failed"
-			cause = errors.Join(cause, evidence.error())
-		}
-		closeErr := recorder.Close(status, cause)
-		if liveArtifacts != nil {
-			_, artifactErr := liveArtifacts.Finish()
-			closeErr = errors.Join(closeErr, artifactErr)
-		}
-		return closeErr
-	}
+	client, target, evidence, finishCapture := session.client, session.target, session.evidence, session.finishCapture
 	defer func() { _ = target.Close() }()
-	client, err := golemnet.New(golemnet.Config{
-		Address:         target.Address,
-		Transport:       target.Transport,
-		Network:         target.Network,
-		TokenSource:     target.TokenSource,
-		Identity:        identity,
-		ConnectTimeout:  *connectTimeout,
-		FollowTransfers: *followTransfers,
-		MaxHops:         *maxHops,
-		ConnectionObserver: func(conn *minecraft.Conn, hop int) {
-			if evidence != nil {
-				evidence.onConnection(conn, hop)
-			}
-		},
-		PacketObserver: func(conn *minecraft.Conn, hop int, header packet.Header, payload []byte, source, destination net.Addr) {
-			if evidence != nil {
-				evidence.onPacket(conn, hop, header, payload, source, destination)
-			}
-		},
-		ResourcePackObserver: func(observerCtx context.Context, conn *minecraft.Conn, hop int) error {
-			if evidence == nil {
-				return nil
-			}
-			return evidence.onResourcePacks(observerCtx, conn, hop)
-		},
-		SpawnObserver: func(observerCtx context.Context, conn *minecraft.Conn, hop int) error {
-			if evidence == nil {
-				return nil
-			}
-			return evidence.onSpawn(observerCtx, conn, hop)
-		},
-	})
-	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "Configure network client - %v\n", err)
-		if recorder != nil {
-			_ = finishCapture(err, golemnet.Report{})
-		}
-		return 2
-	}
-	err = client.Start(ctx)
-	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "Start network Golem - %v\n", err)
-		_ = client.Close()
-		if finishErr := finishCapture(err, client.Snapshot()); finishErr != nil {
-			_, _ = fmt.Fprintf(stderr, "Close canonical Golem capture - %v\n", finishErr)
-		}
-		return 1
-	}
 	defer func() { _ = client.Close() }()
 	if err := writeNetworkResponse(stdout, networkScenarioResponse{
 		Schema: golemnet.Schema,
@@ -316,7 +190,174 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 	return status
 }
 
-func configureGolemNetworkAuth(mode string, stderr io.Writer) (oauth2.TokenSource, string, error) {
+type networkOptions struct {
+	captureStarted                        func(string) error
+	stdio                                 bool
+	server, authMode, name, captureRoot   string
+	followTransfers, decryptResourcePacks bool
+	maxHops                               int
+	connectTimeout                        time.Duration
+}
+
+type networkSession struct {
+	client        *golemnet.Client
+	target        *experience.Target
+	evidence      *golemCapture
+	finishCapture func(error, golemnet.Report) error
+}
+
+func startNetworkSession(ctx context.Context, opts networkOptions, stderr io.Writer) (session *networkSession, code int) {
+	tokenSource, accountName, err := configureGolemNetworkAuth(opts.authMode, stderr, !opts.stdio)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "Configure authentication - %v\n", err)
+		return nil, 1
+	}
+	target, err := experience.Resolve(ctx, opts.server, tokenSource, nil)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "Resolve server - %v\n", err)
+		return nil, 1
+	}
+	if accountName != "" {
+		_, _ = fmt.Fprintf(stderr, "Using Microsoft account %q.\n", accountName)
+	}
+	identity := login.IdentityData{}
+	if opts.authMode == "none" {
+		identity = login.IdentityData{Identity: uuid.NewString(), DisplayName: opts.name}
+	}
+	var recorder *capture.Recorder
+	var evidence *golemCapture
+	var liveArtifacts *artifacts.Live
+	if strings.TrimSpace(opts.captureRoot) != "" {
+		capturePath, pathErr := filepath.Abs(opts.captureRoot)
+		if pathErr != nil {
+			_ = target.Close()
+			_, _ = fmt.Fprintf(stderr, "Resolve capture path - %v\n", pathErr)
+			return nil, 2
+		}
+		recorder, err = capture.New(capturePath, capture.Options{
+			GeneratorName: "bedrock-debug-proxy-golem",
+			Version:       buildinfo.Version,
+			Commit:        buildinfo.Commit,
+			RawLayers:     []string{"bedrock_packet_payload"},
+			Values: map[string]string{
+				"operation_mode":         "golem_network",
+				"upstream_selector":      target.Selector,
+				"upstream_name":          target.Name,
+				"upstream_address":       target.Address,
+				"upstream_transport":     target.Transport,
+				"protocol_id":            strconv.FormatInt(int64(protocol.CurrentProtocol), 10),
+				"game_version":           protocol.CurrentVersion,
+				"decrypt_resource_packs": strconv.FormatBool(opts.decryptResourcePacks),
+				"automatic_artifacts":    artifacts.Schema,
+				"follow_transfers":       strconv.FormatBool(opts.followTransfers),
+				"direct_client":          "true",
+			},
+			Limitations: []string{
+				"This capture proves direct protocol-client behavior and does not claim retail-client rendering or full gameplay coverage",
+			},
+		})
+		if err != nil {
+			_ = target.Close()
+			_, _ = fmt.Fprintf(stderr, "Create canonical Golem capture - %v\n", err)
+			return nil, 1
+		}
+		if opts.captureStarted != nil {
+			if err := opts.captureStarted(capturePath); err != nil {
+				_ = recorder.Close("failed", err)
+				_ = target.Close()
+				_, _ = fmt.Fprintf(stderr, "Open new Golem capture for inspection - %v\n", err)
+				return nil, 1
+			}
+		}
+		evidence = newGolemCapture(recorder, "golem-"+uuid.NewString(), opts.decryptResourcePacks)
+		if err := evidence.onStart(); err != nil {
+			_ = recorder.Close("failed", err)
+			_ = target.Close()
+			_, _ = fmt.Fprintf(stderr, "Start canonical Golem capture - %v\n", err)
+			return nil, 1
+		}
+		liveArtifacts, err = artifacts.Start(capturePath, int32(protocol.CurrentProtocol), nil)
+		if err != nil {
+			_ = recorder.Close("failed", err)
+			_ = target.Close()
+			_, _ = fmt.Fprintf(stderr, "Start automatic capture artifacts - %v\n", err)
+			return nil, 1
+		}
+	}
+	finishCapture := func(cause error, snapshot golemnet.Report) error {
+		if evidence == nil || recorder == nil {
+			return nil
+		}
+		evidence.onClose(cause, snapshot, snapshot.Hops)
+		status := "closed"
+		if cause != nil || evidence.error() != nil {
+			status = "failed"
+			cause = errors.Join(cause, evidence.error())
+		}
+		closeErr := recorder.Close(status, cause)
+		if liveArtifacts != nil {
+			_, artifactErr := liveArtifacts.Finish()
+			closeErr = errors.Join(closeErr, artifactErr)
+		}
+		return closeErr
+	}
+	defer func() {
+		if session == nil {
+			_ = target.Close()
+		}
+	}()
+	client, err := golemnet.New(golemnet.Config{
+		Address:         target.Address,
+		Transport:       target.Transport,
+		Network:         target.Network,
+		TokenSource:     target.TokenSource,
+		Identity:        identity,
+		ConnectTimeout:  opts.connectTimeout,
+		FollowTransfers: opts.followTransfers,
+		MaxHops:         opts.maxHops,
+		ConnectionObserver: func(conn *minecraft.Conn, hop int) {
+			if evidence != nil {
+				evidence.onConnection(conn, hop)
+			}
+		},
+		PacketObserver: func(conn *minecraft.Conn, hop int, header packet.Header, payload []byte, source, destination net.Addr) {
+			if evidence != nil {
+				evidence.onPacket(conn, hop, header, payload, source, destination)
+			}
+		},
+		ResourcePackObserver: func(observerCtx context.Context, conn *minecraft.Conn, hop int) error {
+			if evidence == nil {
+				return nil
+			}
+			return evidence.onResourcePacks(observerCtx, conn, hop)
+		},
+		SpawnObserver: func(observerCtx context.Context, conn *minecraft.Conn, hop int) error {
+			if evidence == nil {
+				return nil
+			}
+			return evidence.onSpawn(observerCtx, conn, hop)
+		},
+	})
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "Configure network client - %v\n", err)
+		if recorder != nil {
+			_ = finishCapture(err, golemnet.Report{})
+		}
+		return nil, 2
+	}
+	err = client.Start(ctx)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "Start network Golem - %v\n", err)
+		_ = client.Close()
+		if finishErr := finishCapture(err, client.Snapshot()); finishErr != nil {
+			_, _ = fmt.Fprintf(stderr, "Close canonical Golem capture - %v\n", finishErr)
+		}
+		return nil, 1
+	}
+	return &networkSession{client: client, target: target, evidence: evidence, finishCapture: finishCapture}, 0
+}
+
+func configureGolemNetworkAuth(mode string, stderr io.Writer, allowPrompt bool) (oauth2.TokenSource, string, error) {
 	if mode == "none" {
 		return nil, "", nil
 	}
@@ -334,7 +375,7 @@ func configureGolemNetworkAuth(mode string, stderr io.Writer) (oauth2.TokenSourc
 		if len(accounts) != 0 {
 			return nil, "", err
 		}
-		if !isInteractiveInput(os.Stdin) {
+		if !allowPrompt || !isInteractiveInput(os.Stdin) {
 			return nil, "", errors.New("no authentication account is configured. Run login ACCOUNT_NAME in an interactive terminal first")
 		}
 		reader := bufio.NewReader(os.Stdin)

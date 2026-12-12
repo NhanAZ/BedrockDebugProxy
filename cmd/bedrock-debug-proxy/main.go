@@ -88,6 +88,9 @@ func runHelp(args []string, stdout, stderr io.Writer) int {
 		printUsage(stdout)
 		return 0
 	}
+	if len(args) == 2 && args[0] == "golem" {
+		args = []string{strings.Join(args, " ")}
+	}
 	if len(args) != 1 {
 		_, _ = fmt.Fprintln(stderr, "Usage - bedrock-debug-proxy help [COMMAND]")
 		return 2
@@ -1009,6 +1012,7 @@ func printUsage(writer io.Writer) {
 	_, _ = fmt.Fprintln(writer, "Proxy")
 	_, _ = fmt.Fprintln(writer, "  run --upstream HOST:PORT|experience:NAME [options]  Start the observation proxy or capture packs only")
 	_, _ = fmt.Fprintln(writer, "  golem --data DIRECTORY [--request JSON | --input FILE]  Control optional server-side simulated players")
+	_, _ = fmt.Fprintln(writer, "  golem mcp --capture DIRECTORY | --server TARGET | --data DIRECTORY  Inspect packets or control Golem over MCP stdio")
 	_, _ = fmt.Fprintln(writer, "  golem network --server HOST:PORT|experience:NAME [options]  Join a Bedrock server with the Go network bot")
 	_, _ = fmt.Fprintln(writer)
 	_, _ = fmt.Fprintln(writer, "Authentication accounts")
@@ -1043,13 +1047,16 @@ func printCommandHelp(writer io.Writer, command string) bool {
 		_, _ = fmt.Fprintln(writer, "Send {\"op\":\"capabilities\"} to discover actions. The timeout applies to each request and must be positive and at most 10m.")
 		_, _ = fmt.Fprintln(writer, "Keep stdin open to choose each next request after reading a response. move returns immediately, state observes progress, and stop cancels movement. Direct actions pause autonomy. personality and autonomy configure seeded behaviour.")
 		_, _ = fmt.Fprintln(writer, "Players persist until reset or server shutdown. These are server-side simulations, not network captures or retail-client validation. See docs/golem.md for installation, actions, events, assertions, and trusted PHP scripts.")
+		_, _ = fmt.Fprintln(writer, "For MCP over stdio see help golem mcp. For direct connections see help golem network.")
+	case "golem mcp", "golem-mcp":
+		printGolemMCPHelp(writer)
 	case "golem network", "golem-network":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy golem network --server HOST:PORT|experience:NAME [options]")
 		_, _ = fmt.Fprintln(writer, "Join a Bedrock server through the Go protocol client, complete resource packs and spawn, then execute a bounded JSON Lines scenario.")
 		_, _ = fmt.Fprintln(writer, "The network client records forms, text, transfers, packet counts, and bounded errors. --follow-transfers is enabled by default and preserves RakNet source identity when possible.")
 		_, _ = fmt.Fprintln(writer, "Use --capture with --decrypt-resource-packs to write canonical raw and decoded evidence. Add --validation-report and --server-label to generate a bedrockdebugproxy.validation.v1 report after the session.")
 		_, _ = fmt.Fprintln(writer, "The network report remains supplemental. A passing release report still requires the existing automatic evidence, a 30-second stability scenario, and the required review checks.")
-		_, _ = fmt.Fprintln(writer, "Scenario operations are wait_form, current_form, select_form, submit_form, chat, wait, stability, observe, report, and quit. See docs/golem-network.md.")
+		_, _ = fmt.Fprintln(writer, "Scenario operations are wait_form, current_form, select_form, submit_form, use_item, chat, wait, stability, observe, report, and quit. See docs/golem-network.md.")
 	case "run":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy run --upstream HOST:PORT|experience:NAME [options]")
 		_, _ = fmt.Fprintln(writer, "Run the observation proxy or capture upstream resource packs into a canonical capture.")

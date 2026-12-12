@@ -18,6 +18,9 @@ import (
 )
 
 func runGolem(args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "mcp" {
+		return runGolemMCP(args[1:], os.Stdin, stdout, stderr)
+	}
 	if len(args) > 0 && (args[0] == "network" || args[0] == "join") {
 		return runGolemNetwork(args[1:], stdout, stderr)
 	}
@@ -29,6 +32,7 @@ func runGolem(args []string, stdout, stderr io.Writer) int {
 	timeout := flags.Duration("timeout", 30*time.Second, "wall-clock deadline per request, maximum 10m")
 	flags.Usage = func() {
 		_, _ = fmt.Fprintln(stderr, "Usage - bedrock-debug-proxy golem --data DIRECTORY [--request JSON | --input FILE] [--timeout 30s]")
+		_, _ = fmt.Fprintln(stderr, "See help golem mcp for MCP over stdio or help golem network for direct connections.")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {

@@ -6,6 +6,9 @@ The PHP mode is a server-side simulation, not a Bedrock network client. It canno
 
 This is an administrative development tool. Use a disposable server and world. The companion can change player permissions, inventories, blocks and plugin state. Anyone who can write its data directory can control these simulated players and run trusted PHP tests with plugin-level authority. Keep that directory private. Normal proxy commands do not enable this facility.
 
+To use the mailbox from an AI host, see [Golem MCP](golem-mcp.md).
+Its simulation mode exposes `simulate` and excludes PHP script execution.
+
 ## Installation
 
 Use the PHP binary required by your server and install the standalone

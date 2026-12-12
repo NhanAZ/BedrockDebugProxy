@@ -4,6 +4,8 @@ BedrockDebugProxy is a high-fidelity Minecraft Bedrock traffic observation and r
 
 > Capture once, analyze many times.
 
+For headless AI control, [Golem MCP](docs/golem-mcp.md) serves tools over stdio. Use `golem mcp --server HOST:PORT` for a fixed network destination, `golem mcp --capture DIRECTORY` for read-only live or closed proxy and Golem packet queries, or `golem mcp --data DIRECTORY` for a disposable simulation. Run `help golem mcp` for the available modes and privacy controls.
+
 For plugin tests without a Minecraft client, [Golem CLI automation](docs/golem.md) provides persistent simulated players, interactive control, assertions, and bounded autonomy on a disposable PocketMine-MP or Axolotl-PM development server.
 
 BedrockDebugProxy is independent software. It is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.

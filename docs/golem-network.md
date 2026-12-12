@@ -31,6 +31,10 @@ IDs, ordinary movement, paused input, and a connection that is no longer
 current do not trigger an acknowledgement. This supports server-directed
 region changes without adding movement or transfer behavior.
 
+For interactive AI hosts, [Golem MCP](golem-mcp.md) reuses this client
+and adds live capture queries. Its fixed server mode requires an explicit
+`connect_server` tool call and defaults to staying on the first server.
+
 ## Command
 
 ```powershell
