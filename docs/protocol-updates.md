@@ -26,7 +26,7 @@ The protocol watcher compares the Mojang schema version and protocol rows below.
 
 | Component | Pinned value | Evidence |
 | --- | --- | --- |
-| Go toolchain | `go1.27.3` | `go.mod` toolchain directive and [the security review](audits/AUDIT-0239-v042-maintenance-release.md) |
+| Go toolchain | `go1.27.5` | `go.mod` toolchain directive and [the GO-2026-7052 remediation](audits/AUDIT-0280-go-1.27.5-net-http-vulnerability.md) |
 | gophertunnel | Declared as `v1.61.0`; in-tree composite includes reviewed merged `v1.62.0` maintenance code, the selected 1.26.60 protocol codec, 1.26.66 client metadata, focused NBT and empty-pack backports, and local compatibility patches | `go.mod`, `third_party/gophertunnel/BEDROCKDEBUGPROXY_PATCH.md`, and [the 1.26.66 protocol review](research/protocol-1.26.66.md) |
 | gophertunnel source | `283a5a97dfe65da94bcc0b401807f6aefa9e72ee`, `481f3bd138766304a73d7a0412a47a87acec15ed`, `b8bd7357c24fcba3e32f940d1afb1d3b4e43b96d`, merged `v1.62.0` at `7a556a07335b663744b50d38062636ad8283f314`, selected 1.26.60 support at `8c30047d86617a56e1f1871e3a1d47ec4f670d99`, NetherNet login validation at `531fd12d9a67985af5fa9552e88745350da87bfb`, and packet corrections at `d4836105abdc5de0496cf62b69413a591af5f8fb` | Stable base, reviewed feature and correction commits, and focused upstream protocol revisions |
 | Bedrock protocol | `2225` | Mojang `bedrock-protocol-docs` release `v1.26.66`, with the same tree as `v1.26.62`, and `minecraft/protocol/info.go` |

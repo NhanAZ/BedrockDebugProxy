@@ -14,6 +14,15 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0185 - Patch the Go HTTP trailer vulnerability
+
+- Symptom: the required project quality gate failed its vulnerability scan on the Go 1.27.4 toolchain and `golang.org/x/net` v0.60.0.
+- Classification: newly published upstream security advisory, GO-2026-7052.
+- Root cause: the advisory covers inefficient trailer deduplication in Go's HTTP/2 implementation and `golang.org/x/net/http2` before their fixed releases.
+- Implementation: pin Go 1.27.5, update `golang.org/x/net` to v0.64.0, and accept the compatible `x/crypto`, `x/sys`, `x/term`, and `x/text` module graph updates selected by Go.
+- Evidence and validation: [AUDIT-0280](audits/AUDIT-0280-go-1.27.5-net-http-vulnerability.md) records the upstream fix versions, clean quality gate, and module review.
+- Status: remediated in the repository baseline; no packet definitions or capture contracts changed.
+
 ### FIX-0184 - Update the stable metadata baseline to Bedrock 1.26.66
 
 - Symptom: the scheduled watcher reported the official stable `v1.26.66` release because the project baseline still named `1.26.62`.
