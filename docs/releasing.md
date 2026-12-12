@@ -12,7 +12,7 @@ When the maintainer says "I want to release", the AI agent should drive this doc
 4. The agent inspects each closed capture, verifies its exact revision, authentication, pack exchange, decryption of every encrypted offered pack, spawn, bidirectional decoded traffic, errors, and artifacts, then generates the sanitized report. The maintainer does not need to run report scripts.
 5. After all required sessions, the agent runs the release gate, prepares the checksum and release notes, and reports any exact blocker. A candidate that adds only allowed Markdown documentation after the matrix may use the documented docs-only equivalence with the original validated runtime revision; the reports themselves must not be edited.
 6. If the maintainer explicitly requested a release, the version is settled, every gate passes, and signing or GitHub access is available, the agent creates and pushes the tag, publishes the release assets, and verifies the result. It must not publish from an incomplete or mismatched validation set.
-7. After the published release is verified, the agent reads the private maintainer handoff README at `https://github.com/NhanAZ-Assets/.github-private/blob/main/profile/README.md` and follows its applicable instructions without copying private content into this repository.
+7. After verifying the published release, the agent follows the [snapshot handoff](archive-handoff.md) and keeps operator inputs and evidence private.
 8. After the release and private handoff are complete, the agent removes local captures and derived decrypted resource-pack artifacts. Sanitized reports and release assets remain available; raw captures and decrypted third-party content do not.
 
 The remaining sections retain the complete manual procedure so another developer can reproduce and audit what the agent performs.
@@ -204,11 +204,11 @@ The release notes file must be reviewed and must not contain credentials, server
 
 A release is not complete until the published tag, binary metadata, reports, release notes, private handoff, and cleanup identify the candidate revision and, when docs-only equivalence is used, the separately stated validated runtime revision.
 
-## 7. Read the private maintainer handoff
+## 7. Verify the snapshot handoff
 
-After the GitHub release and its assets are verified, read the private maintainer instructions at [`NhanAZ-Assets/.github-private/profile/README.md`](https://github.com/NhanAZ-Assets/.github-private/blob/main/profile/README.md) using an authenticated GitHub client. Do not paste its contents into the public repository, release notes, reports, logs, or chat. Follow only the actions that apply to the released version and record a short public-safe completion note without private details.
+Follow the [snapshot handoff](archive-handoff.md) after verifying the release and assets. Reconcile the approved inputs, collection coverage, private storage and retained evidence. A successful release matrix only covers lobby spawn. Any additional collection or upload needs its own authorization.
 
-If the private repository is unavailable, the agent must not guess the next action. Ask the maintainer to restore access or provide the applicable instruction. The release remains published but post-release completion is incomplete until the handoff has been read.
+Keep private details outside release notes, public reports, logs and chat. Record a public-safe completion summary. If required inputs, access or verification are unavailable, mark the handoff pending and preserve the affected artifacts. The published release remains available.
 
 ## 8. Clean local release artifacts
 

@@ -130,11 +130,11 @@ Run the full quality gate and add tests proportional to the changed behavior. Pr
 
 Do not update a fixture from new output without independently proving that the new bytes are correct.
 
-### 6. Synchronize BedrockPackArchive
+### 6. Check the archive consumer
 
-After BedrockDebugProxy passes its focused protocol checks, update the private [NhanAZ-Tools/BedrockPackArchive](https://github.com/NhanAZ-Tools/BedrockPackArchive) checkout before declaring the protocol update complete. Inspect both working trees first and preserve unrelated changes. Update the consumer's protocol baseline, importer compatibility checks, synthetic fixtures, and documentation for the new producer protocol. If the archive contract does not change, still add or extend a compatibility check that imports a synthetic BedrockDebugProxy fixture and records why no importer code change was needed.
+Update [BedrockPackArchive](../cmd/bedrock-pack-archive/README.md) in the same change. Review the shared codec baseline, importer and documented compatibility. Extend the synthetic proxy and Golem fixtures for the new protocol even when the archive contract stays unchanged. Record why any unchanged importer logic remains correct.
 
-Run the relevant BedrockPackArchive formatting, tests, build, importer, and compatibility checks using that repository's documented commands. Keep its commit separate, cross-reference the BedrockPackArchive and BedrockDebugProxy SHAs in the BedrockDebugProxy audit record, and push the paired private change when the related BedrockDebugProxy change is published. Do not copy real captures, content keys, or decrypted third-party packs into the consumer repository.
+Run the root formatting and quality scripts, build both executables and run the [stamped producer checks](../cmd/bedrock-pack-archive/README.md#compatibility-checks). Verify the original and derived archive references, manifest bytes, key counts, hop and index metadata. Record the tested revision and results in the audit. Keep private captures, keys and extracted packs out of Git.
 
 ### 7. Validate across real server categories
 
@@ -172,7 +172,7 @@ A protocol update is complete only when:
 - focused fixtures and regression tests pass
 - dependency and source licenses remain compatible and provenance is updated
 - the compiled protocol and game version are visible in CLI and capture metadata
-- the private BedrockPackArchive protocol baseline and compatibility checks are updated and pass, with both repository commits recorded
+- the in-tree BedrockPackArchive baseline and compatibility checks pass for the recorded producer revision
 - required live test categories have results, or the missing validation is explicitly reported as pending
 
 If the protocol evidence is insufficient, preserve the bytes and uncertainty and stop. Do not guess in order to make the update appear complete.
