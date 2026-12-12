@@ -9,8 +9,34 @@ import {
   formatBytes,
   formatDuration,
   formatHexDump,
+  findPreviewBytes,
+  readPreviewValues,
   resolvePageOffset,
 } from "./viewer-logic.mjs";
+
+test("preview search uses byte offsets across rows and keeps overlapping matches", () => {
+  const bytes = new TextEncoder().encode(".".repeat(15) + "ababa" + "雪");
+  assert.deepEqual(findPreviewBytes(bytes, "hex", "61 62 61").offsets, [15, 17]);
+  assert.deepEqual(findPreviewBytes(bytes, "text", "aba").offsets, [15, 17]);
+  assert.deepEqual(findPreviewBytes(bytes, "text", "雪"), { offsets: [20], length: 3 });
+  assert.deepEqual(findPreviewBytes(bytes, "offset", "0x10").offsets, [16]);
+  assert.deepEqual(findPreviewBytes(bytes, "offset", "0").offsets, [0]);
+  assert.deepEqual(findPreviewBytes(bytes, "text", " ").offsets, []);
+  assert.ok(findPreviewBytes(bytes, "offset", "23").error);
+  assert.ok(findPreviewBytes(bytes, "offset", "1.2").error);
+  assert.ok(findPreviewBytes(bytes, "hex", "fa b").error);
+  assert.ok(findPreviewBytes(bytes, "hex", "gg").error);
+  assert.equal(findPreviewBytes(new Uint8Array(65536), "hex", "0000").offsets.length, 65535);
+});
+
+test("preview integer and float reads stop at the last complete value", () => {
+  const bytes = Uint8Array.of(9, 0, 0, 128, 63, 255);
+  assert.equal(readPreviewValues(bytes.subarray(1), 0, true).float32, 1);
+  assert.equal(readPreviewValues(bytes, 3, false).uint16, 32831);
+  assert.equal(readPreviewValues(bytes, 3, true).uint16, 16256);
+  assert.deepEqual(readPreviewValues(bytes, 5, true), { uint8: 255, int8: -1 });
+  assert.deepEqual(readPreviewValues(bytes, 6, true), {});
+});
 
 test("formatHexDump handles missing, empty, truncated, and single-byte blobs", () => {
   const absent = formatHexDump(undefined, false, undefined);

@@ -19,6 +19,7 @@ export interface TextPreviewResult {
 }
 
 export interface HexDumpResult {
+  bytes: Uint8Array;
   hasBlob: boolean;
   isEmpty: boolean;
   byteLength: number;

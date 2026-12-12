@@ -211,6 +211,66 @@ export function decodeBase64Bytes(encodedBase64) {
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
+export function findPreviewBytes(bytes, mode, query) {
+  const offsets = [];
+  if (!query) return { offsets, length: 0 };
+  if (mode === "offset") {
+    const value = query.trim();
+    const offset = Number(value);
+    if (!/^(?:\d+|0x[\da-f]+)$/i.test(value) || offset >= bytes.length) {
+      return { offsets, length: 0, error: "Enter a decimal or 0x offset inside this preview." };
+    }
+    return { offsets: [offset], length: 1 };
+  }
+  let pattern;
+  if (mode === "hex") {
+    const hex = query.replace(/\s/g, "");
+    if (!hex || hex.length % 2 || /[^\da-f]/i.test(hex)) {
+      return { offsets, length: 0, error: "Enter hex byte pairs such as 0a ff." };
+    }
+    pattern = Uint8Array.from(hex.match(/../g), (pair) => parseInt(pair, 16));
+  } else {
+    pattern = new TextEncoder().encode(query);
+  }
+  // Prefix lengths allow overlapping matches without rescanning repeated bytes.
+  const prefix = new Uint32Array(pattern.length);
+  for (let i = 1, j = 0; i < pattern.length; i++) {
+    while (j && pattern[i] !== pattern[j]) j = prefix[j - 1];
+    if (pattern[i] === pattern[j]) j++;
+    prefix[i] = j;
+  }
+  for (let i = 0, j = 0; i < bytes.length; i++) {
+    while (j && bytes[i] !== pattern[j]) j = prefix[j - 1];
+    if (bytes[i] === pattern[j]) j++;
+    if (j === pattern.length) {
+      offsets.push(i + 1 - j);
+      j = prefix[j - 1];
+    }
+  }
+  return { offsets, length: pattern.length };
+}
+
+export function readPreviewValues(bytes, offset, littleEndian) {
+  if (!Number.isInteger(offset) || offset < 0 || offset >= bytes.length) return {};
+  const view = new DataView(bytes.buffer, bytes.byteOffset + offset, bytes.length - offset);
+  const values = { uint8: view.getUint8(0), int8: view.getInt8(0) };
+  if (view.byteLength >= 2) {
+    values.uint16 = view.getUint16(0, littleEndian);
+    values.int16 = view.getInt16(0, littleEndian);
+  }
+  if (view.byteLength >= 4) {
+    values.uint32 = view.getUint32(0, littleEndian);
+    values.int32 = view.getInt32(0, littleEndian);
+    values.float32 = view.getFloat32(0, littleEndian);
+  }
+  if (view.byteLength >= 8) {
+    values.uint64 = view.getBigUint64(0, littleEndian);
+    values.int64 = view.getBigInt64(0, littleEndian);
+    values.float64 = view.getFloat64(0, littleEndian);
+  }
+  return values;
+}
+
 /**
  * Formats a bounded blob preview into status text, hex lines, and ASCII text.
  * Preserves the distinction between an absent blob and a zero-byte blob.
@@ -224,6 +284,7 @@ export function formatHexDump(encodedBase64, truncated, blob) {
       hasBlob: false,
       isEmpty: false,
       byteLength: 0,
+      bytes: new Uint8Array(0),
       statusText: "No blob selected",
       hexText: "This event has no content-addressed blob.",
       lines: [],
@@ -252,6 +313,7 @@ export function formatHexDump(encodedBase64, truncated, blob) {
     hasBlob: true,
     isEmpty: bytes.length === 0,
     byteLength: bytes.length,
+    bytes,
     statusText,
     hexText,
     lines,

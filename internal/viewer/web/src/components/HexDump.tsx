@@ -1,8 +1,10 @@
 import * as React from "react";
-import { Binary, Check, Copy, FileText } from "lucide-react";
+import { Binary, Check, ChevronDown, ChevronUp, Copy, FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatHexDump } from "@/lib/logic";
+import { Input } from "@/components/ui/input";
+import { formatHexDump, type HexDumpLine } from "@/lib/logic";
+import { findPreviewBytes, readPreviewValues } from "@/lib/viewer-logic.mjs";
 import type { BlobRef } from "@/types/capture";
 
 interface HexDumpProps {
@@ -162,27 +164,123 @@ export function HexDump({
           {dump.textPreview.text}
         </pre>
       ) : (
-        <div
-          id="hex-view"
-          className="themed-scroll overflow-x-auto rounded-md border bg-background/70 p-3 font-mono text-[11px] leading-relaxed"
-        >
-          <div className="min-w-max space-y-0.5">
-            {dump.lines.map((line) => (
-              <div key={line.offset} className="flex gap-4 hover:bg-accent/40 rounded-xs px-1">
-                <span className="text-muted-foreground select-none">{line.offset}</span>
-                <span className="text-foreground">
-                  <span>{line.hexLeft}</span>
-                  <span className="mx-1.5 text-muted-foreground/40">·</span>
-                  <span>{line.hexRight}</span>
-                </span>
-                <span className="text-emerald-700 dark:text-emerald-400 border-l pl-3">
-                  |{line.ascii}|
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <SearchableHex key={blob?.sha256} bytes={dump.bytes} lines={dump.lines} />
       )}
     </div>
   );
 }
+
+function highlight(text: string, base: number, start: number, length: number, stride = 1) {
+  const from = Math.max(0, (start - base) * stride);
+  const to = Math.min(text.length, (start + length - base) * stride - (stride - 1));
+  if (start < 0 || to <= from) return text;
+  return (
+    <>
+      {text.slice(0, from)}
+      <mark className="rounded-xs bg-amber-300 text-zinc-950">{text.slice(from, to)}</mark>
+      {text.slice(to)}
+    </>
+  );
+}
+
+function SearchableHex({ bytes, lines }: { bytes: Uint8Array; lines: HexDumpLine[] }) {
+  const [mode, setMode] = React.useState<"hex" | "text" | "offset">("hex");
+  const [query, setQuery] = React.useState("");
+  const [index, setIndex] = React.useState(0);
+  const [little, setLittle] = React.useState(true);
+  const { offsets, length, error } = React.useMemo(
+    () => findPreviewBytes(bytes, mode, query), [bytes, mode, query],
+  );
+  const start = offsets[index] ?? -1;
+  const step = (delta: number) => {
+    if (offsets.length) setIndex((index + delta + offsets.length) % offsets.length);
+  };
+  return (
+    <>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="inline-flex rounded-md border bg-muted p-0.5" role="group" aria-label="Preview search mode">
+            {(["hex", "text", "offset"] as const).map((item) => (
+              <Button key={item} size="sm" variant={mode === item ? "outline" : "ghost"}
+                className="h-6 px-2 text-[11px]" aria-pressed={mode === item}
+                onClick={() => { setMode(item); setQuery(""); setIndex(0); }}>
+                {{ hex: "Hex bytes", text: "UTF-8 text", offset: "Offset" }[item]}
+              </Button>
+            ))}
+          </div>
+          <Input
+            className="min-w-32 flex-1 font-mono"
+            aria-label="Find in byte preview"
+            placeholder={{ hex: "Find 0a ff", text: "Find exact text", offset: "Jump to 16 or 0x10" }[mode]}
+            value={query} autoComplete="off" spellCheck={false}
+            onChange={(event) => { setQuery(event.target.value); setIndex(0); }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") step(event.shiftKey ? -1 : 1);
+              if (event.key === "Escape") { setQuery(""); setIndex(0); }
+            }}
+          />
+          {mode !== "offset" && <>
+            <Button variant="outline" size="icon" aria-label="Previous byte match"
+              disabled={offsets.length < 2} onClick={() => step(-1)}><ChevronUp /></Button>
+            <Button variant="outline" size="icon" aria-label="Next byte match"
+              disabled={offsets.length < 2} onClick={() => step(1)}><ChevronDown /></Button>
+          </>}
+        </div>
+        <p role="status" className="text-[11px] text-muted-foreground">
+          {error ?? (!query ? "Search the preview or jump to a byte offset." : start < 0
+            ? "No match in this preview."
+            : `Match ${index + 1} of ${offsets.length} at 0x${start.toString(16)} (${start}). Showing nearby rows. Clear to see the full preview.`)}
+        </p>
+        {start >= 0 && (
+          <details className="rounded-md border bg-card/60 px-3 py-2 text-xs">
+            <summary className="cursor-pointer">Read numbers from this offset</summary>
+            <Button variant="outline" size="sm" className="my-2" onClick={() => setLittle(!little)}>
+              {little ? "Little endian" : "Big endian"}
+            </Button>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-[11px]">
+              {Object.entries(readPreviewValues(bytes, start, little)).map(([type, value]) => (
+                <React.Fragment key={type}>
+                  <dt className="text-muted-foreground">{type}</dt>
+                  <dd className="break-all">{String(value)}</dd>
+                </React.Fragment>
+              ))}
+            </dl>
+          </details>
+        )}
+      </div>
+      <HexRows lines={lines} start={start} length={start < 0 ? 0 : length} />
+    </>
+  );
+}
+
+const HexRows = React.memo(function HexRows({ lines, start, length }: {
+  lines: HexDumpLine[];
+  start: number;
+  length: number;
+}) {
+  const visible = start < 0 ? lines : lines.slice(
+    Math.max(0, Math.floor(start / 16) - 2), Math.ceil((start + length) / 16) + 2,
+  );
+  return (
+      <div id="hex-view" className="themed-scroll overflow-x-auto rounded-md border bg-background/70 p-3 font-mono text-[11px] leading-relaxed">
+        <div className="min-w-max space-y-0.5">
+          {visible.map((line) => {
+            const base = parseInt(line.offset, 16);
+            return (
+              <div key={line.offset} className="flex gap-4 hover:bg-accent/40 rounded-xs px-1 whitespace-pre">
+                <span className="text-muted-foreground select-none">{line.offset}</span>
+                <span className="text-foreground">
+                  {highlight(line.hexLeft, base, start, length, 3)}
+                  <span className="mx-1.5 text-muted-foreground/40">·</span>
+                  {highlight(line.hexRight, base + 8, start, length, 3)}
+                </span>
+                <span className="text-emerald-700 dark:text-emerald-400 border-l pl-3">
+                  |{highlight(line.ascii, base, start, length)}|
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+  );
+});

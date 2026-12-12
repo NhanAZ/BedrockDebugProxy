@@ -16,6 +16,7 @@ export interface TextPreviewResult {
 }
 
 export interface HexDumpResult {
+  bytes: Uint8Array;
   hasBlob: boolean;
   isEmpty: boolean;
   byteLength: number;
@@ -95,6 +96,12 @@ export function resolvePageOffset(
   total: number,
 ): { page: number; pages: number; offset: number } | null;
 export function decodeBase64Bytes(encodedBase64: string | undefined | null): Uint8Array;
+export function findPreviewBytes(bytes: Uint8Array, mode: "hex" | "text" | "offset", query: string): {
+  offsets: number[];
+  length: number;
+  error?: string;
+};
+export function readPreviewValues(bytes: Uint8Array, offset: number, littleEndian: boolean): Record<string, number | bigint>;
 export function formatHexDump(
   encodedBase64: string | undefined | null,
   truncated: boolean | undefined,

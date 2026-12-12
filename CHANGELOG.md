@@ -8,6 +8,7 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Added
 
+- Search viewer byte previews by hex, UTF-8 or offset, step through matches and inspect numeric values in either byte order.
 - Filter captured events by packet ID, connection, elapsed time, size, decoded field or blob content. Use `inspect` for interval statistics, compact summaries, text, CSV, exact blob bytes and Wireshark Upper PDU PCAPNG output.
 
 ### Fixed
