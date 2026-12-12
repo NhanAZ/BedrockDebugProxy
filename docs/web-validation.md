@@ -26,6 +26,8 @@ The quality workflow runs the same gate on GitHub Actions. A local pass is not a
 
 ## Browser smoke check
 
+Open the direction dropdown and check that both its viewport and the scroll lock styles load without content security policy errors. The HTML response gives the embedded stylesheet a fresh nonce, which the viewer passes to Radix Select and the existing scroll lock style helper. The script policy remains self-only. Check that a byte match spanning two rows highlights both digits of every byte in the hex view.
+
 For a presentation or interaction change, commit the change and build the exact revision:
 
 ```powershell

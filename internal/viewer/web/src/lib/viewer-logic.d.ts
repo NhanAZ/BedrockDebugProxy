@@ -96,6 +96,7 @@ export function resolvePageOffset(
   total: number,
 ): { page: number; pages: number; offset: number } | null;
 export function decodeBase64Bytes(encodedBase64: string | undefined | null): Uint8Array;
+export function previewSpan(base: number, start: number, length: number, hex: boolean): [number, number];
 export function findPreviewBytes(bytes: Uint8Array, mode: "hex" | "text" | "offset", query: string): {
   offsets: number[];
   length: number;

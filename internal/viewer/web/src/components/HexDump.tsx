@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatHexDump, type HexDumpLine } from "@/lib/logic";
-import { findPreviewBytes, readPreviewValues } from "@/lib/viewer-logic.mjs";
+import { findPreviewBytes, previewSpan, readPreviewValues } from "@/lib/viewer-logic.mjs";
 import type { BlobRef } from "@/types/capture";
 
 interface HexDumpProps {
@@ -170,10 +170,10 @@ export function HexDump({
   );
 }
 
-function highlight(text: string, base: number, start: number, length: number, stride = 1) {
-  const from = Math.max(0, (start - base) * stride);
-  const to = Math.min(text.length, (start + length - base) * stride - (stride - 1));
-  if (start < 0 || to <= from) return text;
+function highlight(text: string, base: number, start: number, length: number, hex = false) {
+  if (start < 0) return text;
+  const [from, to] = previewSpan(base, start, length, hex);
+  if (to <= from) return text;
   return (
     <>
       {text.slice(0, from)}
@@ -270,9 +270,9 @@ const HexRows = React.memo(function HexRows({ lines, start, length }: {
               <div key={line.offset} className="flex gap-4 hover:bg-accent/40 rounded-xs px-1 whitespace-pre">
                 <span className="text-muted-foreground select-none">{line.offset}</span>
                 <span className="text-foreground">
-                  {highlight(line.hexLeft, base, start, length, 3)}
+                  {highlight(line.hexLeft, base, start, length, true)}
                   <span className="mx-1.5 text-muted-foreground/40">·</span>
-                  {highlight(line.hexRight, base + 8, start, length, 3)}
+                  {highlight(line.hexRight, base + 8, start, length, true)}
                 </span>
                 <span className="text-emerald-700 dark:text-emerald-400 border-l pl-3">
                   |{highlight(line.ascii, base, start, length)}|

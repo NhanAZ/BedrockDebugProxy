@@ -328,6 +328,14 @@ func (v *Viewer) serveAsset(writer http.ResponseWriter, request *http.Request, n
 		http.Error(writer, "viewer asset unavailable", http.StatusInternalServerError)
 		return
 	}
+	if name == "assets/index.html" {
+		// Radix Select and the scroll lock create style elements at runtime.
+		// Authorize only those carrying this document's nonce.
+		nonce := rand.Text()
+		policy := writer.Header().Get("Content-Security-Policy")
+		writer.Header().Set("Content-Security-Policy", strings.Replace(policy, "style-src 'self'", "style-src 'self' 'nonce-"+nonce+"'", 1))
+		data = []byte(strings.Replace(string(data), `<link rel="stylesheet"`, `<link rel="stylesheet" nonce="`+nonce+`"`, 1))
+	}
 	writer.Header().Set("Content-Type", contentType)
 	writer.Header().Set("Cache-Control", "no-store")
 	writer.Header().Set("Content-Length", strconv.Itoa(len(data)))

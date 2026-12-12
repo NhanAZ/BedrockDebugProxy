@@ -211,6 +211,13 @@ export function decodeBase64Bytes(encodedBase64) {
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
+export function previewSpan(base, start, length, hex) {
+  const stride = hex ? 3 : 1;
+  const from = Math.max(0, start - base) * stride;
+  const end = Math.min(hex ? 8 : 16, start + length - base);
+  return [from, end * stride - (hex ? 1 : 0)];
+}
+
 export function findPreviewBytes(bytes, mode, query) {
   const offsets = [];
   if (!query) return { offsets, length: 0 };

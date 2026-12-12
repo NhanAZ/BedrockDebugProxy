@@ -10,9 +10,17 @@ import {
   formatDuration,
   formatHexDump,
   findPreviewBytes,
+  previewSpan,
   readPreviewValues,
   resolvePageOffset,
 } from "./viewer-logic.mjs";
+
+test("highlight covers both hex digits on either side of a row boundary", () => {
+  assert.deepEqual(previewSpan(8, 15, 3, true), [21, 23]);
+  assert.deepEqual(previewSpan(16, 15, 3, true), [0, 5]);
+  assert.deepEqual(previewSpan(16, 15, 3, false), [0, 2]);
+  assert.deepEqual(previewSpan(0, 0, 1, true), [0, 2]);
+});
 
 test("preview search uses byte offsets across rows and keeps overlapping matches", () => {
   const bytes = new TextEncoder().encode(".".repeat(15) + "ababa" + "雪");

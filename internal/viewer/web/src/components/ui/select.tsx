@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
+import { getNonce } from "get-nonce";
 import { cn } from "@/lib/utils";
 
 export function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
@@ -60,6 +61,7 @@ export function SelectContent({
           <ChevronUp className="size-3.5" />
         </SelectPrimitive.ScrollUpButton>
         <SelectPrimitive.Viewport
+          nonce={getNonce()}
           className={cn(
             "p-1",
             position === "popper" &&

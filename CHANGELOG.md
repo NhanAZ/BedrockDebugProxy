@@ -13,6 +13,7 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Fixed
 
+- Display complete hex matches across rows and authorize the local viewer's dropdown and scroll lock styles with a per-page nonce.
 - Decode larger `StartGame` custom block lists within a bounded limit while retaining raw packet evidence.
 
 ## [0.7.0] - 2026-12-12

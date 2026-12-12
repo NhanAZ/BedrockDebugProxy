@@ -14,6 +14,14 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0189 - Preserve both hex digits in byte highlights
+
+Chrome inspection at `cfa3434` showed a match extending across a row boundary ended one character early. This was a new presentation regression. The hex range calculation subtracted two characters for a one-character separator. The [viewer correction](audits/AUDIT-0297-viewer-preview-corrections.md) computes exclusive endpoints for each group and tests both sides of the boundary. The raw bytes and search results were unaffected.
+
+### FIX-0188 - Authorize the viewer's select and scroll lock styles
+
+Chrome reported two blocked style elements when opening a direction filter. This was a local integration defect after the viewer rebuild. The installed Radix Select and scroll lock create styles at runtime while the viewer allowed only stylesheet files. The [viewer correction](audits/AUDIT-0297-viewer-preview-corrections.md) passes a fresh per-document style nonce to both dependencies, retaining the script policy. HTTP regressions cover nonce rotation, body and header agreement and cache behavior. Check the console on future frontend upgrades.
+
 ### FIX-0187 - Bound larger StartGame custom block lists
 
 - Symptom: owner-controlled sessions encountered the generic 1,024-entry limit while decoding `StartGame` custom blocks.

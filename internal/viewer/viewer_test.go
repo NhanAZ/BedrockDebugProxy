@@ -20,6 +20,25 @@ import (
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
 )
 
+func TestDocumentStyleNonce(t *testing.T) {
+	handler := (&Viewer{}).Handler("demo")
+	var previous string
+	for range 2 {
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/demo/", nil))
+		policy := w.Header().Get("Content-Security-Policy")
+		_, after, ok := strings.Cut(policy, "style-src 'self' 'nonce-")
+		nonce, _, end := strings.Cut(after, "';")
+		if !ok || !end || len(nonce) < 22 || nonce == previous || !strings.Contains(w.Body.String(), `nonce="`+nonce+`"`) {
+			t.Fatal("missing, reused or mismatched style nonce")
+		}
+		if !strings.Contains(policy, "script-src 'self';") || strings.Contains(policy, "unsafe-inline") || w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("Content-Length") != strconv.Itoa(w.Body.Len()) {
+			t.Fatal("document headers changed")
+		}
+		previous = nonce
+	}
+}
+
 func TestViewerRendersBlobPreviews(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("Node.js is unavailable; tools/quality.ps1 requires it")
