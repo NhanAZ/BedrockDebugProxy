@@ -10,6 +10,7 @@ Supported Bedrock version: 1.26.70 (protocol 2259).
 
 ### Changed
 
+- Redesigned the local capture web-viewer (`internal/viewer`) from the ground up with React, Tailwind CSS, and shadcn/ui as a resizable master-detail inspection workbench with searchable packet and kind combobox filters, tabbed Decoded / Raw JSON / Blob Bytes inspection, session diagnostics sheet, and dark/light themes, while preserving existing read-only loopback APIs, live tailing, and display limits.
 - Updated `github.com/klauspost/compress` to v1.20.2, which includes an S2 LZ4 block conversion bounds fix.
 - Updated the selected Bedrock client metadata and packet codec to stable 1.26.70 / protocol 2259. Added the released packet IDs and fields, removed obsolete volume packet registrations, and retained raw packet observation with capture schema v1.
 - Updated the Go toolchain to 1.27.5 and `golang.org/x/net` to v0.64.0 to address GO-2026-7052.

@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  buildBoundedJsonTree,
+  buildFilterQuery,
+  buildVerificationStatusText,
+  classifyRow,
+  computePageState,
+  formatBytes,
+  formatDuration,
+  formatHexDump,
+  resolvePageOffset,
+} from "./viewer-logic.mjs";
+
+test("formatHexDump handles missing, empty, truncated, and single-byte blobs", () => {
+  const absent = formatHexDump(undefined, false, undefined);
+  assert.equal(absent.hasBlob, false);
+  assert.equal(absent.statusText, "No blob selected");
+  assert.equal(absent.hexText, "This event has no content-addressed blob.");
+
+  for (const encoded of [undefined, ""]) {
+    const empty = formatHexDump(encoded, false, { size: 0, representation: "packet_payload" });
+    assert.equal(empty.hasBlob, true);
+    assert.equal(empty.isEmpty, true);
+    assert.equal(empty.statusText, "0 bytes · packet_payload");
+    assert.equal(empty.hexText, "Blob is empty.");
+  }
+
+  const truncated = formatHexDump("AAFB", true, { size: 10, representation: "packet_payload" });
+  assert.equal(truncated.statusText, "3 of 10 bytes · packet_payload");
+  assert.match(truncated.hexText, /00 01 41/);
+  assert.match(truncated.hexText, /\|\.\.A\|/);
+
+  const single = formatHexDump("QQ==", false, { size: 1, representation: "packet_payload" });
+  assert.equal(single.statusText, "1 bytes · packet_payload");
+  assert.match(single.hexText, /41.*\|A\|/);
+});
+
+test("classifyRow preserves pending-decode gold classification over error red", () => {
+  assert.equal(classifyRow({ problem: true, packet: { decode_status: "not_yet_decoded" } }), "pending");
+  assert.equal(classifyRow({ problem: true, packet: { decode_status: "decode_error" } }), "problem");
+  assert.equal(classifyRow({ problem: true, packet: null }), "problem");
+  assert.equal(classifyRow({ problem: false, packet: { decode_status: "decoded" } }), "normal");
+});
+
+test("buildFilterQuery omits empty values and sets tail only when live and following", () => {
+  assert.equal(
+    buildFilterQuery({
+      offset: 0,
+      limit: 100,
+      search: "  Text  ",
+      direction: "server_to_client",
+      problems: true,
+      live: true,
+      follow: true,
+    }),
+    "offset=0&limit=100&q=Text&direction=server_to_client&problems=true&tail=true",
+  );
+  assert.equal(
+    buildFilterQuery({
+      offset: 200,
+      limit: 50,
+      live: false,
+      follow: true,
+    }),
+    "offset=200&limit=50",
+  );
+});
+
+test("pagination helpers compute page metrics and clamp direct jumps", () => {
+  const metrics = computePageState(100, 100, 250, 100);
+  assert.deepEqual(metrics, {
+    page: 2,
+    pages: 3,
+    start: 101,
+    end: 200,
+    canPrevious: true,
+    canNext: true,
+  });
+  assert.deepEqual(resolvePageOffset("99", 100, 250), { page: 3, pages: 3, offset: 200 });
+  assert.deepEqual(resolvePageOffset("0", 100, 250), { page: 1, pages: 3, offset: 0 });
+  assert.equal(resolvePageOffset("abc", 100, 250), null);
+  assert.equal(resolvePageOffset("1", 100, 0), null);
+});
+
+test("formatDuration and formatBytes format ranges cleanly", () => {
+  assert.equal(formatDuration("250000000"), "250 ms");
+  assert.equal(formatDuration("2500000000"), "2.50 s");
+  assert.equal(formatDuration("95000000000"), "1m 35.0s");
+  assert.equal(formatBytes(512), "512 B");
+  assert.equal(formatBytes(1536), "1.50 KiB");
+});
+
+test("buildVerificationStatusText reports manifest and counter progress", () => {
+  assert.equal(
+    buildVerificationStatusText({ phase: "manifest", events: 0, blobs: 0 }, "Showing 1-1"),
+    "Verifying capture - checking manifest",
+  );
+  assert.equal(
+    buildVerificationStatusText({ phase: "events", events: 1200, blobs: 45 }, "Showing 1-1"),
+    "Verifying capture - scanned 1,200 events and verified 45 blobs",
+  );
+  assert.equal(buildVerificationStatusText(null, "Showing 1-10 of 10 matching events"), "Showing 1-10 of 10 matching events");
+});
+
+test("buildBoundedJsonTree stops cleanly at maxNodes budget", () => {
+  const bigArray = Array.from({ length: 50 }, (_, index) => index);
+  const result = buildBoundedJsonTree("event", { items: bigArray }, 12);
+  assert.equal(result.clipped, true);
+  assert.equal(result.nodeCount, 12);
+  assert.equal(result.root?.kind, "object");
+});

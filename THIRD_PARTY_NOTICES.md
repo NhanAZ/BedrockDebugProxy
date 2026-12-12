@@ -20,20 +20,20 @@ The optional GolemAgent companion uses `achedon12/golem` 0.7.0 at revision `18c8
 
 FakePlayer and Specter are architectural references only. No source from them is copied into this implementation. GolemAgent itself is project code under GPL-3.0-or-later.
 
-## Embedded viewer fonts
+## Embedded viewer assets
 
-The local capture viewer embeds the following unmodified font files. They remain under the SIL Open Font License 1.1 and are not relicensed under the project GPL. Their copyright notices and full license text are preserved in [`internal/viewer/assets/fonts/OFL-1.1.txt`](internal/viewer/assets/fonts/OFL-1.1.txt) and in the generated binary release license bundle.
+The local capture viewer is built with React, Radix UI primitives, Lucide icons, Tailwind CSS, `cmdk`, `react-resizable-panels`, and shadcn/ui component patterns in `internal/viewer/web/`, and embeds the compiled bundle and unmodified variable font files in `internal/viewer/assets/`.
 
-| Font file | Source revision | SHA-256 | Viewer role |
+The embedded fonts remain under the SIL Open Font License 1.1 and are not relicensed under the project GPL. Their copyright notices and full license text are preserved in [`internal/viewer/assets/fonts/OFL-1.1.txt`](internal/viewer/assets/fonts/OFL-1.1.txt) and in the generated binary release license bundle.
+
+| Font file | Package | SHA-256 | Viewer role |
 | --- | --- | --- | --- |
-| `Monocraft.ttf` | [`IdreesInc/Monocraft` `e498bf70aeb25b4bdcff1e44d878fb2cb4f7c2a9`](https://github.com/IdreesInc/Monocraft/blob/e498bf70aeb25b4bdcff1e44d878fb2cb4f7c2a9/dist/Monocraft-ttf/Monocraft.ttf) | `262e31822e0a75be567b02320bfa092143d871e8a273e529d1c5ab0c04cd215f` | Content, packet data, decoded JSON, and hex evidence |
-| `Minecraft-Bold.otf` | [`IdreesInc/Minecraft-Font` `261ac77fbf28796ca09c22eb83ecdfe386c4b838`](https://github.com/IdreesInc/Minecraft-Font/blob/261ac77fbf28796ca09c22eb83ecdfe386c4b838/Minecraft-Bold.otf) | `2a7216d047fd2991aa8a2fcbc002e0782a903d68de3cc248092ffa88aa941b4f` | Embedded compatibility asset, not selected by the current stylesheet |
+| `inter-latin-wght-normal.woff2` | `@fontsource-variable/inter` `5.3.1` | `3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62` | UI sans-serif typography (Latin subset) |
+| `inter-vietnamese-wght-normal.woff2` | `@fontsource-variable/inter` `5.3.1` | `5c66f9e07e90c6d4ac4922cc68d60de26c17b1858e677fb5e603fce3952b3ff2` | UI sans-serif typography (Vietnamese subset) |
+| `jetbrains-mono-latin-wght-normal.woff2` | `@fontsource-variable/jetbrains-mono` `5.3.1` | `18be452724bfdc236c074ca94a249a7f41a86752c7d04ab258ce9ed5651f6a7e` | Monospace packet IDs, JSON, and hex evidence (Latin subset) |
+| `jetbrains-mono-vietnamese-wght-normal.woff2` | `@fontsource-variable/jetbrains-mono` `5.3.1` | `2288795da89dd97e648954b96e22b4501bd85dfc453264460b252f888b582ca2` | Monospace packet IDs, JSON, and hex evidence (Vietnamese subset) |
 
-Both upstream projects describe the fonts as independent fan-made emulations and state that they do not contain assets or font files from Minecraft. BedrockDebugProxy is not affiliated with or endorsed by Mojang or Microsoft. The font names identify the upstream files and do not imply official status.
-
-The viewer stylesheet also checks for locally installed `Mojangles` and `Minecraft Ten` fonts before these embedded fallbacks. Those proprietary files are not present in this repository, executable, or license bundle. A local installation remains subject to the rights holder's terms. The viewer does not read or serve arbitrary font paths.
-
-The current stylesheet uses regular Monocraft as the fallback for every visible text role. The previously embedded Minecraft-Bold asset remains available from its existing protected asset route and license bundle, but this typography configuration does not select it.
+The bundled frontend JavaScript and CSS libraries (`react` `19.3.1`, `react-dom` `19.3.1`, `radix-ui` `1.8.4`, `lucide-react` `1.91.0`, `cmdk` `1.1.1`, `react-resizable-panels` `4.27.2`, `clsx` `2.1.1`, `tailwind-merge` `3.7.3`, `class-variance-authority` `0.7.1`, `tailwindcss` `4.3.5`, and `tw-animate-css` `1.4.0`) remain under their respective MIT, ISC, 0BSD, and Apache-2.0 licenses. Their complete notices are recorded in [`internal/viewer/assets/FRONTEND_LICENSES.txt`](internal/viewer/assets/FRONTEND_LICENSES.txt) and included in the generated binary release license bundle.
 
 ## Direct runtime dependencies
 

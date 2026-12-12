@@ -58,8 +58,12 @@ try {
 
     $embeddedAssetLicenses = @(
         [pscustomobject]@{
-            Component = "Monocraft e498bf70aeb25b4bdcff1e44d878fb2cb4f7c2a9 and Minecraft Font 261ac77fbf28796ca09c22eb83ecdfe386c4b838"
+            Component = "Inter Variable (@fontsource-variable/inter 5.3.1) and JetBrains Mono Variable (@fontsource-variable/jetbrains-mono 5.3.1)"
             File = Get-Item -LiteralPath (Join-Path $projectRoot "internal/viewer/assets/fonts/OFL-1.1.txt")
+        }
+        [pscustomobject]@{
+            Component = "Embedded shadcn/ui web-viewer frontend libraries (React, Radix UI, Lucide, Tailwind CSS, cmdk, react-resizable-panels, utility libraries)"
+            File = Get-Item -LiteralPath (Join-Path $projectRoot "internal/viewer/assets/FRONTEND_LICENSES.txt")
         }
     )
 

@@ -12,7 +12,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -25,45 +24,15 @@ func TestViewerRendersBlobPreviews(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("Node.js is unavailable; tools/quality.ps1 requires it")
 	}
-	source, err := assets.ReadFile("assets/app.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	const script = `
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const vm = require("node:vm");
-const source = fs.readFileSync(0, "utf8");
-// Execute the shipped rendering function without starting the page or fetch loop.
-const start = source.indexOf("function renderHex(");
-const end = source.indexOf("\nfunction setBytesExpanded(", start);
-assert.ok(start >= 0 && end > start, "renderHex function boundary is missing");
-const elements = {"byte-status": {}, "hex-view": {}};
-const renderHex = vm.runInNewContext(source.slice(start, end) + "\nrenderHex;", {
-  elements, atob, formatCount: String,
-});
-for (const encoded of [undefined, ""]) {
-  renderHex(encoded, false, {size: 0, representation: "packet_payload"});
-  assert.equal(elements["hex-view"].textContent, "Blob is empty.");
-  assert.equal(elements["byte-status"].textContent, "0 bytes · packet_payload");
-}
-renderHex(undefined, false, undefined);
-assert.equal(elements["hex-view"].textContent, "This event has no content-addressed blob.");
-assert.equal(elements["byte-status"].textContent, "No blob selected");
-renderHex("AAFB", true, {size: 10, representation: "packet_payload"});
-assert.equal(elements["byte-status"].textContent, "3 of 10 bytes · packet_payload");
-assert.match(elements["hex-view"].textContent, /00 01 41/);
-assert.match(elements["hex-view"].textContent, /\|\.\.A\|/);
-renderHex("QQ==", false, {size: 1, representation: "packet_payload"});
-assert.equal(elements["byte-status"].textContent, "1 bytes · packet_payload");
-assert.match(elements["hex-view"].textContent, /41.*\|A\|/);
-`
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
-	command := exec.CommandContext(ctx, "node", "--input-type=commonjs", "-e", script)
-	command.Stdin = strings.NewReader(string(source))
+	command := exec.CommandContext(ctx, "node", "--test", "web/src/lib/viewer-logic.test.mjs")
 	if output, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("blob preview rendering failed: %v (context %v)\n%s", err, ctx.Err(), output)
+		t.Fatalf("viewer logic tests failed: %v (context %v)\n%s", err, ctx.Err(), output)
+	}
+	checkCmd := exec.CommandContext(ctx, "node", "--check", "assets/app.js")
+	if output, err := checkCmd.CombinedOutput(); err != nil {
+		t.Fatalf("app.js syntax check failed: %v (context %v)\n%s", err, ctx.Err(), output)
 	}
 }
 
@@ -115,20 +84,13 @@ func TestViewerServesFilteredEventsAndBlobPreview(t *testing.T) {
 	if response.StatusCode != http.StatusOK || !strings.Contains(string(index), "BedrockDebugProxy") {
 		t.Fatalf("index status = %d, body = %s", response.StatusCode, index)
 	}
-	for _, marker := range []string{`href="assets/app.css"`, `src="assets/app.js"`, `href="assets/favicon-32x32.png"`, `href="assets/favicon.ico"`, `href="assets/apple-touch-icon.png"`, `href="assets/site.webmanifest"`, `<meta name="theme-color" content="#000000">`, `aria-label="Capture overview"`, `class="brand-name"`, `id="viewer-status"`, `id="account-name"`, `id="event-count"`, `id="blob-count"`, `id="duration"`, `id="generator"`, `id="direction"`, `id="packet"`, `id="kind"`, `id="channel"`, `id="page-input"`, `id="page-label"`, `id="bytes-panel"`, `id="bytes-toggle"`, `aria-expanded="false"`, `id="hex-view" class="hex-view" hidden`, `class="panel-title"`, `class="panel-title-separator"`, "BedrockDebugProxy", "Ordered stream", "Decoded view", "Raw evidence"} {
+	for _, marker := range []string{`href="./assets/app.css"`, `src="./assets/app.js"`, `href="assets/favicon-32x32.png"`, `href="assets/favicon.ico"`, `href="assets/apple-touch-icon.png"`, `href="assets/site.webmanifest"`, `<meta name="theme-color" content="#09090b"`, `<div id="root"></div>`, "BedrockDebugProxy"} {
 		if !strings.Contains(string(index), marker) {
 			t.Fatalf("index is missing viewer marker %q", marker)
 		}
 	}
-	headerEnd := strings.Index(string(index), "</header>")
-	overviewStart := strings.Index(string(index), `class="overview"`)
-	if overviewStart < 0 || headerEnd < 0 || overviewStart > headerEnd {
-		t.Fatal("capture overview is not rendered inside the compact header")
-	}
-	for _, forbidden := range []string{"BEDROCKDEBUGPROXY", "ORDERED STREAM", "DECODED VIEW", "RAW EVIDENCE", "Capture Viewer", "capture-status", "capture-id", "capture-identity", "status-pill", "brand-mark", "<footer", "footer-meta", "⌕"} {
-		if strings.Contains(string(index), forbidden) {
-			t.Fatalf("index still contains forced uppercase label %q", forbidden)
-		}
+	if strings.Contains(string(index), "http://") || strings.Contains(string(index), "https://") {
+		t.Fatalf("index references an external URL: %s", index)
 	}
 
 	var session sessionResponse
@@ -191,103 +153,46 @@ func TestViewerServesEmbeddedFontAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = response.Body.Close()
-	for _, source := range []string{"url(\"glyph_e031.svg\")", "url(\"glyph_v.svg\")", ".json-tree summary::marker", ".json-tree summary::-webkit-details-marker", ".json-tree details:not([open]) > summary::before"} {
-		if !strings.Contains(string(css), source) {
-			t.Fatalf("CSS does not use the supplied glyph asset %s", source)
-		}
-	}
 	if response.StatusCode != http.StatusOK {
 		t.Fatalf("CSS status = %d, want %d", response.StatusCode, http.StatusOK)
 	}
+	for _, expected := range []string{
+		"--background:",
+		"--foreground:",
+		"--primary:",
+		"--destructive:",
+		"--radius:",
+		"Inter Variable",
+		"JetBrains Mono Variable",
+		"url(./fonts/inter-latin-wght-normal.woff2)",
+		"url(./fonts/jetbrains-mono-latin-wght-normal.woff2)",
+		".themed-scroll",
+	} {
+		if !strings.Contains(string(css), expected) {
+			t.Fatalf("CSS is missing expected shadcn/font token %q", expected)
+		}
+	}
+
 	jsResponse := get(t, server.URL+"/font-token/assets/app.js")
 	js, err := io.ReadAll(jsResponse.Body)
 	if err != nil {
 		t.Fatal(err)
 	}
 	_ = jsResponse.Body.Close()
-	if jsResponse.StatusCode != http.StatusOK || !strings.Contains(string(js), "setupCustomSelects") || !strings.Contains(string(js), "updateSequenceColumnWidth") || !strings.Contains(string(js), "menuScrollTop") || !strings.Contains(string(js), "event-details") {
-		t.Fatalf("JavaScript asset status = %d or custom viewer setup is missing", jsResponse.StatusCode)
+	if jsResponse.StatusCode != http.StatusOK {
+		t.Fatalf("JavaScript asset status = %d, want %d", jsResponse.StatusCode, http.StatusOK)
 	}
-	if !strings.Contains(string(css), `local("Minecraft Ten")`) {
-		t.Fatal("CSS does not prefer the locally installed Minecraft Ten font")
-	}
-	if strings.Contains(string(css), `local("Mojangles")`) || strings.Contains(string(css), "font-heading") {
-		t.Fatal("CSS still selects a separate heading font")
-	}
-	if !strings.Contains(string(css), "font-size: var(--font-size)") || !strings.Contains(string(css), "--font-size: 12px") {
-		t.Fatal("CSS does not expose the shared 12px font-size contract")
-	}
-	for _, layout := range []string{"min-width: 0", "grid-template-columns: minmax(0, 1fr)", "grid-template-columns: auto minmax(0, 1fr)", "grid-template-rows: max-content max-content max-content", "grid-template-rows: minmax(360px, 65vh) max-content", "grid-template-rows: max-content max-content", "min-height: max-content", "overflow: auto", "overflow: visible", "th:nth-child(1) { width: calc(var(--sequence-column-width, 5ch) + 20px); }", "th:nth-child(2) { width: 132px; }", ".event-status", ".search-field kbd { color: var(--subtle); font-family: var(--font-content);", "@media (max-width: 1100px)", "flex-wrap: wrap", "@media (max-width: 640px)", "grid-template-columns: repeat(2, minmax(0, 1fr))", "grid-template-rows: minmax(320px, 62vh) max-content", "table { min-width: 620px; }"} {
-		if !strings.Contains(string(css), layout) {
-			t.Fatalf("CSS does not contain the single-column workspace layout %q", layout)
-		}
-	}
-	if strings.Contains(string(css), "minmax(500px, 1.08fr) minmax(420px, 0.92fr)") || strings.Contains(string(css), "minmax(430px, 1fr) minmax(360px, 0.8fr)") {
-		t.Fatal("CSS still contains a two-column workspace layout")
-	}
-	if strings.Contains(string(css), "grid-template-rows: minmax(280px, 1.2fr) minmax(210px, 0.8fr)") || strings.Contains(string(css), ".detail-content { min-height: 0; padding: 14px; overflow: auto; }") || strings.Contains(string(css), ".inspector { min-width: 0; min-height: 0;") {
-		t.Fatal("CSS still constrains the event details panel with an internal scrollbar")
-	}
-	if strings.Contains(string(css), "grid-template-rows: auto auto auto minmax(0, 1fr) auto") || strings.Contains(string(css), "  overflow: hidden;\n}\n\nbutton, input, select") {
-		t.Fatal("CSS still keeps the page inside a workspace-only scroll container")
-	}
-	for _, source := range []string{".select-trigger", ".select-menu", ".select-option", "width: max-content", "max-width: min(480px, calc(100vw - 16px))", "scrollbar-width: thin", "scrollbar-color: var(--line) var(--surface-raised)", "html, body {\n  scrollbar-width: thin;\n  scrollbar-color: var(--line) var(--bg);\n}", "html::-webkit-scrollbar, body::-webkit-scrollbar { width: 4px; height: 4px; }", "html::-webkit-scrollbar-button, body::-webkit-scrollbar-button", "html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb", ".select-menu::-webkit-scrollbar { width: 4px; }", ".select-menu::-webkit-scrollbar-button", ".select-menu::-webkit-scrollbar-thumb", ".table-wrap::-webkit-scrollbar { width: 4px; height: 4px; }", ".table-wrap::-webkit-scrollbar-button", ".table-wrap::-webkit-scrollbar-thumb", ".bytes-panel.collapsed", ".panel-heading-toggle", ".panel-title {", ".panel-title-separator", ".brand-name", ".problem-toggle input, .follow-toggle input", "border-radius: 0", ".problem-toggle input:checked::after"} {
-		if !strings.Contains(string(css), source) {
-			t.Fatalf("CSS does not contain themed dropdown selector %s", source)
-		}
-	}
-	if strings.Contains(string(css), "scrollbar-width: none") || strings.Contains(string(css), ".table-wrap::-webkit-scrollbar { display: none; }") {
-		t.Fatal("CSS still hides the event stream scrollbar")
-	}
-	for _, source := range []string{"--gold: #ffaa00", "tbody tr.problem.decode-pending", ".decode-pending-text", ".event-details", "overflow-wrap: anywhere", "white-space: normal;"} {
-		if !strings.Contains(string(css), source) {
-			t.Fatalf("CSS does not contain pending-decode styling %s", source)
-		}
-	}
-	allowedColors := map[string]bool{
-		"#000000": true, "#00002a": true, "#002a00": true, "#002a2a": true,
-		"#2a0000": true, "#2a002a": true, "#2a2a00": true, "#2a2a2a": true,
-		"#151515": true, "#15153f": true, "#153f15": true, "#153f3f": true,
-		"#3f1515": true, "#3f153f": true, "#3f3f15": true, "#3f3f3f": true,
-		"#373501": true, "#383534": true, "#333232": true, "#110e0e": true,
-		"#250501": true, "#2d1a13": true, "#372c0b": true, "#04280d": true,
-		"#0b2e2a": true, "#08121e": true, "#261731": true, "#3b1d05": true,
-		"#232d40": true, "#0000aa": true, "#00aa00": true, "#00aaaa": true,
-		"#aa0000": true, "#aa00aa": true, "#ffaa00": true, "#aaaaaa": true,
-		"#555555": true, "#5555ff": true, "#55ff55": true, "#55ffff": true,
-		"#ff5555": true, "#ff55ff": true, "#ffff55": true, "#ffffff": true,
-		"#ddd605": true, "#e3d4d1": true, "#cecaca": true, "#443a3b": true,
-		"#971607": true, "#b4684d": true, "#deb12d": true, "#47a036": true,
-		"#2cbaa8": true, "#21497b": true, "#9a5cc6": true, "#eb7114": true,
-		"#8bb3ff": true,
-	}
-	for _, color := range regexp.MustCompile(`#[0-9a-fA-F]{6}`).FindAllString(string(css), -1) {
-		if !allowedColors[strings.ToLower(color)] {
-			t.Fatalf("CSS uses a color outside the Minecraft palette: %s", color)
-		}
-	}
-	for _, forbidden := range []string{"linear-gradient", "radial-gradient", "rgb(", "rgba(", "hsl(", "hsla("} {
-		if strings.Contains(string(css), forbidden) {
-			t.Fatalf("CSS uses forbidden color function or gradient %q", forbidden)
-		}
-	}
-	jsResponse = get(t, server.URL+"/font-token/assets/app.js")
-	js, err = io.ReadAll(jsResponse.Body)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_ = jsResponse.Body.Close()
-	if !strings.Contains(string(js), "decode-pending") || !strings.Contains(string(js), "not_yet_decoded") || !strings.Contains(string(js), "setBytesExpanded") || !strings.Contains(string(js), "elements[\"hex-view\"].hidden") {
-		t.Fatal("JavaScript does not classify pending-decode rows")
-	}
-	for _, source := range []string{"function goToPage", "function selectNewestEvent", "function scrollRowWithinTable", "function pageScrollTop", "function restorePageScroll", "preserveDetails: true", "verificationProgress", "Verifying capture -", "elements[\"page-input\"].max", "event.key === \"Enter\"", "followNewest = state.live && elements.follow.checked", "await loadEvents({ followNewest })"} {
-		if !strings.Contains(string(js), source) {
-			t.Fatalf("JavaScript does not support direct page entry %q", source)
-		}
-	}
-	for _, forbidden := range []string{"font-weight: 650", "font-weight: 700", "font-weight: 750", "font-size: 9px", "font-size: 10px", "font-size: 11px", "font-size: 13px", "font-size: 14px", "font-size: 15px", "font-size: 16px", "font-size: 17px", "font-size: 18px", "font: 11px/1.55", "text-transform: uppercase"} {
-		if strings.Contains(string(css), forbidden) {
-			t.Fatalf("CSS still contains non-uniform typography declaration %q", forbidden)
+	for _, marker := range []string{
+		"BedrockDebugProxy",
+		"not_yet_decoded",
+		"Verifying capture -",
+		"This event has no content-addressed blob.",
+		"Blob is empty.",
+		"api/session",
+		"api/events",
+	} {
+		if !strings.Contains(string(js), marker) {
+			t.Fatalf("JavaScript bundle is missing expected viewer marker %q", marker)
 		}
 	}
 
@@ -297,8 +202,6 @@ func TestViewerServesEmbeddedFontAssets(t *testing.T) {
 		prefix      string
 		sha256      string
 	}{
-		{path: "glyph_e031.svg", contentType: "image/svg+xml", prefix: "<?xml"},
-		{path: "glyph_v.svg", contentType: "image/svg+xml", prefix: "<?xml"},
 		{path: "favicon-16x16.png", contentType: "image/png", prefix: "\x89PNG\r\n\x1a\n", sha256: "221dc39a54736e4858934b808210f8cdec08b2eeb86f73b919705aab48166fcc"},
 		{path: "favicon-32x32.png", contentType: "image/png", prefix: "\x89PNG\r\n\x1a\n", sha256: "a665788fd84c8a293a25719101354b411d951bebf7cc958200f245b279ac55ee"},
 		{path: "favicon.ico", contentType: "image/x-icon", prefix: "\x00\x00\x01\x00", sha256: "18fa56a2443be147555797ce573e5922cd371183cf81acfe5f40e760335d0763"},
@@ -308,15 +211,18 @@ func TestViewerServesEmbeddedFontAssets(t *testing.T) {
 		{path: "android-chrome-512x512.png", contentType: "image/png", prefix: "\x89PNG\r\n\x1a\n", sha256: "21b1cbd71b4a8f46320e80a3f121010e49acdcf74afdfe1001a75ea7498253a0"},
 		{path: "android-chrome-512x512-maskable.png", contentType: "image/png", prefix: "\x89PNG\r\n\x1a\n", sha256: "21b1cbd71b4a8f46320e80a3f121010e49acdcf74afdfe1001a75ea7498253a0"},
 		{path: "site.webmanifest", contentType: "application/manifest+json", prefix: "{", sha256: ""},
-		{path: "Monocraft.ttf", contentType: "font/ttf", prefix: "\x00\x01\x00\x00", sha256: "262e31822e0a75be567b02320bfa092143d871e8a273e529d1c5ab0c04cd215f"},
-		{path: "Minecraft-Bold.otf", contentType: "font/otf", prefix: "OTTO", sha256: "2a7216d047fd2991aa8a2fcbc002e0782a903d68de3cc248092ffa88aa941b4f"},
-		{path: "OFL-1.1.txt", contentType: "text/plain; charset=utf-8", prefix: "Monocraft\n"},
+		{path: "FRONTEND_LICENSES.txt", contentType: "text/plain; charset=utf-8", prefix: "BedrockDebugProxy embedded web-viewer", sha256: ""},
+		{path: "inter-latin-wght-normal.woff2", contentType: "font/woff2", prefix: "wOF2", sha256: "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62"},
+		{path: "inter-vietnamese-wght-normal.woff2", contentType: "font/woff2", prefix: "wOF2", sha256: "5c66f9e07e90c6d4ac4922cc68d60de26c17b1858e677fb5e603fce3952b3ff2"},
+		{path: "jetbrains-mono-latin-wght-normal.woff2", contentType: "font/woff2", prefix: "wOF2", sha256: "18be452724bfdc236c074ca94a249a7f41a86752c7d04ab258ce9ed5651f6a7e"},
+		{path: "jetbrains-mono-vietnamese-wght-normal.woff2", contentType: "font/woff2", prefix: "wOF2", sha256: "2288795da89dd97e648954b96e22b4501bd85dfc453264460b252f888b582ca2"},
+		{path: "OFL-1.1.txt", contentType: "text/plain; charset=utf-8", prefix: "Inter Variable", sha256: ""},
 	}
 	for _, test := range tests {
 		t.Run(test.path, func(t *testing.T) {
-			assetPath := "/font-token/assets/fonts/" + test.path
-			if !strings.HasSuffix(test.path, ".ttf") && !strings.HasSuffix(test.path, ".otf") && test.path != "OFL-1.1.txt" {
-				assetPath = "/font-token/assets/" + test.path
+			assetPath := "/font-token/assets/" + test.path
+			if strings.HasSuffix(test.path, ".woff2") || test.path == "OFL-1.1.txt" {
+				assetPath = "/font-token/assets/fonts/" + test.path
 			}
 			response := get(t, server.URL+assetPath)
 			body, err := io.ReadAll(response.Body)
@@ -350,7 +256,7 @@ func TestViewerServesEmbeddedFontAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = manifestResponse.Body.Close()
-	if !strings.Contains(string(manifest), `"name": "BedrockDebugProxy"`) || !strings.Contains(string(manifest), `"start_url": "../"`) || !strings.Contains(string(manifest), `"scope": "../"`) || !strings.Contains(string(manifest), `"theme_color": "#000000"`) || !strings.Contains(string(manifest), `"background_color": "#000000"`) {
+	if !strings.Contains(string(manifest), `"name": "BedrockDebugProxy"`) || !strings.Contains(string(manifest), `"start_url": "../"`) || !strings.Contains(string(manifest), `"scope": "../"`) || !strings.Contains(string(manifest), `"theme_color": "#09090b"`) || !strings.Contains(string(manifest), `"background_color": "#09090b"`) {
 		t.Fatalf("manifest does not target the token-scoped dark viewer root: %s", manifest)
 	}
 }
@@ -663,18 +569,17 @@ func TestViewerPaletteTextContrast(t *testing.T) {
 	pairs := []struct {
 		name, foreground, background string
 	}{
-		{"muted on black", "#aaaaaa", "#000000"},
-		{"muted on surface", "#aaaaaa", "#151515"},
-		{"muted on raised", "#aaaaaa", "#2a2a2a"},
-		{"white on black", "#ffffff", "#000000"},
-		{"white on surface", "#ffffff", "#151515"},
-		{"white on raised", "#ffffff", "#2a2a2a"},
-		{"aqua on selection", "#55ffff", "#15153f"},
-		{"green on surface", "#55ff55", "#151515"},
-		{"gold on surface", "#ffaa00", "#151515"},
-		{"red on surface", "#ff5555", "#151515"},
-		{"magenta on surface", "#ff55ff", "#151515"},
-		{"yellow on surface", "#ffff55", "#151515"},
+		{"dark foreground on background", "#fafafa", "#09090b"},
+		{"dark muted on background", "#a1a1aa", "#09090b"},
+		{"dark muted on card", "#a1a1aa", "#111113"},
+		{"dark sky on background", "#7dd3fc", "#09090b"},
+		{"dark emerald on background", "#6ee7b7", "#09090b"},
+		{"dark amber on background", "#fcd34d", "#09090b"},
+		{"dark red on background", "#fca5a5", "#09090b"},
+		{"dark violet on background", "#c4b5fd", "#09090b"},
+		{"light foreground on background", "#09090b", "#ffffff"},
+		{"light muted on background", "#585862", "#ffffff"},
+		{"light muted on secondary", "#585862", "#f4f4f5"},
 	}
 	for _, pair := range pairs {
 		if ratio := contrastRatio(pair.foreground, pair.background); ratio < 4.5 {

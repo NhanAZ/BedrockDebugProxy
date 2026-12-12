@@ -1,108 +1,20 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <link rel="icon" href="assets/favicon-32x32.png" type="image/png" sizes="32x32">
-  <link rel="icon" href="assets/favicon-16x16.png" type="image/png" sizes="16x16">
-  <link rel="icon" href="assets/favicon.ico" type="image/x-icon">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-  <link rel="manifest" href="assets/site.webmanifest">
-  <meta name="theme-color" content="#000000">
-  <title>BedrockDebugProxy</title>
-  <link rel="stylesheet" href="assets/app.css">
-</head>
-<body>
-  <header class="topbar">
-    <div class="brand">
-      <p class="brand-name">BedrockDebugProxy</p>
-    </div>
-    <section class="overview" aria-label="Capture overview">
-      <div class="metric"><span>Account</span><strong id="account-name">-</strong></div>
-      <div class="metric"><span>Events</span><strong id="event-count">-</strong></div>
-      <div class="metric"><span>Blobs</span><strong id="blob-count">-</strong></div>
-      <div class="metric"><span>Duration</span><strong id="duration">-</strong></div>
-      <div class="metric"><span>Generator</span><strong id="generator">-</strong></div>
-    </section>
-  </header>
-
-  <section class="filters" aria-label="Event filters">
-    <label class="search-field">
-      <span class="sr-only">Search events</span>
-      <input id="search" type="search" placeholder="Search sequence, packet, kind, status, or error" autocomplete="off">
-      <kbd>Ctrl F</kbd>
-    </label>
-    <label><span>Direction</span><select id="direction"><option value="">All directions</option></select></label>
-    <label><span>Packet</span><select id="packet"><option value="">All packets</option></select></label>
-    <label><span>Kind</span><select id="kind"><option value="">All kinds</option></select></label>
-    <label><span>Channel</span><select id="channel"><option value="">All channels</option></select></label>
-    <label id="follow-container" class="follow-toggle" hidden><input id="follow" type="checkbox" checked><span>Follow live</span></label>
-    <label class="problem-toggle"><input id="problems" type="checkbox"><span>Problems only</span></label>
-    <button id="reset" class="quiet-button" type="button">Reset</button>
-  </section>
-
-  <main class="workspace">
-    <section class="panel event-panel" aria-labelledby="events-heading">
-      <div class="panel-heading">
-        <div class="panel-title">
-          <p class="eyebrow">Ordered stream</p>
-          <span class="panel-title-separator" aria-hidden="true">-</span>
-          <h2 id="events-heading">Events</h2>
-        </div>
-        <span id="viewer-status" class="event-status" aria-live="polite">Opening and verifying capture...</span>
-        <div class="pager">
-          <button id="previous" type="button" aria-label="Previous page">←</button>
-          <label class="page-jump">
-            <input id="page-input" type="number" min="1" inputmode="numeric" aria-label="Current page" value="" disabled>
-            <span aria-hidden="true">/</span>
-            <span id="page-label">-</span>
-          </label>
-          <button id="next" type="button" aria-label="Next page">→</button>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Seq</th><th>Time</th><th>Flow</th><th>Event</th><th>Details</th></tr>
-          </thead>
-          <tbody id="event-rows"></tbody>
-        </table>
-        <div id="empty-state" class="empty-state" hidden>No events match these filters.</div>
-      </div>
-    </section>
-
-    <aside class="inspector">
-      <section class="panel detail-panel" aria-labelledby="details-heading">
-        <div class="panel-heading">
-          <div class="panel-title">
-            <p class="eyebrow">Decoded view</p>
-            <span class="panel-title-separator" aria-hidden="true">-</span>
-            <h2 id="details-heading">Event details</h2>
-          </div>
-          <button id="copy-json" class="quiet-button" type="button" disabled>Copy JSON</button>
-        </div>
-        <div id="event-details" class="detail-content">
-          <div class="selection-prompt">Select an event to inspect its metadata and decoded fields.</div>
-        </div>
-      </section>
-
-      <section id="bytes-panel" class="panel bytes-panel collapsed" aria-labelledby="bytes-heading">
-        <div class="panel-heading">
-          <button id="bytes-toggle" class="panel-heading-toggle" type="button" aria-controls="hex-view" aria-expanded="false" aria-label="Expand blob bytes">
-            <div class="panel-title">
-              <p class="eyebrow">Raw evidence</p>
-              <span class="panel-title-separator" aria-hidden="true">-</span>
-              <h2 id="bytes-heading">Blob bytes</h2>
-            </div>
-          </button>
-          <span id="byte-status" class="muted">No blob selected</span>
-        </div>
-        <pre id="hex-view" class="hex-view" hidden>Select an event with a blob reference.</pre>
-      </section>
-    </aside>
-  </main>
-
-  <script src="assets/app.js"></script>
-</body>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="assets/favicon-32x32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="assets/favicon-16x16.png" type="image/png" sizes="16x16" />
+    <link rel="icon" href="assets/favicon.ico" type="image/x-icon" />
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+    <link rel="manifest" href="assets/site.webmanifest" />
+    <meta name="theme-color" content="#09090b" />
+    <title>BedrockDebugProxy</title>
+    <script defer src="./assets/app.js"></script>
+    <link rel="stylesheet" href="./assets/app.css">
+  </head>
+  <body class="bg-background text-foreground antialiased">
+    <div id="root"></div>
+  </body>
 </html>

@@ -1,0 +1,374 @@
+export const MAX_JSON_TREE_NODES = 4000;
+export const DEFAULT_PAGE_SIZE = 100;
+export const PAGE_SIZE_OPTIONS = [50, 100, 250, 500];
+
+const numberFormatter = new Intl.NumberFormat();
+
+/**
+ * Formats integer counts with locale grouping separators.
+ * @param {number} value
+ * @returns {string}
+ */
+export function formatCount(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return "0";
+  return numberFormatter.format(num);
+}
+
+/**
+ * Formats nanosecond durations into compact human-readable units.
+ * @param {string|number|bigint|null|undefined} nanoseconds
+ * @returns {string}
+ */
+export function formatDuration(nanoseconds) {
+  let nanos = 0n;
+  try {
+    if (typeof nanoseconds === "bigint") {
+      nanos = nanoseconds;
+    } else if (typeof nanoseconds === "number" && Number.isFinite(nanoseconds)) {
+      nanos = BigInt(Math.trunc(nanoseconds));
+    } else if (typeof nanoseconds === "string" && nanoseconds.trim() !== "") {
+      nanos = BigInt(nanoseconds.trim());
+    }
+  } catch {
+    return "-";
+  }
+  if (nanos < 0n) nanos = 0n;
+  const milliseconds = Number(nanos / 1000000n);
+  if (milliseconds < 1000) return `${milliseconds} ms`;
+  const seconds = milliseconds / 1000;
+  if (seconds < 60) return `${seconds.toFixed(seconds < 10 ? 2 : 1)} s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ${(seconds % 60).toFixed(1)}s`;
+  const hours = Math.floor(minutes / 60);
+  const remMinutes = minutes % 60;
+  return `${hours}h ${remMinutes}m ${(seconds % 60).toFixed(0)}s`;
+}
+
+/**
+ * Formats byte lengths into IEC units for manifests and badges.
+ * @param {number|null|undefined} bytes
+ * @returns {string}
+ */
+export function formatBytes(bytes) {
+  const value = Number(bytes);
+  if (!Number.isFinite(value) || value < 0) return "-";
+  if (value < 1024) return `${value} B`;
+  const units = ["KiB", "MiB", "GiB", "TiB"];
+  let scaled = value;
+  let unitIndex = -1;
+  while (scaled >= 1024 && unitIndex < units.length - 1) {
+    scaled /= 1024;
+    unitIndex += 1;
+  }
+  const precision = scaled < 10 ? 2 : scaled < 100 ? 1 : 0;
+  return `${scaled.toFixed(precision)} ${units[unitIndex]}`;
+}
+
+/**
+ * Formats ISO capture timestamps to HH:MM:SS.mmm in 24-hour local time.
+ * @param {string|null|undefined} value
+ * @returns {string}
+ */
+export function eventClock(value) {
+  const date = new Date(value || "");
+  if (Number.isNaN(date.getTime())) return value || "-";
+  return date.toLocaleTimeString([], {
+    hour12: false,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    fractionalSecondDigits: 3,
+  });
+}
+
+/**
+ * Returns display metadata for a capture direction.
+ * @param {string|null|undefined} direction
+ * @returns {{ code: string, label: string, tone: "client" | "server" | "internal" | "unknown" }}
+ */
+export function flowMeta(direction) {
+  switch (direction) {
+    case "client_to_server":
+      return { code: "C → S", label: "Client → Server", tone: "client" };
+    case "server_to_client":
+      return { code: "S → C", label: "Server → Client", tone: "server" };
+    case "internal":
+      return { code: "LOCAL", label: "Internal", tone: "internal" };
+    default:
+      return { code: "?", label: "Unknown", tone: "unknown" };
+  }
+}
+
+/**
+ * Distinguishes pending raw packet decodes from real errors/problems.
+ * @param {{ problem?: boolean, packet?: { decode_status?: string } | null }} row
+ * @returns {"pending" | "problem" | "normal"}
+ */
+export function classifyRow(row) {
+  const decodeStatus = row?.packet?.decode_status?.toLowerCase();
+  if (decodeStatus === "not_yet_decoded") {
+    return "pending";
+  }
+  if (row?.problem) {
+    return "problem";
+  }
+  return "normal";
+}
+
+/**
+ * Builds the query string for GET /api/events.
+ * @param {{
+ *   offset: number,
+ *   limit: number,
+ *   search?: string,
+ *   direction?: string,
+ *   packet?: string,
+ *   kind?: string,
+ *   channel?: string,
+ *   problems?: boolean,
+ *   live?: boolean,
+ *   follow?: boolean,
+ * }} params
+ * @returns {string}
+ */
+export function buildFilterQuery(params) {
+  const query = new URLSearchParams({
+    offset: String(Math.max(0, params.offset || 0)),
+    limit: String(Math.max(1, params.limit || DEFAULT_PAGE_SIZE)),
+  });
+  const fields = [
+    ["q", params.search],
+    ["direction", params.direction],
+    ["packet", params.packet],
+    ["kind", params.kind],
+    ["channel", params.channel],
+  ];
+  for (const [key, raw] of fields) {
+    const trimmed = typeof raw === "string" ? raw.trim() : "";
+    if (trimmed) query.set(key, trimmed);
+  }
+  if (params.problems) query.set("problems", "true");
+  if (params.live && params.follow) query.set("tail", "true");
+  return query.toString();
+}
+
+/**
+ * Computes normalized pagination metrics for the current result slice.
+ * @param {number} offset
+ * @param {number} limit
+ * @param {number} total
+ * @param {number} rowCount
+ */
+export function computePageState(offset, limit, total, rowCount) {
+  const safeLimit = Math.max(1, limit || DEFAULT_PAGE_SIZE);
+  const safeTotal = Math.max(0, total || 0);
+  const pages = safeTotal === 0 ? 0 : Math.ceil(safeTotal / safeLimit);
+  const page = safeTotal === 0 ? 0 : Math.floor(Math.max(0, offset) / safeLimit) + 1;
+  const start = safeTotal === 0 ? 0 : Math.max(0, offset) + 1;
+  const end = safeTotal === 0 ? 0 : Math.min(Math.max(0, offset) + Math.max(0, rowCount), safeTotal);
+  return {
+    page,
+    pages,
+    start,
+    end,
+    canPrevious: offset > 0,
+    canNext: offset + safeLimit < safeTotal,
+  };
+}
+
+/**
+ * Clamps a requested page number to valid pagination bounds and returns its offset.
+ * @param {string|number} value
+ * @param {number} limit
+ * @param {number} total
+ * @returns {{ page: number, pages: number, offset: number } | null}
+ */
+export function resolvePageOffset(value, limit, total) {
+  const safeLimit = Math.max(1, limit || DEFAULT_PAGE_SIZE);
+  const safeTotal = Math.max(0, total || 0);
+  const pages = safeTotal === 0 ? 0 : Math.ceil(safeTotal / safeLimit);
+  const parsed = typeof value === "number" ? Math.trunc(value) : Number.parseInt(String(value), 10);
+  if (pages === 0 || !Number.isFinite(parsed)) {
+    return null;
+  }
+  const page = Math.min(pages, Math.max(1, parsed));
+  return {
+    page,
+    pages,
+    offset: (page - 1) * safeLimit,
+  };
+}
+
+/**
+ * Decodes base64 preview bytes safely into a Uint8Array.
+ * @param {string|undefined|null} encodedBase64
+ * @returns {Uint8Array}
+ */
+export function decodeBase64Bytes(encodedBase64) {
+  if (!encodedBase64) return new Uint8Array(0);
+  const binary = atob(encodedBase64);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+/**
+ * Formats a bounded blob preview into status text, hex lines, and ASCII text.
+ * Preserves the distinction between an absent blob and a zero-byte blob.
+ * @param {string|undefined|null} encodedBase64
+ * @param {boolean|undefined} truncated
+ * @param {{ size?: number, media_type?: string, representation?: string } | null | undefined} blob
+ */
+export function formatHexDump(encodedBase64, truncated, blob) {
+  if (!blob) {
+    return {
+      hasBlob: false,
+      isEmpty: false,
+      byteLength: 0,
+      statusText: "No blob selected",
+      hexText: "This event has no content-addressed blob.",
+      lines: [],
+      textPreview: null,
+    };
+  }
+  const bytes = decodeBase64Bytes(encodedBase64);
+  const lines = [];
+  const rawLines = [];
+  for (let offset = 0; offset < bytes.length; offset += 16) {
+    const slice = bytes.slice(offset, offset + 16);
+    const offsetHex = offset.toString(16).padStart(8, "0");
+    const hexTokens = Array.from(slice, (byte) => byte.toString(16).padStart(2, "0"));
+    const hexLeft = hexTokens.slice(0, 8).join(" ").padEnd(23, " ");
+    const hexRight = hexTokens.slice(8, 16).join(" ").padEnd(23, " ");
+    const hexCombined = hexTokens.join(" ").padEnd(47, " ");
+    const ascii = Array.from(slice, (byte) => (byte >= 32 && byte <= 126 ? String.fromCharCode(byte) : ".")).join("");
+    lines.push({ offset: offsetHex, hexLeft, hexRight, ascii });
+    rawLines.push(`${offsetHex}  ${hexCombined}  |${ascii}|`);
+  }
+  const suffix = truncated ? ` of ${formatCount(blob.size ?? bytes.length)} bytes` : " bytes";
+  const label = blob.representation || blob.media_type || "blob";
+  const statusText = `${formatCount(bytes.length)}${suffix} · ${label}`;
+  const hexText = rawLines.join("\n") || "Blob is empty.";
+  return {
+    hasBlob: true,
+    isEmpty: bytes.length === 0,
+    byteLength: bytes.length,
+    statusText,
+    hexText,
+    lines,
+    textPreview: decodeTextPreview(bytes, blob.media_type),
+  };
+}
+
+/**
+ * Decodes UTF-8 text when bytes appear mostly printable or media_type is text/JSON.
+ * @param {Uint8Array} bytes
+ * @param {string|undefined} mediaType
+ * @returns {{ text: string, isLikelyText: boolean, isJson: boolean } | null}
+ */
+export function decodeTextPreview(bytes, mediaType) {
+  if (!bytes || bytes.length === 0) return null;
+  let controlCount = 0;
+  for (const byte of bytes) {
+    const allowedControl = byte === 9 || byte === 10 || byte === 13;
+    if ((byte < 32 && !allowedControl) || byte === 127) {
+      controlCount += 1;
+    }
+  }
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+  const looksText = (mediaType && (mediaType.includes("json") || mediaType.startsWith("text/"))) ||
+    controlCount / bytes.length < 0.05;
+  let formatted = text;
+  let isJson = false;
+  if (looksText) {
+    const trimmed = text.trim();
+    if ((trimmed.startsWith("{") && trimmed.endsWith("}")) || (trimmed.startsWith("[") && trimmed.endsWith("]"))) {
+      try {
+        formatted = JSON.stringify(JSON.parse(trimmed), null, 2);
+        isJson = true;
+      } catch {
+        // Keep raw decoded UTF-8 text when preview is truncated mid-JSON.
+      }
+    }
+  }
+  return {
+    text: formatted,
+    isLikelyText: Boolean(looksText),
+    isJson,
+  };
+}
+
+/**
+ * Builds the live/verification status string shown in the stream status bar.
+ * @param {{ phase?: string, events?: number, blobs?: number } | null | undefined} verificationProgress
+ * @param {string} eventStatus
+ * @returns {string}
+ */
+export function buildVerificationStatusText(verificationProgress, eventStatus) {
+  if (verificationProgress) {
+    const suffix = verificationProgress.phase === "manifest"
+      ? "checking manifest"
+      : `scanned ${formatCount(verificationProgress.events || 0)} events and verified ${formatCount(verificationProgress.blobs || 0)} blobs`;
+    return `Verifying capture - ${suffix}`;
+  }
+  return eventStatus;
+}
+
+/**
+ * Builds a bounded JSON tree model capped at maxNodes so huge decoded payloads
+ * never hang the browser while preserving the canonical event intact.
+ * @param {string} rootKey
+ * @param {unknown} rootValue
+ * @param {number} [maxNodes]
+ */
+export function buildBoundedJsonTree(rootKey, rootValue, maxNodes = MAX_JSON_TREE_NODES) {
+  const budget = { remaining: maxNodes, count: 0, clipped: false };
+
+  function walk(key, value, path) {
+    if (budget.remaining <= 0) {
+      budget.clipped = true;
+      return null;
+    }
+    budget.remaining -= 1;
+    budget.count += 1;
+
+    if (value !== null && typeof value === "object") {
+      const isArray = Array.isArray(value);
+      const entries = isArray ? value.entries() : Object.entries(value);
+      const children = [];
+      let totalChildren = 0;
+      for (const [childKey, childValue] of entries) {
+        totalChildren += 1;
+        if (budget.remaining <= 0) {
+          budget.clipped = true;
+          continue;
+        }
+        const child = walk(String(childKey), childValue, `${path}.${String(childKey)}`);
+        if (child) children.push(child);
+      }
+      return {
+        kind: isArray ? "array" : "object",
+        key,
+        path,
+        totalChildren,
+        children,
+      };
+    }
+
+    return {
+      kind: "primitive",
+      key,
+      path,
+      valueType: value === null ? "null" : typeof value,
+      displayValue: typeof value === "string" ? JSON.stringify(value) : String(value),
+      rawValue: value,
+    };
+  }
+
+  const root = walk(rootKey, rootValue, rootKey);
+  return {
+    root,
+    nodeCount: budget.count,
+    clipped: budget.clipped,
+    maxNodes,
+  };
+}

@@ -1,0 +1,643 @@
+import * as React from "react";
+import { AlertCircle } from "lucide-react";
+import { EventInspector, type InspectorTab } from "@/components/EventInspector";
+import { EventStream } from "@/components/EventStream";
+import { FilterBar, type FilterState } from "@/components/FilterBar";
+import { HeaderBar } from "@/components/HeaderBar";
+import { SessionDiagnosticsSheet } from "@/components/SessionDiagnosticsSheet";
+import { ShortcutsDialog } from "@/components/ShortcutsDialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from "@/components/ui/resizable";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { VerificationBanner } from "@/components/VerificationBanner";
+import { fetchEventDetail, fetchEvents, fetchSession } from "@/lib/api";
+import {
+  buildFilterQuery,
+  DEFAULT_PAGE_SIZE,
+  formatCount,
+  resolvePageOffset,
+} from "@/lib/logic";
+import type { EventDetailResponse, EventRow, SessionResponse } from "@/types/capture";
+
+const EMPTY_FILTERS: FilterState = {
+  search: "",
+  direction: "",
+  packet: "",
+  kind: "",
+  channel: "",
+  problems: false,
+};
+
+function readInitialTheme(): "dark" | "light" {
+  try {
+    const stored = window.localStorage.getItem("bdp-viewer-theme");
+    if (stored === "light" || stored === "dark") return stored;
+  } catch {
+    // Ignore storage errors in restricted contexts.
+  }
+  return "dark";
+}
+
+function useIsDesktop(): boolean {
+  const [isDesktop, setIsDesktop] = React.useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)").matches : true,
+  );
+
+  React.useEffect(() => {
+    const mql = window.matchMedia("(min-width: 1024px)");
+    const onChange = (event: MediaQueryListEvent) => setIsDesktop(event.matches);
+    setIsDesktop(mql.matches);
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+
+  return isDesktop;
+}
+
+export function App() {
+  const isDesktop = useIsDesktop();
+  const [theme, setTheme] = React.useState<"dark" | "light">(readInitialTheme);
+  const [session, setSession] = React.useState<SessionResponse | null>(null);
+  const [sessionError, setSessionError] = React.useState<string | null>(null);
+  const [durationNowMs, setDurationNowMs] = React.useState(() => Date.now());
+
+  const [filters, setFilters] = React.useState<FilterState>(EMPTY_FILTERS);
+  const [offset, setOffset] = React.useState(0);
+  const [limit, setLimit] = React.useState(DEFAULT_PAGE_SIZE);
+  const [follow, setFollow] = React.useState(true);
+
+  const [rows, setRows] = React.useState<EventRow[]>([]);
+  const [total, setTotal] = React.useState(0);
+  const [eventsLoading, setEventsLoading] = React.useState(true);
+  const [fatalError, setFatalError] = React.useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = React.useState("Opening and verifying capture...");
+
+  const [selectedSequence, setSelectedSequence] = React.useState<number | null>(null);
+  const [detail, setDetail] = React.useState<EventDetailResponse | null>(null);
+  const [detailLoading, setDetailLoading] = React.useState(false);
+  const [detailError, setDetailError] = React.useState<string | null>(null);
+  const [activeTab, setActiveTab] = React.useState<InspectorTab>("decoded");
+  const [scrollToSequence, setScrollToSequence] = React.useState<number | null>(null);
+
+  const [diagnosticsOpen, setDiagnosticsOpen] = React.useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
+
+  const searchInputRef = React.useRef<HTMLInputElement | null>(null);
+  const requestVersionRef = React.useRef(0);
+  const selectedSeqRef = React.useRef<number | null>(null);
+  const searchDebounceRef = React.useRef<number | undefined>(undefined);
+  const pollTimerRef = React.useRef<number | undefined>(undefined);
+
+  const live = Boolean(session && session.mode === "live" && session.manifest.status === "open");
+
+  const stateRef = React.useRef({
+    filters,
+    offset,
+    limit,
+    follow,
+    live,
+    hasVerificationProgress: Boolean(session?.verification_progress),
+  });
+  stateRef.current = {
+    filters,
+    offset,
+    limit,
+    follow,
+    live,
+    hasVerificationProgress: Boolean(session?.verification_progress),
+  };
+
+  React.useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute("content", theme === "dark" ? "#09090b" : "#ffffff");
+    }
+    try {
+      window.localStorage.setItem("bdp-viewer-theme", theme);
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [theme]);
+
+  const clearSelection = React.useCallback(() => {
+    selectedSeqRef.current = null;
+    setSelectedSequence(null);
+    setDetail(null);
+    setDetailError(null);
+    setDetailLoading(false);
+    setScrollToSequence(null);
+  }, []);
+
+  const selectEvent = React.useCallback(
+    async (
+      sequence: number,
+      { preserveDetails = false, scrollRow = false } = {},
+    ) => {
+      selectedSeqRef.current = sequence;
+      setSelectedSequence(sequence);
+      setDetailError(null);
+      setDetailLoading(true);
+      if (scrollRow) {
+        setScrollToSequence(sequence);
+      }
+      if (!preserveDetails) {
+        setDetail(null);
+      }
+      try {
+        const result = await fetchEventDetail(sequence);
+        if (selectedSeqRef.current !== sequence) return;
+        setDetail(result);
+        setDetailError(null);
+      } catch (err) {
+        if (selectedSeqRef.current !== sequence) return;
+        const message = err instanceof Error ? err.message : String(err);
+        if (!preserveDetails) {
+          setDetail(null);
+        }
+        setDetailError(message);
+        setStatusMessage(message);
+      } finally {
+        if (selectedSeqRef.current === sequence) {
+          setDetailLoading(false);
+        }
+      }
+    },
+    [],
+  );
+
+  const loadEvents = React.useCallback(
+    async (opts?: {
+      preserveSelection?: boolean;
+      followNewest?: boolean;
+      overrideOffset?: number;
+      overrideLimit?: number;
+      overrideFilters?: FilterState;
+      overrideFollow?: boolean;
+      overrideLive?: boolean;
+    }) => {
+      const version = ++requestVersionRef.current;
+      const cur = stateRef.current;
+      const useFilters = opts?.overrideFilters ?? cur.filters;
+      const useOffset = opts?.overrideOffset ?? cur.offset;
+      const useLimit = opts?.overrideLimit ?? cur.limit;
+      const useFollow = opts?.overrideFollow ?? cur.follow;
+      const useLive = opts?.overrideLive ?? cur.live;
+      const preserveSelection = opts?.preserveSelection ?? true;
+      const followNewest = opts?.followNewest ?? (useLive && useFollow);
+
+      setEventsLoading(true);
+      setFatalError(null);
+
+      try {
+        const query = buildFilterQuery({
+          offset: useOffset,
+          limit: useLimit,
+          search: useFilters.search,
+          direction: useFilters.direction,
+          packet: useFilters.packet,
+          kind: useFilters.kind,
+          channel: useFilters.channel,
+          problems: useFilters.problems,
+          live: useLive,
+          follow: useFollow,
+        });
+        const result = await fetchEvents(query);
+        if (version !== requestVersionRef.current) return;
+
+        setOffset(result.offset);
+        setTotal(result.total);
+        setRows(result.rows);
+
+        const start = result.total === 0 ? 0 : result.offset + 1;
+        const end = Math.min(result.offset + result.rows.length, result.total);
+        const prefix = useLive ? "Live" : "Showing";
+        setStatusMessage(
+          `${prefix} ${formatCount(start)}-${formatCount(end)} of ${formatCount(result.total)} matching events`,
+        );
+
+        if (followNewest) {
+          const newest = result.rows[result.rows.length - 1];
+          if (!newest) {
+            clearSelection();
+          } else if (newest.sequence !== selectedSeqRef.current) {
+            void selectEvent(newest.sequence, { preserveDetails: true, scrollRow: true });
+          } else {
+            setScrollToSequence(newest.sequence);
+          }
+        } else if (!preserveSelection) {
+          clearSelection();
+        }
+      } catch (err) {
+        if (version !== requestVersionRef.current) return;
+        const message = err instanceof Error ? err.message : String(err);
+        setFatalError(message);
+        setStatusMessage(message);
+        setRows([]);
+      } finally {
+        if (version === requestVersionRef.current) {
+          setEventsLoading(false);
+        }
+      }
+    },
+    [clearSelection, selectEvent],
+  );
+
+  // Initial load + live/verification 1s polling loop.
+  React.useEffect(() => {
+    let active = true;
+
+    const scheduleNext = () => {
+      window.clearTimeout(pollTimerRef.current);
+      if (!active) return;
+      if (!stateRef.current.live && !stateRef.current.hasVerificationProgress) return;
+      pollTimerRef.current = window.setTimeout(async () => {
+        if (!active) return;
+        try {
+          const nextSession = await fetchSession();
+          if (!active) return;
+          setSession(nextSession);
+          setSessionError(null);
+          setDurationNowMs(Date.now());
+          const nextLive =
+            nextSession.mode === "live" && nextSession.manifest.status === "open";
+          stateRef.current.live = nextLive;
+          stateRef.current.hasVerificationProgress = Boolean(nextSession.verification_progress);
+          await loadEvents({
+            preserveSelection: true,
+            followNewest: nextLive && stateRef.current.follow,
+            overrideLive: nextLive,
+          });
+        } catch (err) {
+          if (!active) return;
+          const message = err instanceof Error ? err.message : String(err);
+          setStatusMessage(`Live refresh failed: ${message}`);
+        } finally {
+          if (active) scheduleNext();
+        }
+      }, 1000);
+    };
+
+    (async () => {
+      try {
+        const initial = await fetchSession();
+        if (!active) return;
+        setSession(initial);
+        setSessionError(null);
+        setDurationNowMs(Date.now());
+        const initialLive = initial.mode === "live" && initial.manifest.status === "open";
+        stateRef.current.live = initialLive;
+        stateRef.current.hasVerificationProgress = Boolean(initial.verification_progress);
+        await loadEvents({
+          preserveSelection: false,
+          followNewest: initialLive && stateRef.current.follow,
+          overrideLive: initialLive,
+        });
+        if (active) scheduleNext();
+      } catch (err) {
+        if (!active) return;
+        const message = err instanceof Error ? err.message : String(err);
+        setSessionError(message);
+        setFatalError(message);
+        setStatusMessage(message);
+        setEventsLoading(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+      window.clearTimeout(pollTimerRef.current);
+      window.clearTimeout(searchDebounceRef.current);
+    };
+  }, [loadEvents]);
+
+  const handleFilterChange = React.useCallback(
+    <K extends keyof FilterState>(key: K, value: FilterState[K]) => {
+      const nextFilters: FilterState = { ...stateRef.current.filters, [key]: value };
+      setFilters(nextFilters);
+      stateRef.current.filters = nextFilters;
+      setOffset(0);
+      stateRef.current.offset = 0;
+
+      if (key === "search") {
+        window.clearTimeout(searchDebounceRef.current);
+        if (String(value) === "") {
+          void loadEvents({
+            preserveSelection: false,
+            overrideFilters: nextFilters,
+            overrideOffset: 0,
+          });
+          return;
+        }
+        searchDebounceRef.current = window.setTimeout(() => {
+          void loadEvents({
+            preserveSelection: false,
+            overrideFilters: nextFilters,
+            overrideOffset: 0,
+          });
+        }, 180);
+        return;
+      }
+
+      void loadEvents({
+        preserveSelection: false,
+        overrideFilters: nextFilters,
+        overrideOffset: 0,
+      });
+    },
+    [loadEvents],
+  );
+
+  const handleResetFilters = React.useCallback(() => {
+    window.clearTimeout(searchDebounceRef.current);
+    setFilters(EMPTY_FILTERS);
+    stateRef.current.filters = EMPTY_FILTERS;
+    setOffset(0);
+    stateRef.current.offset = 0;
+    void loadEvents({
+      preserveSelection: false,
+      overrideFilters: EMPTY_FILTERS,
+      overrideOffset: 0,
+    });
+  }, [loadEvents]);
+
+  const handleToggleFollow = React.useCallback(
+    (nextFollow: boolean) => {
+      setFollow(nextFollow);
+      stateRef.current.follow = nextFollow;
+      const nextOffset = nextFollow ? 0 : stateRef.current.offset;
+      if (nextFollow) {
+        setOffset(0);
+        stateRef.current.offset = 0;
+      }
+      void loadEvents({
+        preserveSelection: true,
+        followNewest: stateRef.current.live && nextFollow,
+        overrideOffset: nextOffset,
+        overrideFollow: nextFollow,
+      });
+    },
+    [loadEvents],
+  );
+
+  const handlePreviousPage = React.useCallback(() => {
+    const nextOffset = Math.max(0, stateRef.current.offset - stateRef.current.limit);
+    setFollow(false);
+    stateRef.current.follow = false;
+    setOffset(nextOffset);
+    stateRef.current.offset = nextOffset;
+    void loadEvents({
+      preserveSelection: true,
+      followNewest: false,
+      overrideOffset: nextOffset,
+      overrideFollow: false,
+    });
+  }, [loadEvents]);
+
+  const handleNextPage = React.useCallback(() => {
+    const nextOffset = stateRef.current.offset + stateRef.current.limit;
+    setFollow(false);
+    stateRef.current.follow = false;
+    setOffset(nextOffset);
+    stateRef.current.offset = nextOffset;
+    void loadEvents({
+      preserveSelection: true,
+      followNewest: false,
+      overrideOffset: nextOffset,
+      overrideFollow: false,
+    });
+  }, [loadEvents]);
+
+  const handleJumpToPage = React.useCallback(
+    (pageText: string) => {
+      const target = resolvePageOffset(pageText, stateRef.current.limit, total);
+      if (!target || target.offset === stateRef.current.offset) return;
+      setFollow(false);
+      stateRef.current.follow = false;
+      setOffset(target.offset);
+      stateRef.current.offset = target.offset;
+      void loadEvents({
+        preserveSelection: true,
+        followNewest: false,
+        overrideOffset: target.offset,
+        overrideFollow: false,
+      });
+    },
+    [loadEvents, total],
+  );
+
+  const handleChangeLimit = React.useCallback(
+    (nextLimit: number) => {
+      setLimit(nextLimit);
+      stateRef.current.limit = nextLimit;
+      setOffset(0);
+      stateRef.current.offset = 0;
+      void loadEvents({
+        preserveSelection: true,
+        overrideLimit: nextLimit,
+        overrideOffset: 0,
+      });
+    },
+    [loadEvents],
+  );
+
+  const selectedIndex = React.useMemo(
+    () => rows.findIndex((row) => row.sequence === selectedSequence),
+    [rows, selectedSequence],
+  );
+
+  const stepRow = React.useCallback(
+    (delta: number) => {
+      if (rows.length === 0) return;
+      let targetIndex: number;
+      if (selectedIndex < 0) {
+        targetIndex = delta > 0 ? 0 : rows.length - 1;
+      } else {
+        targetIndex = Math.min(rows.length - 1, Math.max(0, selectedIndex + delta));
+      }
+      const target = rows[targetIndex];
+      if (target) {
+        void selectEvent(target.sequence, { scrollRow: true });
+      }
+    },
+    [rows, selectedIndex, selectEvent],
+  );
+
+  // Global keyboard navigation: Ctrl/Cmd+F, Up/Down event stepping, [/] paging, 1/2/3 tabs.
+  React.useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.matches("input, select, textarea, button, [role='combobox'], [role='option']") ||
+          target.closest("[role='dialog'], [role='listbox']"))
+      ) {
+        return;
+      }
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        stepRow(1);
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        stepRow(-1);
+      } else if (event.key === "[" && stateRef.current.offset > 0) {
+        event.preventDefault();
+        handlePreviousPage();
+      } else if (event.key === "]" && stateRef.current.offset + stateRef.current.limit < total) {
+        event.preventDefault();
+        handleNextPage();
+      } else if (event.key === "1") {
+        setActiveTab("decoded");
+      } else if (event.key === "2") {
+        setActiveTab("raw");
+      } else if (event.key === "3") {
+        setActiveTab("blob");
+      } else if (event.key === "Escape" && selectedSeqRef.current !== null) {
+        clearSelection();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [clearSelection, handleNextPage, handlePreviousPage, stepRow, total]);
+
+  const hasActiveFilters = Boolean(
+    filters.search.trim() ||
+      filters.direction ||
+      filters.packet ||
+      filters.kind ||
+      filters.channel ||
+      filters.problems,
+  );
+
+  const filterOptions = session?.filters ?? {
+    directions: [],
+    kinds: [],
+    packets: [],
+    channels: [],
+  };
+
+  const streamPane = (
+    <div className="flex h-full min-h-0 flex-col">
+      <FilterBar
+        filters={filters}
+        options={filterOptions}
+        live={live}
+        follow={follow}
+        searchInputRef={searchInputRef}
+        onChangeFilter={handleFilterChange}
+        onToggleFollow={handleToggleFollow}
+        onReset={handleResetFilters}
+      />
+      <EventStream
+        rows={rows}
+        total={total}
+        offset={offset}
+        limit={limit}
+        selectedSequence={selectedSequence}
+        loading={eventsLoading}
+        fatalError={fatalError}
+        statusMessage={statusMessage}
+        verificationProgress={session?.verification_progress ?? null}
+        hasActiveFilters={hasActiveFilters}
+        scrollToSequence={scrollToSequence}
+        onSelectEvent={(seq) => {
+          void selectEvent(seq);
+        }}
+        onPreviousPage={handlePreviousPage}
+        onNextPage={handleNextPage}
+        onJumpToPage={handleJumpToPage}
+        onChangeLimit={handleChangeLimit}
+        onResetFilters={handleResetFilters}
+      />
+    </div>
+  );
+
+  const inspectorPane = (
+    <EventInspector
+      selectedSequence={selectedSequence}
+      detail={detail}
+      loading={detailLoading}
+      error={detailError}
+      activeTab={activeTab}
+      canStepPrevious={rows.length > 0 && (selectedIndex < 0 || selectedIndex > 0)}
+      canStepNext={rows.length > 0 && (selectedIndex < 0 || selectedIndex < rows.length - 1)}
+      onChangeTab={setActiveTab}
+      onStepPrevious={() => stepRow(-1)}
+      onStepNext={() => stepRow(1)}
+      onClearSelection={clearSelection}
+      onStatusMessage={setStatusMessage}
+    />
+  );
+
+  return (
+    <TooltipProvider>
+      <div className="flex h-screen min-h-0 flex-col overflow-hidden bg-background text-foreground">
+        <HeaderBar
+          session={session}
+          live={live}
+          durationNowMs={durationNowMs}
+          theme={theme}
+          onToggleTheme={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+          onOpenDiagnostics={() => setDiagnosticsOpen(true)}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
+        />
+
+        <VerificationBanner
+          session={session}
+          onOpenDiagnostics={() => setDiagnosticsOpen(true)}
+        />
+
+        {sessionError && (
+          <div className="border-b px-3 py-2 shrink-0">
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertTitle>Session error</AlertTitle>
+              <AlertDescription className="font-mono text-[11px]">{sessionError}</AlertDescription>
+            </Alert>
+          </div>
+        )}
+
+        <main className="flex-1 min-h-0">
+          {isDesktop ? (
+            <ResizablePanelGroup orientation="horizontal" className="h-full">
+              <ResizablePanel defaultSize="56%" minSize="32%">
+                {streamPane}
+              </ResizablePanel>
+              <ResizableHandle withHandle />
+              <ResizablePanel defaultSize="44%" minSize="28%">
+                {inspectorPane}
+              </ResizablePanel>
+            </ResizablePanelGroup>
+          ) : (
+            <div className="themed-scroll flex h-full flex-col overflow-y-auto">
+              <div className="flex h-[54vh] min-h-[320px] flex-col border-b shrink-0">
+                {streamPane}
+              </div>
+              <div className="flex min-h-[380px] flex-1 flex-col">{inspectorPane}</div>
+            </div>
+          )}
+        </main>
+
+        <SessionDiagnosticsSheet
+          open={diagnosticsOpen}
+          onOpenChange={setDiagnosticsOpen}
+          session={session}
+          live={live}
+          durationNowMs={durationNowMs}
+        />
+
+        <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+      </div>
+    </TooltipProvider>
+  );
+}
