@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -22,6 +23,7 @@ import (
 	"github.com/NhanAZ/BedrockDebugProxy/internal/buildinfo"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capturearchive"
+	"github.com/NhanAZ/BedrockDebugProxy/internal/captureimport"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/experience"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/proxy"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/viewer"
@@ -55,6 +57,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runLogout(args[1:], stdout, stderr)
 	case "verify":
 		return runVerify(args[1:], stdout, stderr)
+	case "import":
+		return runImport(args[1:], stdout, stderr)
 	case "inspect":
 		return runInspect(args[1:], stdout, stderr)
 	case "view":
@@ -888,6 +892,30 @@ func runExplain(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
+func runImport(args []string, stdout, stderr io.Writer) int {
+	if slices.Equal(args, []string{"--help"}) || slices.Equal(args, []string{"-h"}) {
+		printCommandHelp(stdout, "import")
+		return 0
+	}
+	if len(args) != 3 || (args[0] != "proxypass" && args[0] != "pcap2") {
+		printCommandHelp(stderr, "import")
+		return 2
+	}
+	_, _ = fmt.Fprintln(stderr, "The new capture retains the full private input, including any identifiers, keys and embedded assets.")
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	result, err := captureimport.Import(ctx, args[0], args[1], args[2])
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "Import capture - %v\n", err)
+		return 1
+	}
+	if err := writeJSON(stdout, result); err != nil {
+		_, _ = fmt.Fprintf(stderr, "Write import result - %v\n", err)
+		return 1
+	}
+	return 0
+}
+
 func runExport(args []string, stdout, stderr io.Writer) int {
 	if len(args) != 2 {
 		_, _ = fmt.Fprintln(stderr, "Usage - bedrock-debug-proxy export CAPTURE_DIRECTORY OUTPUT.bdpcap")
@@ -897,6 +925,9 @@ func runExport(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "Export capture - %v\n", err)
 		return 1
+	}
+	if result.ContainsImportedSource {
+		_, _ = fmt.Fprintln(stderr, "Warning - this export includes the entire imported file, which may contain private identifiers, keys and third-party assets.")
 	}
 	if result.ContainsDecryptedResourcePacks {
 		_, _ = fmt.Fprintln(stderr, "Warning - this local export contains decrypted resource-pack assets and keys whose ownership and redistribution rights are not granted by the BedrockDebugProxy license.")
@@ -968,6 +999,7 @@ func printUsage(writer io.Writer) {
 	_, _ = fmt.Fprintln(writer, "  --max-age accepts whole seconds, such as 7d or 168h, or 0 for no local limit.")
 	_, _ = fmt.Fprintln(writer)
 	_, _ = fmt.Fprintln(writer, "Capture inspection")
+	_, _ = fmt.Fprintln(writer, "  import (proxypass|pcap2) INPUT NEW_DIRECTORY         Preserve a local packet file as a new private capture")
 	_, _ = fmt.Fprintln(writer, "  view [--live] [--no-open] CAPTURE_DIRECTORY         Open the web viewer")
 	_, _ = fmt.Fprintln(writer, "  verify CAPTURE_DIRECTORY                              Verify capture integrity")
 	_, _ = fmt.Fprintln(writer, "  inspect [filters] CAPTURE_DIRECTORY                   Filter events, search blobs, export csv, raw, pcapng or stats")
@@ -1033,6 +1065,11 @@ func printCommandHelp(writer io.Writer, command string) bool {
 		_, _ = fmt.Fprintln(writer, "Check capture files, hashes, event ordering, and completeness metadata.")
 	case "inspect":
 		inspectFlags(writer, &inspectOptions{}).Usage()
+	case "import":
+		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy import (proxypass|pcap2) INPUT NEW_DIRECTORY")
+		_, _ = fmt.Fprintln(writer, "Read ProxyPass v1 JSON Lines or bedrocktool BTCP v4/v5. The parent directory must exist.")
+		_, _ = fmt.Fprintln(writer, "Preserves the entire sensitive input and packet bodies. Does not unpack caches or replay packets.")
+		_, _ = fmt.Fprintln(writer, "Limits are 16 GiB per file and expanded packet total, 16 MiB per record and 2000000 packets.")
 	case "analyze":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy analyze CAPTURE_DIRECTORY")
 		_, _ = fmt.Fprintln(writer, "Summarize packets, flows, errors, timing, and observed limitations.")
@@ -1042,6 +1079,7 @@ func printCommandHelp(writer io.Writer, command string) bool {
 	case "export":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy export CAPTURE_DIRECTORY OUTPUT.bdpcap")
 		_, _ = fmt.Fprintln(writer, "Create a portable archive from a verified capture.")
+		_, _ = fmt.Fprintln(writer, "An imported capture includes the complete private source file.")
 	case "version":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy version")
 		_, _ = fmt.Fprintln(writer, "Show the build revision and Bedrock protocol version.")

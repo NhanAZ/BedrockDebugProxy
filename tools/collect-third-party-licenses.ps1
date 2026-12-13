@@ -49,6 +49,9 @@ try {
         if ($licenseFiles.Count -eq 0) {
             throw "Compiled module $modulePath $($details.Version) has no root license or notice file."
         }
+        if ($modulePath -eq "github.com/klauspost/compress") {
+            $licenseFiles += Get-Item -LiteralPath (Join-Path $details.Directory "s2/LICENSE")
+        }
         $inventory += [pscustomobject]@{
             Path = $modulePath
             Version = $details.Version

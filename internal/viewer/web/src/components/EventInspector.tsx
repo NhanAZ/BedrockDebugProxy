@@ -150,6 +150,8 @@ export function EventInspector({
     : [];
 
   if (event?.stage) metaFields.push(["Stage", event.stage]);
+  if (event?.kind === "import.source") metaFields.push(["Private source", "Complete original file"]);
+  if (event?.blob?.representation === "unparsed_packet") metaFields.push(["Byte boundary", "Includes unreadable or conflicting header"]);
   if (event?.packet?.go_type) metaFields.push(["Go Type", event.packet.go_type]);
   if (event?.session_id) metaFields.push(["Session ID", event.session_id]);
   if (event?.connection_id) metaFields.push(["Connection ID", event.connection_id]);

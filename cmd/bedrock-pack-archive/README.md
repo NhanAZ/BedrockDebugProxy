@@ -1,6 +1,8 @@
 # BedrockPackArchive
 
 Build this companion executable from the BedrockDebugProxy repository root.
+Offline captures converted with `bedrock-debug-proxy import` are analysis inputs only. BedrockPackArchive rejects their distinct generator. Embedded foreign cache bytes do not establish pack archive or key provenance.
+
 The proxy and Golem keep their own command line. No sibling checkout,
 separate Go module or Minecraft installation is needed to import a capture.
 

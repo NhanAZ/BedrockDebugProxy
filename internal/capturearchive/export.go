@@ -19,6 +19,7 @@ import (
 var archiveTime = time.Date(1980, time.January, 1, 0, 0, 0, 0, time.UTC)
 
 type Result struct {
+	ContainsImportedSource         bool   `json:"contains_imported_source,omitempty"`
 	Path                           string `json:"path"`
 	SHA256                         string `json:"sha256"`
 	Bytes                          int64  `json:"bytes"`
@@ -50,7 +51,11 @@ func Export(root, output string) (Result, error) {
 	paths := []string{"manifest.json", verification.Manifest.EventsPath}
 	seen := map[string]struct{}{"manifest.json": {}, verification.Manifest.EventsPath: {}}
 	containsDecryptedResourcePacks := false
+	containsSource := false
 	if err := capture.ScanEvents(root, func(event capture.Event) error {
+		if event.Kind == "import.source" {
+			containsSource = true
+		}
 		if event.Kind == "resource_pack.contents_manifest" || event.Kind == "resource_pack.decrypted_archive" {
 			containsDecryptedResourcePacks = true
 		}
@@ -105,6 +110,7 @@ func Export(root, output string) (Result, error) {
 		return Result{}, err
 	}
 	result.ContainsDecryptedResourcePacks = containsDecryptedResourcePacks
+	result.ContainsImportedSource = containsSource
 	removeOutput = false
 	return result, nil
 }

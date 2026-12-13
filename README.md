@@ -47,6 +47,16 @@ Replace `<CAPTURE>` with the printed capture directory.
 
 The viewer provides filters, decoded fields, raw JSON, and blob previews. Use **Exact filters** to isolate a packet ID, connection, hop, stage, decode status, sequence range or blob size. Open **Traffic** to explore packet counts, byte totals and size distributions across all matching pages, then jump to an event. Use `view --live` for an open session. Use `help inspect` for field and byte searches, CSV, selected raw bytes and Wireshark PCAPNG output. See [analysis and export](docs/analysis-and-export.md) for examples and binary export precautions.
 
+### Import an existing packet file
+
+Use an existing parent folder and a new private destination. The original file is preserved inside the new session, including any identifiers, keys and embedded assets. The converter never replays packets. See [supported formats and limits](docs/analysis-and-export.md#offline-import).
+
+```powershell
+.\bin\bedrock-debug-proxy.exe import proxypass input.jsonl .\captures\converted-proxy
+.\bin\bedrock-debug-proxy.exe import pcap2 input.pcap2 .\captures\converted-btcp
+.\bin\bedrock-debug-proxy.exe view .\captures\converted-btcp
+```
+
 ## Headless control and pack archives
 
 - [Golem MCP](docs/golem-mcp.md) lets AI agents control network sessions, run disposable simulations, and query packets from proxy or Golem captures. Packet details require explicit opt-in.

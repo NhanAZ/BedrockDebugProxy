@@ -95,7 +95,7 @@ export function HeaderBar({
           ) : (
             <Badge variant="secondary" className="gap-1 text-muted-foreground">
               <Radio className="size-3" />
-              Closed
+              {manifest?.generator?.name === "bedrock-debug-proxy-import" ? "Imported" : "Closed"}
             </Badge>
           )}
 
