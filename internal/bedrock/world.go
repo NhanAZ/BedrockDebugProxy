@@ -73,6 +73,8 @@ type World struct {
 	order        []*sectionState
 	dimensions   map[worldFlow]int32
 	layers, work int
+	biomes       map[sectionKey]biomeState
+	biomeOrder   []sectionKey
 	issues       []worldIssue
 	tails        []worldTail
 }
@@ -91,7 +93,7 @@ func NewWorld(m capture.Manifest) (*World, error) {
 	if !NativeProtocol(m) {
 		return nil, fmt.Errorf("world requires native protocol %d", protocol.CurrentProtocol)
 	}
-	return &World{manifest: m, issues: []worldIssue{}, tails: []worldTail{}, cache: make(map[cacheKey]cachedSection), sections: make(map[sectionKey]*sectionState), dimensions: make(map[worldFlow]int32)}, nil
+	return &World{manifest: m, biomes: make(map[sectionKey]biomeState), issues: []worldIssue{}, tails: []worldTail{}, cache: make(map[cacheKey]cachedSection), sections: make(map[sectionKey]*sectionState), dimensions: make(map[worldFlow]int32)}, nil
 }
 
 func IsWorldEvent(e capture.Event) bool {
@@ -218,6 +220,9 @@ func (w *World) patch(in worldInput, dim int32, pos protocol.BlockPos, layer, ri
 }
 
 func (w *World) checkLimits() error {
+	if len(w.biomeOrder) > 4096 {
+		return errors.New("world exceeds 4096 biome sections, narrow the filters")
+	}
 	if w.layers > 1024 || len(w.order) > 4096 || w.work > 65536 || len(w.issues) > 65536 || len(w.tails) > 65536 {
 		return errors.New("world exceeds 1024 resident layers, 4096 sections or 65536 section reads, issues or tails, narrow the filters")
 	}
@@ -293,8 +298,7 @@ func (w *World) column(in worldInput, p *packet.LevelChunk) error {
 		}
 		w.replace(in, sectionKey{in.flow, p.Dimension, [3]int32{p.Position[0], y, p.Position[1]}}, layers, source, false)
 	}
-	w.tail(in, r.Len())
-	return nil
+	return w.columnBiomes(in, p, r)
 }
 
 func (w *World) sub(in worldInput, p *packet.SubChunk, entry protocol.SubChunkEntry) error {
@@ -316,19 +320,16 @@ func (w *World) sub(in worldInput, p *packet.SubChunk, entry protocol.SubChunkEn
 	raw, ok := entry.RawPayload.Value()
 	r := bytes.NewReader(raw)
 	var source uint64
-	if hash, present := entry.BlobHash.Value(); p.CacheEnabled && present && hash != 0 && ok && len(raw) > 0 {
-		return errors.New("section contains both inline data and a cache reference")
-	}
-	if !ok || len(raw) == 0 {
-		hash, present := entry.BlobHash.Value()
-		if !p.CacheEnabled || !present {
-			return errors.New("section has no inline data or cache reference")
-		}
+	if hash, present := entry.BlobHash.Value(); p.CacheEnabled && present {
+		// Cached sections may carry block entities separately in RawPayload.
+		w.tail(in, len(raw))
 		var err error
 		r, source, err = w.cached(in, hash)
 		if err != nil {
 			return err
 		}
+	} else if !ok || len(raw) == 0 {
+		return errors.New("section has no inline data or cache reference")
 	}
 	_, layers, err := readSection(r, &k.Position[1])
 	if err != nil {
@@ -435,7 +436,7 @@ func (w *World) Write(out io.Writer) error {
 		}
 	}
 	enc := json.NewEncoder(out)
-	if err := enc.Encode(map[string]any{"kind": "world.summary", "capture_id": w.manifest.CaptureID, "protocol_id": protocol.CurrentProtocol, "observations": len(w.inputs), "sections": len(w.order), "layers": w.layers, "issues": w.issues, "unparsed_tails": w.tails}); err != nil {
+	if err := enc.Encode(map[string]any{"kind": "world.summary", "capture_id": w.manifest.CaptureID, "protocol_id": protocol.CurrentProtocol, "observations": len(w.inputs), "sections": len(w.order), "layers": w.layers, "biome_sections": len(w.biomeOrder), "issues": w.issues, "unparsed_tails": w.tails}); err != nil {
 		return err
 	}
 	for _, s := range w.order {
@@ -451,5 +452,5 @@ func (w *World) Write(out io.Writer) error {
 			return err
 		}
 	}
-	return nil
+	return w.writeBiomes(enc)
 }

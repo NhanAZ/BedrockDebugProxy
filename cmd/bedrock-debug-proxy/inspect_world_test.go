@@ -53,7 +53,7 @@ func TestInspectWorld(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out, diag bytes.Buffer
-	if run([]string{"inspect", "--format", "world", root}, &out, &diag) != 0 || !strings.Contains(diag.String(), "3 issues") {
+	if run([]string{"inspect", "--format", "world", root}, &out, &diag) != 0 || !strings.Contains(diag.String(), "6 issues") {
 		t.Fatalf("%s %s", diag.String(), out.String())
 	}
 	rows := strings.Split(strings.TrimSpace(out.String()), "\n")
@@ -61,7 +61,7 @@ func TestInspectWorld(t *testing.T) {
 		t.Fatal(out.String())
 	}
 	for i, wants := range [][]string{
-		{`"observations":12`, `"sections":5`, `"unparsed_tails":[{"sequence":9,"bytes":2}]`, "missing or ambiguous cache", "lacks a selected", "inline section 0"},
+		{`"observations":12`, `"sections":5`, `"unparsed_tails":[{"sequence":9,"bytes":2}]`, "biomes: missing or ambiguous cache hash 888", "biome section Y 0", "missing or ambiguous cache", "lacks a selected", "inline section 0"},
 		{`"section":[-1,-1,0]`, `"cache_sequence":4`, `"runs":[[0,4095,7,2],[4095,1,99,3]]`},
 		{`"base_air_sequence":5`, `"runs":[[291,1,100,6]]`, `"layer":1,"runs":[[0,1,101,6]]`},
 		{`"section":[1,0,0]`, `"runs":[[0,4096,4,5]]`},

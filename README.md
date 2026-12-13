@@ -55,7 +55,7 @@ Select a field in **Blob Bytes** to highlight its original bytes or use [`inspec
 
 Use [`inspect --format frames`](docs/analysis-and-export.md#raknet-message-reassembly) to recover observed messages and trace split payloads to their datagram offsets.
 
-Use [`inspect --format world`](docs/analysis-and-export.md#observed-block-layers) to reconstruct observed block layers at a sequence, including sparse changes, cache provenance and unresolved inputs.
+Use [`inspect --format world`](docs/analysis-and-export.md#observed-block-layers) to reconstruct observed block layers and standard-dimension biomes at a sequence, including sparse changes, cache provenance and unresolved inputs.
 
 Use [`inspect --format maps`](docs/analysis-and-export.md#observed-map-textures) to reconstruct captured map tiles with PNG coverage masks from native proxy or Golem sessions.
 

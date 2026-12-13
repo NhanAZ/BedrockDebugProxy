@@ -178,7 +178,7 @@ func TestInspectDisjointSelection(t *testing.T) {
 func TestInspectHelp(t *testing.T) {
 	for _, args := range [][]string{{"help"}, {"help", "inspect"}} {
 		var out, diagnostics bytes.Buffer
-		if run(args, &out, &diagnostics) != 0 || !strings.Contains(out.String(), "display-filter") || !strings.Contains(out.String(), "pcapng") || !strings.Contains(out.String(), "nested") || !strings.Contains(out.String(), "frames") || !strings.Contains(out.String(), "world") || !strings.Contains(out.String(), "fields") || !strings.Contains(out.String(), "maps") || !strings.Contains(out.String(), "stats") || !strings.Contains(out.String(), "sequences") || !strings.Contains(out.String(), "exclude-ids") || !strings.Contains(out.String(), "exclude-connection") {
+		if run(args, &out, &diagnostics) != 0 || !strings.Contains(out.String(), "display-filter") || !strings.Contains(out.String(), "pcapng") || !strings.Contains(out.String(), "nested") || !strings.Contains(out.String(), "frames") || !strings.Contains(out.String(), "biomes") || !strings.Contains(out.String(), "world") || !strings.Contains(out.String(), "fields") || !strings.Contains(out.String(), "maps") || !strings.Contains(out.String(), "stats") || !strings.Contains(out.String(), "sequences") || !strings.Contains(out.String(), "exclude-ids") || !strings.Contains(out.String(), "exclude-connection") {
 			t.Fatalf("help %s", &out)
 		}
 	}
