@@ -13,7 +13,7 @@ import (
 
 func TestInspectFrames(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "frames")
-	r, err := capture.New(root, capture.Options{CaptureID: "frame-test"})
+	r, err := capture.New(root, capture.Options{CaptureID: "frame-test", GeneratorName: "bedrock-debug-proxy", Values: map[string]string{"protocol_id": "2259"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,6 +44,20 @@ func TestInspectFrames(t *testing.T) {
 	for _, want := range []string{`"issues":[]`, `"frames":3`, `"messages":1`, `"payload_base64":"QUI="`, `"sha256":"38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153"`, `"index":1,"offset":24,"bytes":1,"sequence":1`, `"sequence":2`, `"index":0,"offset":24,"bytes":1,"sequence":3`} {
 		if !strings.Contains(report, want) {
 			t.Fatalf("missing %s in %s", want, report)
+		}
+	}
+	for _, tc := range []struct{ format, end, diagnostic string }{
+		{"frames", "1", "Frame report has 1 issue."},
+		{"frames", "0", "No datagrams selected."},
+		{"world", "1", "No world observations selected."},
+	} {
+		var result, diagnostics bytes.Buffer
+		args := []string{"inspect", "--format", tc.format, "--to-sequence", tc.end}
+		if tc.end == "0" {
+			args = append(args, "--channel", "downstream")
+		}
+		if run(append(args, root), &result, &diagnostics) != 0 || !strings.Contains(diagnostics.String(), tc.diagnostic) || !json.Valid(bytes.Split(result.Bytes(), []byte("\n"))[0]) {
+			t.Fatalf("%s %s", diagnostics.String(), result.String())
 		}
 	}
 	var out, diag bytes.Buffer

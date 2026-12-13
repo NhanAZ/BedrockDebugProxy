@@ -123,6 +123,8 @@ bedrock-debug-proxy inspect --kind transport.payload --channel upstream --interv
 
 Each group has first and last sequence, event and error counts, unread bytes, blob reference count, summed bytes and observed length range. Histogram bin 0 counts empty blobs. Bin n covers lengths from 2^(n-1) inclusive to 2^n exclusive. Missing blobs contribute no lengths. Identical blobs count once per observation, including on different hops. Use one kind and channel for traffic accounting. A body and a transport batch measure different layers. Neither measures on-wire bandwidth.
 
+The `frames` and `world` formats write diagnostics to stderr if no observations match or the summary contains issues. Both conditions allow successful partial or empty JSON Lines output. Read `issues` before using the results.
+
 ### Observed block layers
 
 ```powershell

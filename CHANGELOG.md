@@ -8,6 +8,8 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Added
 
+- Explain empty frame and world selections on stderr while keeping the JSON Lines stream machine-readable.
+
 - Decode inline and cached biome columns in `inspect --format world` for the Overworld, Nether and End. Resolve cached block sections even when a separate payload accompanies the hash.
 
 - Follow indexed block changes, cache blobs, map pixels and optional field presence to original bytes in the viewer and `inspect --format fields`.

@@ -146,7 +146,7 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		o.fields = append(o.fields, field)
 		return nil
 	})
-	f.StringVar(&o.format, "format", "jsonl", "jsonl, summary, text, csv, stats, fields (direct and nested wire offsets), frames (RakNet message reassembly), world (observed block layers and biomes), maps (native server map updates with PNG coverage), raw (requires --sequence) or pcapng (requires --kind packet.raw, transport.payload or transport.datagram)")
+	f.StringVar(&o.format, "format", "jsonl", "jsonl, summary, text, csv, stats, fields (direct and nested wire offsets), frames (RakNet message reassembly), world (observed block layers and biomes, check summary issues), maps (native server map updates with PNG coverage), raw (requires --sequence) or pcapng (requires --kind packet.raw, transport.payload or transport.datagram)")
 	f.Func("interval", "positive duration for stats time buckets, for example 1s", func(value string) error {
 		d, err := time.ParseDuration(value)
 		if err != nil || d <= 0 {
@@ -412,11 +412,26 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer) error {
 	if err := output.finish(verification.Manifest.CaptureID); err != nil {
 		return err
 	}
-	if output.frames != nil && output.frames.IssueCount() > 0 {
-		_, _ = fmt.Fprintf(stderr, "Frame report has %d issues. See issues for sequences and reasons.\n", output.frames.IssueCount())
+	var report string
+	var issues int
+	switch {
+	case output.frames != nil:
+		report, issues = "Frame", output.frames.IssueCount()
+		if matched == 0 {
+			_, _ = fmt.Fprintln(stderr, "No datagrams selected. Check the filters and whether capture used --raknet-datagrams.")
+		}
+	case output.world != nil:
+		report, issues = "World", output.world.IssueCount()
+		if matched == 0 {
+			_, _ = fmt.Fprintln(stderr, "No world observations selected. Check the filters and server-to-client traffic.")
+		}
 	}
-	if output.world != nil && output.world.IssueCount() > 0 {
-		_, _ = fmt.Fprintf(stderr, "World report has %d issues. See issues for sequences and reasons.\n", output.world.IssueCount())
+	if issues > 0 {
+		noun := "issues"
+		if issues == 1 {
+			noun = "issue"
+		}
+		_, _ = fmt.Fprintf(stderr, "%s report has %d %s. See issues in the summary for sequences and reasons.\n", report, issues, noun)
 	}
 	if output.maps != nil && len(output.maps.Rejected) > 0 {
 		_, _ = fmt.Fprintf(stderr, "Map report excludes %d invalid or unsupported updates. See rejected for sequences and reasons.\n", len(output.maps.Rejected))
