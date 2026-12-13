@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { FacetCombobox } from "@/components/FacetCombobox";
+import { TrafficSheet } from "@/components/TrafficSheet";
 import { flowMeta } from "@/lib/logic";
 import { cn } from "@/lib/utils";
 import type { FilterValues } from "@/types/capture";
@@ -34,6 +35,7 @@ interface FilterBarProps {
   onChangeFilter: <K extends keyof FilterState>(key: K, value: FilterState[K]) => void;
   onToggleFollow: (follow: boolean) => void;
   onReset: () => void;
+  onJump: (sequence: number, offset: number) => void;
 }
 
 export function FilterBar({
@@ -45,6 +47,7 @@ export function FilterBar({
   onChangeFilter,
   onToggleFollow,
   onReset,
+  onJump,
 }: FilterBarProps) {
   const activeChips: Array<{ key: keyof FilterState; label: string; resetValue: string | boolean }> = [];
   if (filters.search.trim()) {
@@ -107,6 +110,7 @@ export function FilterBar({
           )}
         </div>
 
+        <TrafficSheet filters={filters} onJump={onJump} />
         <Button
           id="problems"
           type="button"

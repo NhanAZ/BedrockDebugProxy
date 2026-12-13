@@ -328,6 +328,11 @@ func TestLiveViewerIndexesAppendedEventsAndVerifiesOnClose(t *testing.T) {
 	if tail.Total != 3 || tail.Offset != 1 || len(tail.Rows) != 2 || tail.Rows[0].Sequence != 2 || tail.Rows[1].Sequence != 3 {
 		t.Fatalf("tail events = %+v", tail)
 	}
+	var snapshot trafficSnapshot
+	decodeURL(t, server.URL+"/live-token/api/traffic?packet=Packet3", &snapshot)
+	if snapshot.Matched != 1 || len(snapshot.Series) != 1 || snapshot.Series[0].Bytes != 2 || snapshot.Series[0].Packets[0].First != 3 {
+		t.Fatalf("live snapshot = %+v", snapshot)
+	}
 
 	var detail eventResponse
 	decodeURL(t, server.URL+"/live-token/api/events/3", &detail)

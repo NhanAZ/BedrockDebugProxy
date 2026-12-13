@@ -537,6 +537,16 @@ export function App() {
         onChangeFilter={handleFilterChange}
         onToggleFollow={handleToggleFollow}
         onReset={handleResetFilters}
+        onJump={(sequence, position) => {
+          window.clearTimeout(searchDebounceRef.current);
+          const page = Math.floor(position / limit) * limit;
+          setFollow(false);
+          setOffset(page);
+          stateRef.current.follow = false;
+          stateRef.current.offset = page;
+          void loadEvents({ overrideOffset: page, overrideFollow: false, followNewest: false });
+          void selectEvent(sequence, { scrollRow: true });
+        }}
       />
       <EventStream
         rows={rows}

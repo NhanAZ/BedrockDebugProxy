@@ -135,6 +135,37 @@ export interface EventsResponse {
   rows: EventRow[];
 }
 
+export interface TrafficBucket {
+  events: number;
+  bytes: number;
+  first_sequence?: number;
+  last_sequence?: number;
+  offset: number;
+}
+
+export interface TrafficSeries {
+  kind: string;
+  channel: string;
+  direction: Direction;
+  connection_id: string;
+  hop: number;
+  events: number;
+  bytes: number;
+  blob_references: number;
+  min_bytes?: number;
+  max_bytes?: number;
+  length_histogram?: Record<string, number>;
+  buckets: TrafficBucket[];
+  packets?: (TrafficBucket & Pick<PacketInfo, "id" | "name" | "decode_status">)[];
+}
+
+export interface TrafficSnapshot {
+  matched: number;
+  observations: number;
+  interval_nano: string;
+  series: TrafficSeries[];
+}
+
 export interface CaptureEvent {
   schema: string;
   sequence: number;

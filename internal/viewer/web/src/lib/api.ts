@@ -1,4 +1,4 @@
-import type { EventDetailResponse, EventsResponse, SessionResponse } from "@/types/capture";
+import type { EventDetailResponse, EventsResponse, SessionResponse, TrafficSnapshot } from "@/types/capture";
 
 async function requestJSON<T>(path: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, {
@@ -18,6 +18,10 @@ export function fetchSession(signal?: AbortSignal): Promise<SessionResponse> {
 
 export function fetchEvents(query: string, signal?: AbortSignal): Promise<EventsResponse> {
   return requestJSON<EventsResponse>(`api/events?${query}`, signal);
+}
+
+export function fetchTraffic(query: string, signal: AbortSignal): Promise<TrafficSnapshot> {
+  return requestJSON<TrafficSnapshot>(`api/traffic?${query}`, signal);
 }
 
 export function fetchEventDetail(sequence: number, signal?: AbortSignal): Promise<EventDetailResponse> {

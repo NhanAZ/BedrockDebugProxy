@@ -47,11 +47,17 @@ type TrafficGroup struct {
 	Events      uint64            `json:"events"`
 	Errors      uint64            `json:"errors"`
 	UnreadBytes int64             `json:"unread_bytes"`
-	Blobs       uint64            `json:"blob_references"`
-	Bytes       int64             `json:"bytes"`
-	Min         *int64            `json:"min_bytes,omitempty"`
-	Max         *int64            `json:"max_bytes,omitempty"`
-	Lengths     map[int]uint64    `json:"length_histogram,omitempty"`
+	ByteDistribution
+}
+
+// ByteDistribution counts references to observed bytes. Missing blobs
+// contribute no measurement and an empty blob has length zero.
+type ByteDistribution struct {
+	Blobs   uint64         `json:"blob_references"`
+	Bytes   int64          `json:"bytes"`
+	Min     *int64         `json:"min_bytes,omitempty"`
+	Max     *int64         `json:"max_bytes,omitempty"`
+	Lengths map[int]uint64 `json:"length_histogram,omitempty"`
 }
 
 func NewTraffic(interval time.Duration) *Traffic {
@@ -100,7 +106,10 @@ func (t *Traffic) Add(e capture.Event) error {
 	if e.Blob == nil {
 		return nil
 	}
-	size := e.Blob.Size
+	return g.AddSize(e.Blob.Size)
+}
+
+func (g *ByteDistribution) AddSize(size int64) error {
 	if size < 0 || size > math.MaxInt64-g.Bytes {
 		return errors.New("invalid blob size or byte count overflow")
 	}

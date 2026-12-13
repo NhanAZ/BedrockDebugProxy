@@ -112,6 +112,16 @@ The live viewer is a derived reader of files the recorder has already committed.
 
 The HTTP listener is fixed to `127.0.0.1` and each run creates an unpredictable URL path. There is no LAN bind option. Browser assets (compiled from `internal/viewer/web/` into `internal/viewer/assets/`) and Inter and JetBrains Mono variable fonts are embedded in the executable and do not contact a CDN or other external service. Their licenses and provenance are recorded in [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md), [`OFL-1.1.txt`](../internal/viewer/assets/fonts/OFL-1.1.txt), and [`FRONTEND_LICENSES.txt`](../internal/viewer/assets/FRONTEND_LICENSES.txt). The viewer is still able to display sensitive addresses, identifiers, chat, content keys, and decoded packet data from the local capture. Do not share its URL or expose the process through a separate tunnel or port forward.
 
+### Filtered traffic
+
+Open **Traffic** to take a snapshot across all pages of the filtered stream. The panel covers `packet.raw`, `packet.decoded`, `packet.unknown`, `packet.decode_error` and `transport.payload`. The total matching count includes other event kinds. Choose one kind, connection, channel, hop and direction combination at a time. Separate observations of the same traffic can occur at both proxy legs and at different layers. The panel never combines their byte totals into a wire rate.
+
+Choose **Events** or **Bytes** to highlight the peak and sort the packet table. Select a bar to read a time interval and use **Go to** to inspect its first matching event. Packet rows group by ID, name and decode status. Their first sequence buttons jump to the corresponding filtered page. Jumping pauses Follow live. **Refresh** updates the snapshot on demand. The stream continues polling separately during a live session.
+
+The timeline begins at capture start. Each bucket includes its lower time boundary and excludes its upper boundary. Width starts at 1 ms and doubles until the entire indexed duration fits within 48 bars. Repeated references count separately. The length histogram uses the same bins as CLI statistics. Missing blobs contribute no size, while an observed empty blob contributes zero bytes.
+
+The loopback-only `api/traffic` request reads immutable index metadata and uses the same predicates as the event list. It ignores pagination and does not load payload bytes. A request exceeding 1024 traffic groups or 65536 packet groups returns an explicit error. Narrow the filters to continue. Snapshots remain private because connection identifiers and packet names may be sensitive.
+
 ## Portable export
 
 `export` accepts only a closed capture with no verifier issues. It creates a deterministic, uncompressed ZIP-compatible `.bdpcap` file outside the source directory without replacing any existing file. The CLI returns the absolute output path, archive SHA-256, byte length, entry count, and whether decrypted resource-pack artifacts are present as JSON. When they are present, it also writes a warning to standard error that the project license grants no ownership or redistribution rights for those assets.

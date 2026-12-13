@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -59,9 +60,10 @@ type Viewer struct {
 
 type eventIndex struct {
 	Row
-	offset int64
-	length int
-	search string
+	connection string
+	offset     int64
+	length     int
+	search     string
 }
 
 type Row struct {
@@ -315,6 +317,8 @@ func (v *Viewer) serveHTTP(writer http.ResponseWriter, request *http.Request) {
 		v.serveSession(writer)
 	case request.URL.Path == "/api/events":
 		v.serveEvents(writer, request)
+	case request.URL.Path == "/api/traffic":
+		v.serveTraffic(writer, request)
 	case strings.HasPrefix(request.URL.Path, "/api/events/"):
 		v.serveEvent(writer, request)
 	default:
@@ -379,14 +383,39 @@ func (v *Viewer) serveSession(writer http.ResponseWriter) {
 	})
 }
 
+type eventFilter struct {
+	query, direction, kind, packet, channel string
+	problems                                bool
+}
+
+func parseEventFilter(r *http.Request) eventFilter {
+	q := r.URL.Query()
+	return eventFilter{
+		query:     strings.ToLower(strings.TrimSpace(q.Get("q"))),
+		direction: q.Get("direction"),
+		kind:      q.Get("kind"),
+		packet:    q.Get("packet"),
+		channel:   q.Get("channel"),
+		problems:  q.Get("problems") == "true",
+	}
+}
+
+func (f eventFilter) matches(row *eventIndex) bool {
+	return (f.direction == "" || string(row.Direction) == f.direction) &&
+		(f.kind == "" || row.Kind == f.kind) && (f.channel == "" || row.Channel == f.channel) &&
+		(f.packet == "" || row.Packet != nil && row.Packet.Name == f.packet) &&
+		(!f.problems || row.Problem) && (f.query == "" || strings.Contains(row.search, f.query))
+}
+
 func (v *Viewer) serveEvents(writer http.ResponseWriter, request *http.Request) {
 	if err := v.Refresh(); err != nil {
 		writeAPIError(writer, http.StatusInternalServerError, err)
 		return
 	}
 	v.mu.RLock()
-	defer v.mu.RUnlock()
-	offset, err := queryInteger(request, "offset", 0, 0, len(v.rows))
+	rows := v.rows
+	v.mu.RUnlock()
+	offset, err := queryInteger(request, "offset", 0, 0, len(rows))
 	if err != nil {
 		writeAPIError(writer, http.StatusBadRequest, err)
 		return
@@ -396,37 +425,43 @@ func (v *Viewer) serveEvents(writer http.ResponseWriter, request *http.Request) 
 		writeAPIError(writer, http.StatusBadRequest, err)
 		return
 	}
-	query := strings.ToLower(strings.TrimSpace(request.URL.Query().Get("q")))
-	direction := request.URL.Query().Get("direction")
-	kind := request.URL.Query().Get("kind")
-	packet := request.URL.Query().Get("packet")
-	channel := request.URL.Query().Get("channel")
-	problems := request.URL.Query().Get("problems") == "true"
+	filter := parseEventFilter(request)
 	tail := request.URL.Query().Get("tail") == "true"
 
 	matched := make([]Row, 0, limit)
 	total := 0
-	for i := range v.rows {
-		row := &v.rows[i]
-		if direction != "" && string(row.Direction) != direction || kind != "" && row.Kind != kind ||
-			channel != "" && row.Channel != channel || packet != "" && (row.Packet == nil || row.Packet.Name != packet) ||
-			problems && !row.Problem || query != "" && !strings.Contains(row.search, query) {
-			continue
-		}
+	if filter == (eventFilter{}) {
+		total = len(rows)
 		if tail {
-			if len(matched) == limit {
-				copy(matched, matched[1:])
-				matched[len(matched)-1] = row.Row
-			} else {
+			offset = max(0, total-limit)
+		}
+		for i := offset; i < total && len(matched) < limit; i++ {
+			matched = append(matched, rows[i].Row)
+		}
+	} else {
+		// Scan backwards for the tail. Copy at most one page, then restore
+		// ascending sequence order once after counting all matches.
+		for i := range rows {
+			if i%4096 == 0 && request.Context().Err() != nil {
+				return
+			}
+			j := i
+			if tail {
+				j = len(rows) - 1 - i
+			}
+			row := &rows[j]
+			if !filter.matches(row) {
+				continue
+			}
+			if (tail || total >= offset) && len(matched) < limit {
 				matched = append(matched, row.Row)
 			}
-		} else if total >= offset && len(matched) < limit {
-			matched = append(matched, row.Row)
+			total++
 		}
-		total++
-	}
-	if tail {
-		offset = max(0, total-len(matched))
+		if tail {
+			offset = total - len(matched)
+			slices.Reverse(matched)
+		}
 	}
 	writeJSON(writer, http.StatusOK, eventsResponse{Offset: offset, Limit: limit, Total: total, Rows: matched})
 }
@@ -665,7 +700,7 @@ func makeRow(event capture.Event) eventIndex {
 	if event.Error != nil {
 		searchParts = append(searchParts, event.Error.Operation, event.Error.Message, event.Error.Type)
 	}
-	return eventIndex{Row: row, search: strings.ToLower(strings.Join(searchParts, " "))}
+	return eventIndex{Row: row, connection: event.ConnectionID, search: strings.ToLower(strings.Join(searchParts, " "))}
 }
 
 func eventSummary(event capture.Event) string {
