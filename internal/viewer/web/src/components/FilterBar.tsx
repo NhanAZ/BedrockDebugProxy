@@ -245,7 +245,7 @@ export function FilterBar({
         <div className="themed-scroll flex max-h-16 flex-wrap items-center gap-1.5 overflow-auto pt-0.5">
           <span className="text-[11px] text-muted-foreground mr-0.5">Active:</span>
           {exactFields.map(([key, label]) => filters.exact[key] && (
-            <button key={key} type="button" aria-label={`Remove ${label} filter`}
+            <button key={key} type="button" aria-label={key === "display_filter" ? "Remove display filter" : `Remove ${label} filter`}
               className="inline-flex max-w-full items-center gap-1 rounded-full border bg-secondary/70 px-2 py-0.5 font-mono text-[10px] hover:bg-secondary cursor-pointer"
               onClick={() => {
                 const next = { ...filters.exact };
@@ -279,15 +279,19 @@ function ExactFilters({ values, onApply }: {
 }) {
   const [open, setOpen] = React.useState(false);
   const [error, setError] = React.useState("");
+  const request = React.useRef<AbortController | null>(null);
+  React.useEffect(() => () => request.current?.abort(), []);
   return (
-    <Popover open={open} onOpenChange={(next) => { setError(""); setOpen(next); }}>
+    <Popover open={open} onOpenChange={(next) => { request.current?.abort(); setError(""); setOpen(next); }}>
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" className="h-8"><SlidersHorizontal />Exact filters</Button>
       </PopoverTrigger>
       <PopoverContent align="end" aria-label="Exact filters" collisionPadding={8}
         className="themed-scroll max-h-[var(--radix-popover-content-available-height)] w-88 max-w-[calc(100vw-1rem)] overflow-auto p-4">
-        <form className="grid grid-cols-2 gap-3 text-xs" autoComplete="off" onSubmit={(event) => {
+        <form className="grid grid-cols-2 gap-3 text-xs" autoComplete="off"
+          onInput={() => { request.current?.abort(); setError(""); }} onSubmit={async (event) => {
           event.preventDefault();
+          request.current?.abort();
           const form = new FormData(event.currentTarget);
           const next: FilterState["exact"] = {};
           for (const [key] of exactFields) {
@@ -296,6 +300,21 @@ function ExactFilters({ values, onApply }: {
           }
           const message = exactFilterError(next);
           if (message) { setError(message); return; }
+          if (next.display_filter) {
+            const controller = new AbortController();
+            request.current = controller;
+            try {
+              const params = new URLSearchParams({ display_filter: next.display_filter });
+              const response = await fetch("api/validate-filter?" + params, { signal: controller.signal });
+              if (!response.ok) throw new Error("Validation failed");
+              const result = await response.json();
+              if (controller.signal.aborted) return;
+              if (result.error) { setError(result.error); return; }
+            } catch {
+              if (!controller.signal.aborted) setError("Could not check this filter. Try again.");
+              return;
+            }
+          }
           onApply(next);
           setOpen(false);
         }}>
@@ -305,15 +324,19 @@ function ExactFilters({ values, onApply }: {
           {exactFields.map(([key, label]) => {
             const numeric = key.endsWith("_bytes") || key.endsWith("_sequence") || key === "hop";
             return (
-              <label key={key} className={cn("space-y-1", key === "exclude_ids" && "col-span-2")}>
+              <label key={key} className={cn("space-y-1", (key === "exclude_ids" || key === "display_filter") && "col-span-2")}>
                 <span>{label}</span>
                 <Input name={key} defaultValue={values[key]} inputMode={numeric ? "numeric" : "text"}
-                  placeholder={key === "packet_id" ? "Decimal or 0x hex" : key === "exclude_ids" ? "Example 0,9,0x13" : undefined} />
+                  aria-label={label} aria-describedby={key === "display_filter" ? "display-help" : undefined}
+                  placeholder={key === "display_filter" ? "failed or (received and frame.len > 1024)" : key === "packet_id" ? "Decimal or 0x hex" : key === "exclude_ids" ? "Example 0,9,0x13" : undefined} />
+                {key === "display_filter" && <span id="display-help" className="block font-normal text-muted-foreground">
+                  Use and, or, not and parentheses. Try id == 9 or name contains "Move".
+                </span>}
               </label>
             );
           })}
           {error && <p className="col-span-2 text-destructive" role="alert">{error}</p>}
-          <Button type="button" variant="outline" size="sm" onClick={() => { onApply({}); setOpen(false); }}>Clear exact</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => { request.current?.abort(); onApply({}); setOpen(false); }}>Clear exact</Button>
           <Button type="submit" size="sm">Apply filters</Button>
         </form>
       </PopoverContent>

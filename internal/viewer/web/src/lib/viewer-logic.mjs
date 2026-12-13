@@ -117,6 +117,7 @@ export function classifyRow(row) {
 }
 
 export const exactFields = [
+  ["display_filter", "Display filter"],
   ["packet_id", "Packet ID"],
   ["hop", "Hop"],
   ["min_bytes", "Minimum bytes"],
@@ -135,6 +136,10 @@ export function exactFilterError(values) {
   for (const [key, label] of exactFields) {
     const value = values[key];
     if (!value) continue;
+    if (key === "display_filter") {
+      if (new TextEncoder().encode(value).length > 4096) return "Use at most 4096 bytes for the display filter.";
+      continue;
+    }
     if (key === "connection" || key === "exclude_connection" || key === "stage" || key === "decode_status") continue;
     if (key === "exclude_ids") {
       const ids = value.split(",");

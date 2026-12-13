@@ -320,6 +320,12 @@ func (v *Viewer) serveHTTP(writer http.ResponseWriter, request *http.Request) {
 		v.serveEvents(writer, request)
 	case request.URL.Path == "/api/traffic":
 		v.serveTraffic(writer, request)
+	case request.URL.Path == "/api/validate-filter":
+		message := ""
+		if _, err := parseEventFilter(request); err != nil {
+			message = err.Error()
+		}
+		writeJSON(writer, http.StatusOK, map[string]string{"error": message})
 	case request.URL.Path == "/api/marked" || request.URL.Path == "/api/compare":
 		v.serveMarked(writer, request)
 	case strings.HasPrefix(request.URL.Path, "/api/events/"):
@@ -387,6 +393,7 @@ func (v *Viewer) serveSession(writer http.ResponseWriter) {
 }
 
 type eventFilter struct {
+	display                                 *analysis.DisplayFilter
 	sequences, excludedIDs                  *analysis.NumberSet
 	excludedConnection                      string
 	query, direction, kind, packet, channel string
@@ -409,6 +416,16 @@ func parseEventFilter(r *http.Request) (eventFilter, error) {
 		connection:         q.Get("connection"),
 		status:             q.Get("decode_status"),
 		problems:           q.Get("problems") == "true",
+	}
+	if values, ok := q["display_filter"]; ok {
+		if len(values) != 1 {
+			return eventFilter{}, errors.New("provide one display filter")
+		}
+		display, err := analysis.ParseDisplayFilter(values[0])
+		if err != nil {
+			return eventFilter{}, fmt.Errorf("invalid display filter: %w", err)
+		}
+		f.display = display
 	}
 	for _, field := range []struct {
 		name string
@@ -478,6 +495,19 @@ func parseEventFilter(r *http.Request) (eventFilter, error) {
 }
 
 func (f *eventFilter) matches(row *eventIndex) bool {
+	if f.display != nil {
+		e := capture.Event{
+			Sequence: row.Sequence, Packet: row.Packet, Direction: row.Direction,
+			Hop: row.Hop, Kind: row.Kind, Severity: row.Severity, Stage: row.Stage,
+			ConnectionID: row.connection, Channel: row.Channel,
+		}
+		if row.Blob != nil {
+			e.Blob = &capture.BlobRef{Size: row.Blob.Size}
+		}
+		if !f.display.Matches(&e) {
+			return false
+		}
+	}
 	if f.sequences != nil && !f.sequences.Has(row.Sequence) ||
 		f.excludedConnection != "" && row.connection == f.excludedConnection ||
 		row.Packet != nil && f.excludedIDs.Has(uint64(row.Packet.ID)) {

@@ -75,6 +75,7 @@ bedrock-debug-proxy inspect --kind packet.decode_error --direction server_to_cli
 
 | Selection | Semantics |
 | --- | --- |
+| `--display-filter` | One [boolean expression](#display-filters) over event metadata. Intersects the other filters. |
 | `--kind`, `--channel`, `--direction`, `--stage`, `--connection`, `--hop` | Exact recorded values. Zero hop matches all. |
 | `--packet`, `--exclude-packet`, `--packet-id`, `--decode-status` | Names are case sensitive. Exclusions repeat. IDs accept decimal or `0x` hex including ID zero. Raw proxy events often have only an ID. |
 | `--sequence`, `--parent-sequence` | Select one sequence or direct children of an explicit parent. Zero disables each filter. No inferred relationships. |
@@ -87,6 +88,25 @@ bedrock-debug-proxy inspect --kind packet.decode_error --direction server_to_cli
 | `--field /pointer=JSON` | Repeat for exact scalar matches inside `event.data`. Use zero-based array indexes and JSON Pointer escapes `~0` and `~1`. The first equals sign separates the path and value. Missing keys differ from null. Number spellings must match exactly. |
 
 The command verifies the complete capture before streaming, even with a limit. Metadata inspection still emits diagnostic results on verifier issues. Blob searches and binary outputs require successful verification and a finalized manifest (`closed` or `failed`). They open canonical blob paths under a confined capture root and check the size and SHA-256 while reading. Keep input files unchanged during inspection. Invalid arguments exit 2. Verification, read or output failures exit 1. A stream can contain a partial result on failure. Discard it. No matches normally produce an empty selection.
+
+### Display filters
+
+Use the same expression with `inspect --display-filter` and the viewer's **Exact filters > Display filter**. The viewer checks the expression before applying it to the event list, traffic totals and chart navigation. It leaves the current result in place on invalid input. Expressions may contain sensitive names or connection IDs. Keep query URLs and shell history private.
+
+```powershell
+bedrock-debug-proxy inspect --display-filter 'failed or (received and frame.len >= 1024 and id != 0x09)' --format summary "<CAPTURE>"
+bedrock-debug-proxy inspect --display-filter 'name contains "Move" and not (hop == 2 or sent)' --format stats "<CAPTURE>"
+```
+
+Use parentheses to group terms. Precedence from highest to lowest is `not` (`!`), `and` (`&&`), then `or` (`||`). The parser accepts at most 4096 UTF-8 bytes and 256 tokens. A comparison uses a field on the left and a literal on the right.
+
+| Fields | Meaning and operators |
+| --- | --- |
+| `sent`, `received`, `failed` | Standalone flags. Client to server, server to client, or a packet decode error by kind or decode status. |
+| `id`, `frame.number`, `frame.len`, `unread`, `hop` | Packet ID, event sequence, blob bytes, stored packet unread count and hop. Use `==`, `!=`, `<`, `<=`, `>` or `>=` with unsigned decimal or hexadecimal integers prefixed by `0x`. |
+| `name`, `status`, `kind`, `stage`, `connection`, `channel`, `severity` | Packet name, decode status or the named event metadata. Use `==`, `!=` or `contains` with a case-sensitive double-quoted JSON string. |
+
+Predicates operate on one event. No blob means `frame.len` is unavailable. No packet means no ID, name, status or unread count. Empty text is unavailable. A comparison with an unavailable field is false, even with `!=`. To retain events without an ID when hiding ID 9, use `not (id == 9)`. A missing numeric hop or unread counter on a packet defaults to zero. Zero unread bytes cannot establish decoder coverage. See [scope and source review](research/display-filters.md).
 
 ### Selected views
 

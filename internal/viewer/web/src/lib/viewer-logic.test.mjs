@@ -88,6 +88,16 @@ test("marks and exclusions share event and traffic query encoding", () => {
   }
 });
 
+test("display filters preserve expressions and quoted values in queries", () => {
+  const display_filter = 'failed || (received && name contains "A&B")';
+  const exact = { display_filter, min_bytes: "0" };
+  assert.ok(exactFilterError({ display_filter: "á".repeat(2049) }));
+  assert.equal(exactFilterError(exact), "");
+  const q = new URLSearchParams(buildFilterQuery({ exact }));
+  assert.equal(q.get("display_filter"), display_filter);
+  assert.equal(q.get("min_bytes"), "0");
+});
+
 test("exact filters keep zero, unsigned sequences and literal connection IDs", () => {
   const exact = { packet_id: "0x0", min_bytes: "0", to_sequence: "18446744073709551615", connection: "A&B", tail: "true" };
   assert.equal(exactFilterError(exact), "");

@@ -10,6 +10,18 @@ import (
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
 )
 
+func TestValidateDisplayFilter(t *testing.T) {
+	h := (&Viewer{}).Handler("demo")
+	for _, expr := range []string{"failed", "failed+and"} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/demo/api/validate-filter?display_filter="+expr, nil))
+		var result map[string]string
+		if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil || w.Code != 200 || (result["error"] == "") != (expr == "failed") {
+			t.Fatalf("validation %s: %d %s", expr, w.Code, w.Body.String())
+		}
+	}
+}
+
 func TestExactEventAndTrafficFilters(t *testing.T) {
 	v := &Viewer{}
 	for _, e := range []capture.Event{
@@ -25,6 +37,10 @@ func TestExactEventAndTrafficFilters(t *testing.T) {
 	h := v.Handler("demo")
 	for _, endpoint := range []string{"events", "traffic"} {
 		for query, count := range map[string]int{
+			"display_filter=frame.len%3E27+or+id%3D%3D0":                            3,
+			"display_filter=frame.len%3E27+or+id%3D%3D0&hop=1":                      1,
+			"display_filter=connection%3D%3D%22A%26B%22+and+stage%3D%3D%22input%22": 1,
+			"display_filter=id": -1, "display_filter=failed&display_filter=sent": -1,
 			"sequences=4,1,4": 2, "sequences=3,5&exclude_ids=0xa": 1, "exclude_connection=A%26B": 4,
 			"exclude_ids=0,10": 1, "exclude_ids=4294967296": -1, "sequences=0": -1,
 			"sequences=1,,2": -1, "sequences=1&sequences=2": -1,

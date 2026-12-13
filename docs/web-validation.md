@@ -43,4 +43,6 @@ For live pagination, start with a single event in a synthetic fixture. Append mo
 
 Mark two events on different pages. Confirm the total in **Traffic** while showing marked events only. Compare a known field and byte change. Check that the downloaded JSON Lines agree with the selected source lines and that clearing filters preserves marks. Clear the marks and test packet ID exclusions on an unnamed raw event.
 
+Enter an incomplete expression such as `received and (` in **Display filter** and verify the error leaves the current result intact. Correct the expression, compare the event count and traffic with the same CLI filter, then remove the chip and check the original result.
+
 Record the exact binary revision, capture identifier, browser smoke result, and any remaining platform-specific rendering limits in the commit audit. Keep captures and sensitive viewer URLs out of Git.

@@ -32,6 +32,7 @@ type inspectOptions struct {
 	minBytes, maxBytes                *int64
 	needle                            []byte
 	fields                            []fieldMatch
+	display                           *analysis.DisplayFilter
 	interval                          time.Duration
 }
 
@@ -44,6 +45,14 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		f.PrintDefaults()
 	}
 	f.StringVar(&o.kind, "kind", "", "exact event kind")
+	f.Func("display-filter", "one boolean expression, e.g. failed or (received and frame.len >= 1024)", func(expr string) error {
+		if o.display != nil {
+			return errors.New("combine terms in a single display filter")
+		}
+		var err error
+		o.display, err = analysis.ParseDisplayFilter(expr)
+		return err
+	})
 	f.StringVar(&o.name, "packet", "", "exact decoded packet name")
 	f.Func("exclude-packet", "exclude an exact packet name, repeatable", func(name string) error {
 		if name == "" {
@@ -180,6 +189,9 @@ func (o inspectOptions) validate() error {
 
 func (o inspectOptions) matches(e capture.Event) bool {
 	if o.format == "maps" && !bedrock.IsMapUpdate(e) {
+		return false
+	}
+	if o.display != nil && !o.display.Matches(&e) {
 		return false
 	}
 	if o.sequences != nil && !o.sequences.Has(e.Sequence) ||

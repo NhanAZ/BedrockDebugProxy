@@ -2,7 +2,7 @@
 
 The baseline was `NhanAZ/BedrockDebugProxy` at `9660366403c49d1ec1acc7152e6e9d20d20881ad`, matching origin HEAD. This review sampled source paths at each default branch tip. It covers observable workflows, without a claim of exhaustive code review, performance superiority or drop-in API compatibility. Sources were read from Git checkouts. The selected Wireshark files were checked against Git blob IDs. License labels describe the inspected notices. No external code, assets or schemas were imported.
 
-| Repository and revision | License evidence and source | Workflow and remaining gap |
+| Repository and revision | License evidence and source | Workflow and gap at the baseline |
 | --- | --- | --- |
 | bedrock-crustaceans/gateway [`f29f2f69a5508c5335d51947d2abd621b635ce39`](https://raw.githubusercontent.com/bedrock-crustaceans/gateway/f29f2f69a5508c5335d51947d2abd621b635ce39/src/ui/filter.rs) | Apache 2.0, `src/ui/filter.rs` | Name, client, direction, ID and size selection. CLI predicates can cover structured dimensions. Interactive client exclusions and the desktop GUI differ. |
 | EndstoneMC/spyglass [`229fef0959c9369ad05a51ff46478d4a3de00dc5`](https://raw.githubusercontent.com/EndstoneMC/spyglass/229fef0959c9369ad05a51ff46478d4a3de00dc5/src/spyglass/overlay/pane/statistics_window.cpp) | MIT, `src/spyglass/overlay/export.cpp`, `pane/statistics_window.cpp` under the overlay | Search, selected exports, direction totals and packet lengths. Client-side read offsets, native overlay, field highlighting and bookmarks require additional evidence or UI work. |
@@ -23,6 +23,15 @@ The stable tag `Mojang/bedrock-protocol-docs v1.26.70` resolved to [`c4d38cbcd57
 A second remote HEAD check matched all GitHub revisions above, including Mojang. Wireshark advanced to `51af9a74c9da34f86f48f5668dcd950b9f907e28`. A Git tree comparison confirmed identical blobs for the two Bedrock and RakNet dissectors, the CLI statistics tap and the five export files listed below. The original links still identify the reviewed content.
 
 The [offline inspection](../audits/AUDIT-0295-offline-inspection.md), [byte preview](../audits/AUDIT-0296-viewer-byte-search.md), [traffic snapshot](../audits/AUDIT-0299-filtered-viewer-traffic.md) and [exact filters](../audits/AUDIT-0300-viewer-filters.md) now cover complementary parts of those workflows. The browser and CLI can both select packet IDs and lengths. See the [stamped validation](../audits/AUDIT-0302-stamped-viewer-validation.md) for cross-checks and the remaining boundaries.
+
+## Subsequent coverage
+
+A further HEAD check on 2026-12-13 found the same GitHub revisions and Wireshark at `c7fa540a12c9ce8b32f64f133d7499c5ed0b5016`. A Git tree diff against the first Wireshark revision showed no changes to the eight reviewed files.
+
+- [Offline conversion](offline-import.md) now accepts the Cloudburst v1 and BTCP v4/v5 formats. It retains opaque cache data without claiming that every ProxyPass fork or protocol can be decoded.
+- [Marks and exclusions](marked-selection.md) cover cross-page selection, exact JSON Lines, two-event comparison and connection or ID exclusions. Comparisons use stored metadata and previews. Client decoder offsets and an in-game overlay remain outside this evidence.
+- [Map textures](map-textures.md) cover observed tiles with independent coverage masks for native protocol 2259 sessions. Frame-wall composition, additional map requests and world reconstruction are separate capabilities.
+- [Display filters](display-filters.md) combine boolean predicates in CLI and browser reports. This is a shared subset of metadata workflows. A complete Wireshark grammar, datagram capture, transport reassembly and drop-in library interfaces remain unverified or absent.
 
 ## Choice of observation boundary
 

@@ -53,6 +53,12 @@ func inspectOutput(t *testing.T, root string, want int, args ...string) []byte {
 
 func TestInspectSelection(t *testing.T) {
 	root, payload := inspectionFixture(t)
+	matches := inspectOutput(t, root, 0, "--display-filter", "failed or (received and frame.len > 128)", "--exclude-ids", "15")
+	if bytes.Count(matches, []byte("\n")) != 2 || !bytes.Contains(matches, []byte(`"sequence":2`)) {
+		t.Fatal("unexpected display selection")
+	}
+	inspectOutput(t, root, 2, "--display-filter", "failed and")
+	inspectOutput(t, root, 2, "--display-filter", "failed", "--display-filter", "sent")
 	got := inspectOutput(t, root, 0, "--packet-id", "0", "--hop", "2", "--connection", "c2", "--from-sequence", "2", "--to-sequence", "4", "--min-bytes", "10", "--contains-hex", "6e6565646c65", "--format", "summary")
 	if !bytes.Contains(got, []byte(`"sequence":2`)) || bytes.Count(got, []byte("\n")) != 1 {
 		t.Fatalf("rows %s", got)
@@ -172,7 +178,7 @@ func TestInspectDisjointSelection(t *testing.T) {
 func TestInspectHelp(t *testing.T) {
 	for _, args := range [][]string{{"help"}, {"help", "inspect"}} {
 		var out, diagnostics bytes.Buffer
-		if run(args, &out, &diagnostics) != 0 || !strings.Contains(out.String(), "pcapng") || !strings.Contains(out.String(), "maps") || !strings.Contains(out.String(), "stats") || !strings.Contains(out.String(), "sequences") || !strings.Contains(out.String(), "exclude-ids") || !strings.Contains(out.String(), "exclude-connection") {
+		if run(args, &out, &diagnostics) != 0 || !strings.Contains(out.String(), "display-filter") || !strings.Contains(out.String(), "pcapng") || !strings.Contains(out.String(), "maps") || !strings.Contains(out.String(), "stats") || !strings.Contains(out.String(), "sequences") || !strings.Contains(out.String(), "exclude-ids") || !strings.Contains(out.String(), "exclude-connection") {
 			t.Fatalf("help %s", &out)
 		}
 	}
