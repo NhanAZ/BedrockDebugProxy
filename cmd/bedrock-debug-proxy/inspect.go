@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/NhanAZ/BedrockDebugProxy/internal/analysis"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
 )
 
@@ -20,6 +21,8 @@ type inspectOptions struct {
 	kind, name, direction, channel    string
 	connection, stage, status, format string
 	excluded                          map[string]bool
+	sequences, excludedIDs            *analysis.NumberSet
+	excludedConnection                string
 	parent                            uint64
 	since, until                      time.Duration
 	hop                               int
@@ -54,6 +57,23 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 	f.StringVar(&o.direction, "direction", "", "exact event direction")
 	f.StringVar(&o.channel, "channel", "", "exact event channel")
 	f.StringVar(&o.connection, "connection", "", "exact connection ID")
+	f.StringVar(&o.excludedConnection, "exclude-connection", "", "exclude one exact connection ID")
+	f.Func("sequences", "up to 512 comma-separated decimal event sequences", func(value string) error {
+		if o.sequences != nil {
+			return errors.New("provide one sequence list")
+		}
+		var err error
+		o.sequences, err = analysis.ParseNumbers(value, false)
+		return err
+	})
+	f.Func("exclude-ids", "hide up to 512 comma-separated decimal or 0x packet IDs", func(value string) error {
+		if o.excludedIDs != nil {
+			return errors.New("provide one exclusion list")
+		}
+		var err error
+		o.excludedIDs, err = analysis.ParseNumbers(value, true)
+		return err
+	})
 	f.StringVar(&o.stage, "stage", "", "exact observation stage")
 	f.StringVar(&o.status, "decode-status", "", "exact packet decode status")
 	f.IntVar(&o.hop, "hop", 0, "connection hop, zero matches all")
@@ -158,6 +178,11 @@ func (o inspectOptions) validate() error {
 }
 
 func (o inspectOptions) matches(e capture.Event) bool {
+	if o.sequences != nil && !o.sequences.Has(e.Sequence) ||
+		o.excludedConnection != "" && e.ConnectionID == o.excludedConnection ||
+		e.Packet != nil && o.excludedIDs.Has(uint64(e.Packet.ID)) {
+		return false
+	}
 	if o.parent != 0 && (e.ParentSequence == nil || *e.ParentSequence != o.parent) ||
 		o.since != 0 && time.Duration(e.ElapsedNano) < o.since || o.until != 0 && time.Duration(e.ElapsedNano) >= o.until ||
 		e.Packet != nil && o.excluded[e.Packet.Name] {

@@ -78,6 +78,16 @@ test("classifyRow preserves pending-decode gold classification over error red", 
   assert.equal(classifyRow({ problem: false, packet: { decode_status: "decoded" } }), "normal");
 });
 
+test("marks and exclusions share event and traffic query encoding", () => {
+  const exact = { exclude_connection: "test+1", exclude_ids: "0,10,0xf" };
+  assert.equal(exactFilterError(exact), "");
+  assert.equal(buildFilterQuery({ offset: 0, limit: 100, exact, sequences: "2,106" }),
+    "offset=0&limit=100&sequences=2%2C106&exclude_connection=test%2B1&exclude_ids=0%2C10%2C0xf");
+  for (const exclude_ids of ["0,", "3 4", "0x", "4294967296", "0,".repeat(512)+"1"]) {
+    assert.ok(exactFilterError({ exclude_ids }));
+  }
+});
+
 test("exact filters keep zero, unsigned sequences and literal connection IDs", () => {
   const exact = { packet_id: "0x0", min_bytes: "0", to_sequence: "18446744073709551615", connection: "A&B", tail: "true" };
   assert.equal(exactFilterError(exact), "");

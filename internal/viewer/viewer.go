@@ -18,6 +18,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/NhanAZ/BedrockDebugProxy/internal/analysis"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
 )
 
@@ -319,6 +320,8 @@ func (v *Viewer) serveHTTP(writer http.ResponseWriter, request *http.Request) {
 		v.serveEvents(writer, request)
 	case request.URL.Path == "/api/traffic":
 		v.serveTraffic(writer, request)
+	case request.URL.Path == "/api/marked" || request.URL.Path == "/api/compare":
+		v.serveMarked(writer, request)
 	case strings.HasPrefix(request.URL.Path, "/api/events/"):
 		v.serveEvent(writer, request)
 	default:
@@ -384,6 +387,8 @@ func (v *Viewer) serveSession(writer http.ResponseWriter) {
 }
 
 type eventFilter struct {
+	sequences, excludedIDs                  *analysis.NumberSet
+	excludedConnection                      string
 	query, direction, kind, packet, channel string
 	stage, status, connection               string
 	packetID, from, to                      *uint64
@@ -394,15 +399,31 @@ type eventFilter struct {
 func parseEventFilter(r *http.Request) (eventFilter, error) {
 	q := r.URL.Query()
 	f := eventFilter{
-		query:      strings.ToLower(strings.TrimSpace(q.Get("q"))),
-		direction:  q.Get("direction"),
-		kind:       q.Get("kind"),
-		packet:     q.Get("packet"),
-		channel:    q.Get("channel"),
-		stage:      q.Get("stage"),
-		connection: q.Get("connection"),
-		status:     q.Get("decode_status"),
-		problems:   q.Get("problems") == "true",
+		excludedConnection: q.Get("exclude_connection"),
+		query:              strings.ToLower(strings.TrimSpace(q.Get("q"))),
+		direction:          q.Get("direction"),
+		kind:               q.Get("kind"),
+		packet:             q.Get("packet"),
+		channel:            q.Get("channel"),
+		stage:              q.Get("stage"),
+		connection:         q.Get("connection"),
+		status:             q.Get("decode_status"),
+		problems:           q.Get("problems") == "true",
+	}
+	for _, field := range []struct {
+		name string
+		set  **analysis.NumberSet
+	}{{"sequences", &f.sequences}, {"exclude_ids", &f.excludedIDs}} {
+		if values, ok := q[field.name]; ok {
+			if len(values) != 1 {
+				return eventFilter{}, fmt.Errorf("provide one %s list", field.name)
+			}
+			set, err := analysis.ParseNumbers(values[0], field.name == "exclude_ids")
+			if err != nil {
+				return eventFilter{}, fmt.Errorf("invalid %s: %w", field.name, err)
+			}
+			*field.set = set
+		}
 	}
 	for _, field := range []struct {
 		name    string
@@ -457,6 +478,11 @@ func parseEventFilter(r *http.Request) (eventFilter, error) {
 }
 
 func (f *eventFilter) matches(row *eventIndex) bool {
+	if f.sequences != nil && !f.sequences.Has(row.Sequence) ||
+		f.excludedConnection != "" && row.connection == f.excludedConnection ||
+		row.Packet != nil && f.excludedIDs.Has(uint64(row.Packet.ID)) {
+		return false
+	}
 	if f.from != nil && row.Sequence < *f.from || f.to != nil && row.Sequence > *f.to ||
 		f.hop != nil && int64(row.Hop) != *f.hop || f.stage != "" && row.Stage != f.stage ||
 		f.connection != "" && row.connection != f.connection {

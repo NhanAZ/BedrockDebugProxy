@@ -72,6 +72,7 @@ export function buildFilterQuery(params: {
   offset: number;
   limit: number;
   search?: string;
+  sequences?: string;
   direction?: string;
   packet?: string;
   kind?: string;

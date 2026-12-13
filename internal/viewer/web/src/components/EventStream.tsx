@@ -2,6 +2,7 @@ import * as React from "react";
 import {
   AlertCircle,
   Binary,
+  Bookmark,
   ChevronLeft,
   ChevronRight,
   RotateCcw,
@@ -40,6 +41,8 @@ import { cn } from "@/lib/utils";
 import type { EventRow, VerificationProgress } from "@/types/capture";
 
 interface EventStreamProps {
+  marks: Set<number>;
+  onToggleMark: (sequence: number) => void;
   rows: EventRow[];
   total: number;
   offset: number;
@@ -60,6 +63,8 @@ interface EventStreamProps {
 }
 
 export function EventStream({
+  marks,
+  onToggleMark,
   rows,
   total,
   offset,
@@ -149,7 +154,7 @@ export function EventStream({
             className="sticky top-0 z-10 bg-card/95 backdrop-blur-xs shadow-[0_1px_0_0_var(--border)]"
           >
             <TableRow className="hover:bg-transparent border-b-0">
-              <TableHead className="w-[calc(var(--seq-col-width,5ch)+22px)] font-mono">
+              <TableHead className="w-[calc(var(--seq-col-width,5ch)+50px)] font-mono">
                 Seq
               </TableHead>
               <TableHead className="w-[104px]">Time</TableHead>
@@ -200,6 +205,14 @@ export function EventStream({
                   )}
                 >
                   <TableCell className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                    <button type="button" aria-label={`Mark event #${row.sequence}`} aria-pressed={marks.has(row.sequence)}
+                      title={marks.size >= 512 && !marks.has(row.sequence) ? "512 marks reached" : "Toggle mark"}
+                      disabled={marks.size >= 512 && !marks.has(row.sequence)}
+                      className="mr-1 inline-flex size-6 cursor-pointer items-center justify-center rounded align-middle hover:bg-muted focus-visible:ring-2 disabled:opacity-40"
+                      onKeyDown={(e) => e.stopPropagation()}
+                      onClick={(e) => { e.stopPropagation(); onToggleMark(row.sequence); }}>
+                      <Bookmark className={cn("size-3.5", marks.has(row.sequence) && "fill-amber-500 text-amber-600")} />
+                    </button>
                     #{row.sequence}
                   </TableCell>
 

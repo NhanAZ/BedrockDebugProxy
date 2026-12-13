@@ -126,6 +126,8 @@ export const exactFields = [
   ["stage", "Stage"],
   ["decode_status", "Decode status"],
   ["connection", "Connection ID"],
+  ["exclude_connection", "Hide connection ID"],
+  ["exclude_ids", "Hide packet IDs"],
 ];
 
 // Keep integers as strings on the wire, even above Number.MAX_SAFE_INTEGER.
@@ -133,7 +135,14 @@ export function exactFilterError(values) {
   for (const [key, label] of exactFields) {
     const value = values[key];
     if (!value) continue;
-    if (key === "connection" || key === "stage" || key === "decode_status") continue;
+    if (key === "connection" || key === "exclude_connection" || key === "stage" || key === "decode_status") continue;
+    if (key === "exclude_ids") {
+      const ids = value.split(",");
+      if (ids.length > 512 || ids.some((id) => id.length > 32 || !/^(?:[0-9]+|0x[0-9a-fA-F]+)$/.test(id) || BigInt(id) > 0xffffffffn)) {
+        return "Enter up to 512 packet IDs separated by commas without spaces.";
+      }
+      continue;
+    }
     if (value.length > 32) return `Use at most 32 characters for ${label}.`;
     if (key === "packet_id") {
       if (!/^(?:[0-9]+|0x[0-9a-fA-F]+)$/.test(value) || BigInt(value) > 0xffffffffn) {
@@ -167,6 +176,7 @@ export function shouldFollowTail({ live = false, wasLive = false, follow = false
  *   offset: number,
  *   limit: number,
  *   search?: string,
+ *   sequences?: string,
  *   direction?: string,
  *   packet?: string,
  *   kind?: string,
@@ -186,6 +196,7 @@ export function buildFilterQuery(params) {
   });
   const fields = [
     ["q", params.search],
+    ["sequences", params.sequences],
     ["direction", params.direction],
     ["packet", params.packet],
     ["kind", params.kind],

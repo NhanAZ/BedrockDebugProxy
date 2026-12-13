@@ -25,6 +25,9 @@ func TestExactEventAndTrafficFilters(t *testing.T) {
 	h := v.Handler("demo")
 	for _, endpoint := range []string{"events", "traffic"} {
 		for query, count := range map[string]int{
+			"sequences=4,1,4": 2, "sequences=3,5&exclude_ids=0xa": 1, "exclude_connection=A%26B": 4,
+			"exclude_ids=0,10": 1, "exclude_ids=4294967296": -1, "sequences=0": -1,
+			"sequences=1,,2": -1, "sequences=1&sequences=2": -1,
 			"packet_id=0": 2, "max_bytes=0": 2, "packet_id=0&min_bytes=0": 1,
 			"packet_id=0xa": 2, "packet_id=010": 2, "hop=1": 1,
 			"stage=input": 1, "decode_status=unknown": 1, "connection=A%26B": 1,

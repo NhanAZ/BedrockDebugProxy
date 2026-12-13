@@ -41,4 +41,6 @@ For a change to event selection, open **Exact filters** and test a zero packet I
 
 For live pagination, start with a single event in a synthetic fixture. Append more than a page of complete events and close the manifest before the next refresh. Check the final selected sequence with Follow live enabled, with a size filter that excludes the final event and with following paused. The first two cases must reach the last match. The paused case must retain the previous page and selection. Reopen the closed fixture to confirm it starts on page one.
 
+Mark two events on different pages. Confirm the total in **Traffic** while showing marked events only. Compare a known field and byte change. Check that the downloaded JSON Lines agree with the selected source lines and that clearing filters preserves marks. Clear the marks and test packet ID exclusions on an unnamed raw event.
+
 Record the exact binary revision, capture identifier, browser smoke result, and any remaining platform-specific rendering limits in the commit audit. Keep captures and sensitive viewer URLs out of Git.

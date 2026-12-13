@@ -14,11 +14,13 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { FacetCombobox } from "@/components/FacetCombobox";
 import { TrafficSheet } from "@/components/TrafficSheet";
+import { MarkedEvents } from "@/components/MarkedEvents";
 import { exactFields, exactFilterError, flowMeta } from "@/lib/logic";
 import { cn } from "@/lib/utils";
 import type { FilterValues } from "@/types/capture";
 
 export interface FilterState {
+  sequences?: string;
   search: string;
   direction: string;
   packet: string;
@@ -29,6 +31,8 @@ export interface FilterState {
 }
 
 interface FilterBarProps {
+  markedSequences: string;
+  onClearMarks: () => void;
   filters: FilterState;
   options: FilterValues;
   live: boolean;
@@ -41,6 +45,8 @@ interface FilterBarProps {
 }
 
 export function FilterBar({
+  markedSequences,
+  onClearMarks,
   filters,
   options,
   live,
@@ -52,6 +58,7 @@ export function FilterBar({
   onJump,
 }: FilterBarProps) {
   const activeChips: Array<{ key: keyof FilterState; label: string; resetValue: string | boolean }> = [];
+  if (filters.sequences) activeChips.push({ key: "sequences", label: "Marked only", resetValue: "" });
   if (filters.search.trim()) {
     activeChips.push({ key: "search", label: `q: "${filters.search.trim()}"`, resetValue: "" });
   }
@@ -114,6 +121,10 @@ export function FilterBar({
         </div>
 
         <ExactFilters values={filters.exact} onApply={(next) => onChangeFilter("exact", next)} />
+        {markedSequences && (
+          <MarkedEvents sequences={markedSequences} active={Boolean(filters.sequences)}
+            onFilter={(value) => onChangeFilter("sequences", value)} onClear={onClearMarks} />
+        )}
         <TrafficSheet filters={filters} onJump={onJump} />
         <Button
           id="problems"
@@ -294,10 +305,10 @@ function ExactFilters({ values, onApply }: {
           {exactFields.map(([key, label]) => {
             const numeric = key.endsWith("_bytes") || key.endsWith("_sequence") || key === "hop";
             return (
-              <label key={key} className={cn("space-y-1", key === "connection" && "col-span-2")}>
+              <label key={key} className={cn("space-y-1", key === "exclude_ids" && "col-span-2")}>
                 <span>{label}</span>
                 <Input name={key} defaultValue={values[key]} inputMode={numeric ? "numeric" : "text"}
-                  placeholder={key === "packet_id" ? "Decimal or 0x hex" : undefined} />
+                  placeholder={key === "packet_id" ? "Decimal or 0x hex" : key === "exclude_ids" ? "Example 0,9,0x13" : undefined} />
               </label>
             );
           })}

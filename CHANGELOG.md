@@ -8,6 +8,7 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Added
 
+- Mark events across pages, compare two sets of fields and byte previews, export original marked JSON Lines and reuse the selection with `inspect --sequences`. The viewer and CLI can also hide noisy packet IDs or a connection.
 - Import Cloudburst ProxyPass v1 JSON Lines and bedrocktool BTCP v4/v5 captures for offline inspection. The new session and its portable exports include the entire private source. The viewer identifies imported sessions.
 - Filter viewer events and traffic together by packet ID, blob size, sequence, connection, hop, stage and decode status.
 - Open **Traffic** in the viewer to compare event counts and bytes over time, inspect size distributions and jump from a peak or packet type to its first event. Live tail pagination now copies at most one page per refresh.

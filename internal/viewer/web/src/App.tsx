@@ -68,6 +68,8 @@ export function App() {
   const [durationNowMs, setDurationNowMs] = React.useState(() => Date.now());
 
   const [filters, setFilters] = React.useState<FilterState>(EMPTY_FILTERS);
+  const [marks, setMarks] = React.useState<Set<number>>(() => new Set());
+  const markedSequences = [...marks].sort((a, b) => a - b).join(",");
   const [offset, setOffset] = React.useState(0);
   const [limit, setLimit] = React.useState(DEFAULT_PAGE_SIZE);
   const [follow, setFollow] = React.useState(true);
@@ -503,7 +505,13 @@ export function App() {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [clearSelection, handleNextPage, handlePreviousPage, stepRow, total]);
 
+  const updateMarks = (next: Set<number>) => {
+    setMarks(next);
+    if (filters.sequences) handleFilterChange("sequences", [...next].sort((a, b) => a - b).join(","));
+  };
+
   const hasActiveFilters = Boolean(
+    filters.sequences ||
     filters.search.trim() ||
       filters.direction ||
       filters.packet ||
@@ -523,6 +531,8 @@ export function App() {
   const streamPane = (
     <div className="flex h-full min-h-0 flex-col">
       <FilterBar
+        markedSequences={markedSequences}
+        onClearMarks={() => updateMarks(new Set())}
         filters={filters}
         options={filterOptions}
         live={live}
@@ -543,6 +553,12 @@ export function App() {
         }}
       />
       <EventStream
+        marks={marks}
+        onToggleMark={(sequence) => {
+          const next = new Set(marks);
+          if (!next.delete(sequence)) next.add(sequence);
+          updateMarks(next);
+        }}
         rows={rows}
         total={total}
         offset={offset}

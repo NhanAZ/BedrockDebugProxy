@@ -155,10 +155,24 @@ func TestInspectUpperPDU(t *testing.T) {
 	}
 }
 
+func TestInspectDisjointSelection(t *testing.T) {
+	root, _ := inspectionFixture(t)
+	got := inspectOutput(t, root, 0, "--sequences", "6,4,2,2,1", "--exclude-ids", "0x0")
+	if bytes.Count(got, []byte("\n")) != 2 || !bytes.HasPrefix(got, []byte(`{"schema":"bedrockdebugproxy.capture.v1","sequence":4,`)) || !bytes.Contains(got, []byte(`"sequence":6`)) {
+		t.Fatal(string(got))
+	}
+	if got := inspectOutput(t, root, 0, "--sequences", "1,2,4", "--exclude-connection", "c2", "--format", "summary"); bytes.Count(got, []byte("\n")) != 1 || !bytes.Contains(got, []byte(`"sequence":4`)) {
+		t.Fatal(string(got))
+	}
+	for _, bad := range [][]string{{"--sequences", "0"}, {"--sequences", "1,,3"}, {"--sequences", "0x1"}, {"--exclude-ids", "0x"}, {"--sequences", strings.Repeat("1,", 512) + "1"}, {"--sequences", "1", "--sequences", "2"}} {
+		inspectOutput(t, root, 2, bad...)
+	}
+}
+
 func TestInspectHelp(t *testing.T) {
 	for _, args := range [][]string{{"help"}, {"help", "inspect"}} {
 		var out, diagnostics bytes.Buffer
-		if run(args, &out, &diagnostics) != 0 || !strings.Contains(out.String(), "pcapng") || !strings.Contains(out.String(), "stats") {
+		if run(args, &out, &diagnostics) != 0 || !strings.Contains(out.String(), "pcapng") || !strings.Contains(out.String(), "stats") || !strings.Contains(out.String(), "sequences") || !strings.Contains(out.String(), "exclude-ids") || !strings.Contains(out.String(), "exclude-connection") {
 			t.Fatalf("help %s", &out)
 		}
 	}

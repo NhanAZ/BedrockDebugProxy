@@ -78,6 +78,8 @@ bedrock-debug-proxy inspect --kind packet.decode_error --direction server_to_cli
 | `--kind`, `--channel`, `--direction`, `--stage`, `--connection`, `--hop` | Exact recorded values. Zero hop matches all. |
 | `--packet`, `--exclude-packet`, `--packet-id`, `--decode-status` | Names are case sensitive. Exclusions repeat. IDs accept decimal or `0x` hex including ID zero. Raw proxy events often have only an ID. |
 | `--sequence`, `--parent-sequence` | Select one sequence or direct children of an explicit parent. Zero disables each filter. No inferred relationships. |
+| `--sequences` | One comma-separated list of up to 512 positive decimal sequences. Intersects other filters. Duplicate entries match once, in capture order. |
+| `--exclude-ids`, `--exclude-connection` | Exclude one list of up to 512 decimal or `0x` packet IDs, or one exact connection. Events without a packet remain eligible for an ID exclusion. |
 | `--from-sequence`, `--to-sequence`, `--limit` | Inclusive range instead of a single sequence. Zero means unbounded. Limit counts matching events before formatting. |
 | `--since`, `--until` | Elapsed durations from capture start. Start inclusive, end exclusive. Zero disables the bound. |
 | `--min-bytes`, `--max-bytes` | Inclusive blob length. An empty blob has size zero. Events without a blob cannot match. |
@@ -138,6 +140,23 @@ Open **Exact filters** to match the recorded packet ID even when a packet has no
 Choose **Apply filters** to combine all filled fields with the existing filters. The event stream and **Traffic** use the same conditions. Remove individual filters with their chips. **Clear exact** keeps the other filters and **Reset** removes all filters. The loopback endpoints `api/events` and `api/traffic` accept `packet_id`, `hop`, `min_bytes`, `max_bytes`, `from_sequence`, `to_sequence`, `stage`, `connection` and `decode_status`. Omit unused values. Malformed numeric values and inverted ranges return HTTP 400.
 
 When the manifest closes between refreshes, **Follow live** makes one last request for the newest matching page and selects its last event. A paused viewer retains its current page and selection. Opening an already closed capture starts on its first page.
+
+### Marks, comparisons and exclusions
+
+Use the bookmark button beside an event number. Up to 512 marks survive browsing, filter changes and live refresh in the current tab. Reloading clears them. **Show marked only** intersects the marks with existing filters in both the list and **Traffic**. **Reset** removes filters and keeps marks. **Clear marks** removes all marks and the mark filter. **Exact filters** also accepts a connection to hide and a comma-separated list of packet IDs to hide, for example `0,9,0x13`. Use no spaces in numeric lists.
+
+**Download marked JSONL** includes all marks, even those hidden by filters. It copies the exact event lines in capture order, preserving unknown fields and large integers. Blob references still point into the original capture. This private selection may contain keys and personal data. It is not a standalone capture. For larger selections or other output formats, choose **Copy inspect argument** and use it in a command such as the following.
+
+```powershell
+bedrock-debug-proxy inspect --sequences 2,106 --format csv "<CAPTURE>"
+bedrock-debug-proxy inspect --exclude-ids 0,9,0x13 --exclude-connection c2 --format stats "<CAPTURE>"
+```
+
+With exactly two marks, **Compare marked events** displays changes under `event.data` as JSON Pointer paths. Objects compare in sorted key order. Arrays compare by position. New or removed subtrees appear as a single change. Missing values differ from null. Numeric tokens retain exact spelling. Values over 256 encoded bytes are visibly abbreviated. Traversal stops with a notice at depth over 96, paths over 1024 bytes or more than 128 differences. This compares captured structured values and does not infer which bytes encoded a field.
+
+The byte comparison lists the first 128 changed zero-based offsets and the total number of differing positions within both previews. The recorded SHA-256 digests cover full blobs. Equal previews can have different digests. Offsets compare by position without realigning insertions. Live results describe indexed records at request time and may precede final verification.
+
+The loopback event and traffic queries accept `sequences`, `exclude_ids` and `exclude_connection`. The read-only `api/marked` and `api/compare` routes take one `sequences` list. Downloads are limited to 16 MiB of JSON Lines. Comparisons require two distinct events up to 2 MiB of event JSON each. Invalid selections, unavailable events, unreadable records and excessive sizes produce explicit HTTP errors.
 
 ### Filtered traffic
 

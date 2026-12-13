@@ -1003,6 +1003,7 @@ func printUsage(writer io.Writer) {
 	_, _ = fmt.Fprintln(writer, "  view [--live] [--no-open] CAPTURE_DIRECTORY         Open the web viewer")
 	_, _ = fmt.Fprintln(writer, "  verify CAPTURE_DIRECTORY                              Verify capture integrity")
 	_, _ = fmt.Fprintln(writer, "  inspect [filters] CAPTURE_DIRECTORY                   Filter events, search blobs, export csv, raw, pcapng or stats")
+	_, _ = fmt.Fprintln(writer, "                                                        Select --sequences or hide --exclude-ids and --exclude-connection")
 	_, _ = fmt.Fprintln(writer, "  analyze CAPTURE_DIRECTORY                             Summarize captured behavior")
 	_, _ = fmt.Fprintln(writer, "  explain CAPTURE_DIRECTORY                             Explain capture findings")
 	_, _ = fmt.Fprintln(writer, "  export CAPTURE_DIRECTORY OUTPUT.bdpcap               Export a portable capture")
