@@ -71,6 +71,7 @@ export const classifyRow: (row: {
 }) => "pending" | "problem" | "normal" = rawLogic.classifyRow;
 export const exactFields: string[][] = rawLogic.exactFields;
 export const exactFilterError: (values: Record<string, string>) => string = rawLogic.exactFilterError;
+export const shouldFollowTail: (params: { live?: boolean; wasLive?: boolean; follow?: boolean }) => boolean = rawLogic.shouldFollowTail;
 export const buildFilterQuery: (params: {
   offset: number;
   limit: number;
@@ -82,6 +83,7 @@ export const buildFilterQuery: (params: {
   exact?: Record<string, string>;
   problems?: boolean;
   live?: boolean;
+  wasLive?: boolean;
   follow?: boolean;
 }) => string = rawLogic.buildFilterQuery;
 export const computePageState: (

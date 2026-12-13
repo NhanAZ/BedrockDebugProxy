@@ -116,6 +116,8 @@ Open **Exact filters** to match the recorded packet ID even when a packet has no
 
 Choose **Apply filters** to combine all filled fields with the existing filters. The event stream and **Traffic** use the same conditions. Remove individual filters with their chips. **Clear exact** keeps the other filters and **Reset** removes all filters. The loopback endpoints `api/events` and `api/traffic` accept `packet_id`, `hop`, `min_bytes`, `max_bytes`, `from_sequence`, `to_sequence`, `stage`, `connection` and `decode_status`. Omit unused values. Malformed numeric values and inverted ranges return HTTP 400.
 
+When the manifest closes between refreshes, **Follow live** makes one last request for the newest matching page and selects its last event. A paused viewer retains its current page and selection. Opening an already closed capture starts on its first page.
+
 ### Filtered traffic
 
 Open **Traffic** to take a snapshot across all pages of the filtered stream. The panel covers `packet.raw`, `packet.decoded`, `packet.unknown`, `packet.decode_error` and `transport.payload`. The total matching count includes other event kinds. Choose one kind, connection, channel, hop and direction combination at a time. Separate observations of the same traffic can occur at both proxy legs and at different layers. The panel never combines their byte totals into a wire rate.

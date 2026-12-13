@@ -14,6 +14,10 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0190 - Follow the last matching event when the manifest closes
+
+On a synthetic burst from one to 650 events, a verified session showed the correct total but stayed on rows 1-100 with sequence one selected. This is a browser polling defect distinct from [FIX-0163](#fix-0163---retain-the-final-live-viewer-events). The server index was complete. The poll replaced the previous live state before deciding whether to request the tail. The [viewer fix](audits/AUDIT-0301-follow-final-page.md) retains that state for one request and uses the same condition to select the newest match. The Node regression covers closing, paused and already closed states. Repeat the burst and the paused case in Chrome on a clean stamped build.
+
 ### FIX-0189 - Preserve both hex digits in byte highlights
 
 Chrome inspection at `cfa3434` showed a match extending across a row boundary ended one character early. This was a new presentation regression. The hex range calculation subtracted two characters for a one-character separator. The [viewer correction](audits/AUDIT-0297-viewer-preview-corrections.md) computes exclusive endpoints for each group and tests both sides of the boundary. The raw bytes and search results were unaffected.

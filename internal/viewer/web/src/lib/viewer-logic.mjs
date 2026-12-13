@@ -156,6 +156,11 @@ export function exactFilterError(values) {
   return "";
 }
 
+// A closing poll may observe a final burst after the last open manifest.
+export function shouldFollowTail({ live = false, wasLive = false, follow = false }) {
+  return Boolean(follow && (live || wasLive));
+}
+
 /**
  * Builds the shared event and traffic query.
  * @param {{
@@ -169,6 +174,7 @@ export function exactFilterError(values) {
  *   exact?: Record<string, string>,
  *   problems?: boolean,
  *   live?: boolean,
+ *   wasLive?: boolean,
  *   follow?: boolean,
  * }} params
  * @returns {string}
@@ -191,7 +197,7 @@ export function buildFilterQuery(params) {
     if (trimmed) query.set(key, trimmed);
   }
   if (params.problems) query.set("problems", "true");
-  if (params.live && params.follow) query.set("tail", "true");
+  if (shouldFollowTail(params)) query.set("tail", "true");
   return query.toString();
 }
 

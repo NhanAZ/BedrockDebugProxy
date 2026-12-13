@@ -115,6 +115,13 @@ test("buildFilterQuery omits empty values and sets tail only when live and follo
   );
 });
 
+test("the closing poll requests the final filtered tail exactly once while following", () => {
+  const params = { offset: 0, limit: 100, live: false, follow: true, exact: { max_bytes: "60" } };
+  assert.equal(buildFilterQuery({ ...params, wasLive: true }), "offset=0&limit=100&max_bytes=60&tail=true");
+  assert.equal(buildFilterQuery({ ...params, wasLive: true, follow: false }), "offset=0&limit=100&max_bytes=60");
+  assert.equal(buildFilterQuery({ ...params, wasLive: false }), "offset=0&limit=100&max_bytes=60");
+});
+
 test("pagination helpers compute page metrics and clamp direct jumps", () => {
   const metrics = computePageState(100, 100, 250, 100);
   assert.deepEqual(metrics, {

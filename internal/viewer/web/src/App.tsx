@@ -20,6 +20,7 @@ import {
   DEFAULT_PAGE_SIZE,
   formatCount,
   resolvePageOffset,
+  shouldFollowTail,
 } from "@/lib/logic";
 import type { EventDetailResponse, EventRow, SessionResponse } from "@/types/capture";
 
@@ -174,7 +175,7 @@ export function App() {
   const loadEvents = React.useCallback(
     async (opts?: {
       preserveSelection?: boolean;
-      followNewest?: boolean;
+      wasLive?: boolean;
       overrideOffset?: number;
       overrideLimit?: number;
       overrideFilters?: FilterState;
@@ -189,7 +190,7 @@ export function App() {
       const useFollow = opts?.overrideFollow ?? cur.follow;
       const useLive = opts?.overrideLive ?? cur.live;
       const preserveSelection = opts?.preserveSelection ?? true;
-      const followNewest = opts?.followNewest ?? (useLive && useFollow);
+      const tail = { live: useLive, wasLive: opts?.wasLive, follow: useFollow };
 
       setEventsLoading(true);
       setFatalError(null);
@@ -199,8 +200,7 @@ export function App() {
           offset: useOffset,
           limit: useLimit,
           ...useFilters,
-          live: useLive,
-          follow: useFollow,
+          ...tail,
         });
         const result = await fetchEvents(query);
         if (version !== requestVersionRef.current) return;
@@ -217,7 +217,7 @@ export function App() {
             : `${prefix} ${formatCount(start)}-${formatCount(end)} of ${formatCount(result.total)} matching events`,
         );
 
-        if (followNewest) {
+        if (shouldFollowTail(tail)) {
           const newest = result.rows[result.rows.length - 1];
           if (!newest) {
             clearSelection();
@@ -257,6 +257,7 @@ export function App() {
         try {
           const nextSession = await fetchSession();
           if (!active) return;
+          const wasLive = stateRef.current.live;
           setSession(nextSession);
           setSessionError(null);
           setDurationNowMs(Date.now());
@@ -266,7 +267,7 @@ export function App() {
           stateRef.current.hasVerificationProgress = Boolean(nextSession.verification_progress);
           await loadEvents({
             preserveSelection: true,
-            followNewest: nextLive && stateRef.current.follow,
+            wasLive,
             overrideLive: nextLive,
           });
         } catch (err) {
@@ -291,7 +292,6 @@ export function App() {
         stateRef.current.hasVerificationProgress = Boolean(initial.verification_progress);
         await loadEvents({
           preserveSelection: false,
-          followNewest: initialLive && stateRef.current.follow,
           overrideLive: initialLive,
         });
         if (active) scheduleNext();
@@ -373,7 +373,6 @@ export function App() {
       }
       void loadEvents({
         preserveSelection: true,
-        followNewest: stateRef.current.live && nextFollow,
         overrideOffset: nextOffset,
         overrideFollow: nextFollow,
       });
@@ -389,7 +388,6 @@ export function App() {
     stateRef.current.offset = nextOffset;
     void loadEvents({
       preserveSelection: true,
-      followNewest: false,
       overrideOffset: nextOffset,
       overrideFollow: false,
     });
@@ -403,7 +401,6 @@ export function App() {
     stateRef.current.offset = nextOffset;
     void loadEvents({
       preserveSelection: true,
-      followNewest: false,
       overrideOffset: nextOffset,
       overrideFollow: false,
     });
@@ -419,7 +416,6 @@ export function App() {
       stateRef.current.offset = target.offset;
       void loadEvents({
         preserveSelection: true,
-        followNewest: false,
         overrideOffset: target.offset,
         overrideFollow: false,
       });
@@ -542,7 +538,7 @@ export function App() {
           setOffset(page);
           stateRef.current.follow = false;
           stateRef.current.offset = page;
-          void loadEvents({ overrideOffset: page, overrideFollow: false, followNewest: false });
+          void loadEvents({ overrideOffset: page, overrideFollow: false });
           void selectEvent(sequence, { scrollRow: true });
         }}
       />

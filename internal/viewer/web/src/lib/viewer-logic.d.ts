@@ -67,6 +67,7 @@ export function classifyRow(row: {
 }): "pending" | "problem" | "normal";
 export const exactFields: [string, string][];
 export function exactFilterError(values: Record<string, string>): string;
+export function shouldFollowTail(params: { live?: boolean; wasLive?: boolean; follow?: boolean }): boolean;
 export function buildFilterQuery(params: {
   offset: number;
   limit: number;
@@ -78,6 +79,7 @@ export function buildFilterQuery(params: {
   exact?: Record<string, string>;
   problems?: boolean;
   live?: boolean;
+  wasLive?: boolean;
   follow?: boolean;
 }): string;
 export function computePageState(
