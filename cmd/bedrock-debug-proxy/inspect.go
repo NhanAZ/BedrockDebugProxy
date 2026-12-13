@@ -146,7 +146,7 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		o.fields = append(o.fields, field)
 		return nil
 	})
-	f.StringVar(&o.format, "format", "jsonl", "jsonl, summary, text, csv, stats, fields (wire offsets), maps (native server map updates with PNG coverage), raw (requires --sequence) or pcapng (requires --kind packet.raw, transport.payload or transport.datagram)")
+	f.StringVar(&o.format, "format", "jsonl", "jsonl, summary, text, csv, stats, fields (wire offsets), world (observed block layers), maps (native server map updates with PNG coverage), raw (requires --sequence) or pcapng (requires --kind packet.raw, transport.payload or transport.datagram)")
 	f.Func("interval", "positive duration for stats time buckets, for example 1s", func(value string) error {
 		d, err := time.ParseDuration(value)
 		if err != nil || d <= 0 {
@@ -172,7 +172,7 @@ func (o inspectOptions) validate() error {
 		return errors.New("--interval requires --format stats")
 	}
 	switch o.format {
-	case "jsonl", "summary", "text", "csv", "stats", "maps", "fields":
+	case "jsonl", "summary", "text", "csv", "stats", "maps", "fields", "world":
 	case "raw":
 		if o.sequence == 0 {
 			return errors.New("--format raw requires a positive --sequence")
@@ -189,6 +189,9 @@ func (o inspectOptions) validate() error {
 
 func (o inspectOptions) matches(e capture.Event) bool {
 	if o.format == "fields" && e.Kind != "packet.raw" && e.Kind != "transport.datagram" {
+		return false
+	}
+	if o.format == "world" && !bedrock.IsWorldEvent(e) {
 		return false
 	}
 	if o.format == "maps" && !bedrock.IsMapUpdate(e) {
@@ -334,9 +337,9 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer) error {
 	}
 	var cursor *capture.Cursor
 	var buffer []byte
-	if binaryOutput || len(o.needle) > 0 || o.format == "maps" || o.format == "fields" {
+	if binaryOutput || len(o.needle) > 0 || o.format == "maps" || o.format == "fields" || o.format == "world" {
 		if len(verification.Issues) > 0 || (verification.Manifest.Status != "closed" && verification.Manifest.Status != "failed") {
-			return errors.New("blob search, fields, maps and binary output require a closed verified capture")
+			return errors.New("blob search, fields, maps, world and binary output require a closed verified capture")
 		}
 		cursor, err = capture.OpenCursor(root)
 		if err != nil {
@@ -346,6 +349,12 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer) error {
 		buffer = make([]byte, (128<<10)+max(0, len(o.needle)-1))
 	}
 	output := inspectionOutput{manifest: verification.Manifest, format: o.format, w: out, cursor: cursor, buffer: buffer}
+	if o.format == "world" {
+		output.world, err = bedrock.NewWorld(verification.Manifest)
+		if err != nil {
+			return err
+		}
+	}
 	if o.format == "maps" {
 		output.maps, err = bedrock.NewMapTextures(verification.Manifest)
 		if err != nil {
@@ -399,6 +408,9 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer) error {
 	}
 	if err := output.finish(verification.Manifest.CaptureID); err != nil {
 		return err
+	}
+	if output.world != nil && output.world.IssueCount() > 0 {
+		_, _ = fmt.Fprintf(stderr, "World report has %d issues. See issues for sequences and reasons.\n", output.world.IssueCount())
 	}
 	if output.maps != nil && len(output.maps.Rejected) > 0 {
 		_, _ = fmt.Fprintf(stderr, "Map report excludes %d invalid or unsupported updates. See rejected for sequences and reasons.\n", len(output.maps.Rejected))

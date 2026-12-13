@@ -1,0 +1,84 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/sandertv/gophertunnel/minecraft/protocol"
+	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestInspectWorld(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "world")
+	r, err := capture.New(root, capture.Options{CaptureID: "world-test", GeneratorName: "bedrock-debug-proxy-golem", Values: map[string]string{"protocol_id": "2259"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := capture.Event{Kind: "packet.decoded", SessionID: "a", ConnectionID: "u", Channel: "upstream", Direction: capture.DirectionServerToClient, Packet: &capture.PacketInfo{ID: packet.IDStartGame}, Data: json.RawMessage(`{"fields":{"Dimension":0}}`)}
+	if _, err := r.Record(t.Context(), capture.Record{Event: e}); err != nil {
+		t.Fatal(err)
+	}
+	e.Kind, e.Data = "packet.raw", nil
+	add := func(p packet.Packet) {
+		t.Helper()
+		var b bytes.Buffer
+		p.Marshal(protocol.NewWriter(&b, 0))
+		e.Packet = &capture.PacketInfo{ID: p.ID()}
+		if _, err := r.Record(t.Context(), capture.Record{Event: e, Raw: b.Bytes(), Representation: "bedrock_packet_payload"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cached := &packet.LevelChunk{Position: protocol.ChunkPos{-1, 0}, CacheEnabled: true, SubChunkCount: 1, BlobHashes: []uint64{777, 888}}
+	add(cached)
+	add(&packet.UpdateBlock{Position: protocol.BlockPos{-1, -1, 15}, NewBlockRuntimeID: 99})
+	add(&packet.ClientCacheMissResponse{Blobs: []protocol.CacheBlob{{Hash: 777, Payload: []byte{9, 1, 255, 1, 14}}}})
+	add(&packet.SubChunk{Position: protocol.SubChunkPos{1, 0, 0}, SubChunkEntries: []protocol.SubChunkEntry{
+		{Offset: protocol.SubChunkOffset{-1, 0, 0}, Result: protocol.SubChunkResultSuccessAllAir},
+		{Result: protocol.SubChunkResultSuccess, RawPayload: protocol.Option([]byte{8, 1, 1, 8})},
+	}})
+	add(&packet.UpdateSubChunkBlocks{Blocks: []protocol.BlockChangeEntry{{BlockPos: protocol.BlockPos{1, 3, 2}, BlockRuntimeID: 100}}, Extra: []protocol.BlockChangeEntry{{BlockRuntimeID: 101}}})
+	add(&packet.ChangeDimension{Dimension: 2})
+	add(&packet.UpdateBlockSynced{NewBlockRuntimeID: 60, Layer: 1})
+	add(&packet.LevelChunk{Dimension: 2, Position: protocol.ChunkPos{3, 5}, SubChunkCount: 1, RawPayload: []byte{9, 1, 0, 1, 6, 88, 88}})
+	e.Hop = 2
+	add(cached)
+	add(&packet.UpdateBlock{})
+	add(&packet.LevelChunk{SubChunkCount: 1, RawPayload: []byte{9, 1}})
+	e.Direction = capture.DirectionClientToServer
+	add(cached)
+	if err := r.Close("closed", nil); err != nil {
+		t.Fatal(err)
+	}
+	var out, diag bytes.Buffer
+	if run([]string{"inspect", "--format", "world", root}, &out, &diag) != 0 || !strings.Contains(diag.String(), "3 issues") {
+		t.Fatalf("%s %s", diag.String(), out.String())
+	}
+	rows := strings.Split(strings.TrimSpace(out.String()), "\n")
+	if len(rows) != 6 {
+		t.Fatal(out.String())
+	}
+	for i, wants := range [][]string{
+		{`"observations":12`, `"sections":5`, `"unparsed_tails":[{"sequence":9,"bytes":2}]`, "missing or ambiguous cache", "lacks a selected", "inline section 0"},
+		{`"section":[-1,-1,0]`, `"cache_sequence":4`, `"runs":[[0,4095,7,2],[4095,1,99,3]]`},
+		{`"base_air_sequence":5`, `"runs":[[291,1,100,6]]`, `"layer":1,"runs":[[0,1,101,6]]`},
+		{`"section":[1,0,0]`, `"runs":[[0,4096,4,5]]`},
+		{`"dimension":2`, `"layer":1,"runs":[[0,1,60,8]]`},
+		{`"section":[3,0,5]`, `"runs":[[0,4096,3,9]]`},
+	} {
+		for _, want := range wants {
+			if !strings.Contains(rows[i], want) {
+				t.Fatalf("want %s in %s", want, rows[i])
+			}
+		}
+	}
+	if !bytes.Equal(out.Bytes(), inspectOutput(t, root, 0, "--format", "world")) {
+		t.Fatal("unstable reconstruction")
+	}
+	early := string(inspectOutput(t, root, 0, "--format", "world", "--to-sequence", "3"))
+	if !strings.Contains(early, "missing or ambiguous cache") || !strings.Contains(early, `"runs":[[4095,1,99,3]]`) {
+		t.Fatal(early)
+	}
+}

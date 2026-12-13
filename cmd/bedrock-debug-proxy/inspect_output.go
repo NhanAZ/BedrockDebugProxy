@@ -25,6 +25,7 @@ type inspectionOutput struct {
 	json     *json.Encoder
 	stats    *analysis.Traffic
 	maps     *bedrock.MapTextures
+	world    *bedrock.World
 }
 
 func (o *inspectionOutput) start(interval time.Duration) error {
@@ -66,6 +67,8 @@ func (o *inspectionOutput) event(e capture.Event) error {
 		return o.json.Encode(e)
 	case "stats":
 		return o.stats.Add(e)
+	case "world":
+		return o.world.Add(e, o.cursor)
 	case "maps":
 		return o.maps.Add(e, o.cursor)
 	case "raw", "pcapng":
@@ -119,6 +122,8 @@ func (o *inspectionOutput) finish(captureID string) error {
 		return o.csv.Error()
 	case "stats":
 		return writeJSON(o.w, o.stats.Report(captureID))
+	case "world":
+		return o.world.Write(o.w)
 	case "maps":
 		if err := o.maps.EncodeImages(); err != nil {
 			return err

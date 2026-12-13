@@ -8,6 +8,8 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Added
 
+- Reconstruct observed block layers with `inspect --format world`. Trace each run to a source event and distinguish unknown positions from explicit air.
+
 - Link measured packet fields and RakNet frame headers to byte ranges in Blob Bytes and `inspect --format fields`.
 
 - Capture RakNet UDP observations with `--raknet-datagrams` on run or Golem network sessions. Inspect data sequences and ACK or NACK ranges, chart traffic and export datagram payloads to PCAPNG.

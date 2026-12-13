@@ -1,0 +1,455 @@
+package bedrock
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"maps"
+	"math"
+	"slices"
+
+	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/sandertv/gophertunnel/minecraft/protocol"
+	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
+)
+
+type worldFlow struct {
+	Session    string `json:"session_id"`
+	Connection string `json:"connection_id"`
+	Hop        int    `json:"hop"`
+	Channel    string `json:"channel"`
+	Sender     byte   `json:"sender_subclient"`
+	Target     byte   `json:"target_subclient"`
+}
+
+type sectionKey struct {
+	Flow      worldFlow `json:"flow"`
+	Dimension int32     `json:"dimension"`
+	Position  [3]int32  `json:"section"`
+}
+
+type blockLayer struct {
+	ids     [sectionVolume]uint32
+	sources [sectionVolume]uint64
+}
+
+type sectionState struct {
+	sectionKey
+	Layers map[uint32]*blockLayer `json:"-"`
+	Air    uint64                 `json:"base_air_sequence,omitempty"`
+	Base   uint64                 `json:"base_sequence,omitempty"`
+	Cache  uint64                 `json:"cache_sequence,omitempty"`
+}
+
+type cacheKey struct {
+	flow worldFlow
+	hash uint64
+}
+type cachedSection struct {
+	data     []byte
+	sequence uint64
+	conflict bool
+}
+
+type worldInput struct {
+	sequence  uint64
+	flow      worldFlow
+	id        uint32
+	raw       []byte
+	dimension *int32
+	problem   string
+}
+
+// World retains a bounded selection so a later cache response can supply an
+// earlier base section without overwriting intervening block updates.
+type World struct {
+	manifest     capture.Manifest
+	inputs       []worldInput
+	budget       int
+	cache        map[cacheKey]cachedSection
+	sections     map[sectionKey]*sectionState
+	order        []*sectionState
+	dimensions   map[worldFlow]int32
+	layers, work int
+	issues       []worldIssue
+	tails        []worldTail
+}
+
+type worldIssue struct {
+	Sequence uint64 `json:"sequence"`
+	Reason   string `json:"reason"`
+}
+
+type worldTail struct {
+	Sequence uint64 `json:"sequence"`
+	Bytes    int    `json:"bytes"`
+}
+
+func NewWorld(m capture.Manifest) (*World, error) {
+	if !NativeProtocol(m) {
+		return nil, fmt.Errorf("world requires native protocol %d", protocol.CurrentProtocol)
+	}
+	return &World{manifest: m, issues: []worldIssue{}, tails: []worldTail{}, cache: make(map[cacheKey]cachedSection), sections: make(map[sectionKey]*sectionState), dimensions: make(map[worldFlow]int32)}, nil
+}
+
+func IsWorldEvent(e capture.Event) bool {
+	if e.Packet == nil || e.Direction != capture.DirectionServerToClient {
+		return false
+	}
+	if e.Kind == "packet.decoded" {
+		return e.Packet.ID == packet.IDStartGame
+	}
+	if e.Kind != "packet.raw" {
+		return false
+	}
+	switch e.Packet.ID {
+	case packet.IDLevelChunk, packet.IDSubChunk, packet.IDUpdateBlock, packet.IDUpdateBlockSynced, packet.IDUpdateSubChunkBlocks, packet.IDChangeDimension, packet.IDClientCacheMissResponse:
+		return true
+	}
+	return false
+}
+
+func decodeWorldBody(raw []byte, p packet.Packet) (err error) {
+	stream := bytes.NewReader(raw)
+	defer func() {
+		if recover() != nil {
+			err = fmt.Errorf("invalid or over-limit %T at byte %d", p, len(raw)-stream.Len())
+		}
+	}()
+	p.Marshal(protocol.NewReader(bodyReader{stream}, 0, true))
+	if stream.Len() != 0 {
+		return fmt.Errorf("%T left %d unread bytes", p, stream.Len())
+	}
+	return nil
+}
+
+func (w *World) Add(e capture.Event, c *capture.Cursor) error {
+	if !IsWorldEvent(e) {
+		return errors.New("invalid world observation")
+	}
+	if len(w.inputs) >= 65536 {
+		return errors.New("world selection exceeds 65536 observations")
+	}
+	in := worldInput{sequence: e.Sequence, id: e.Packet.ID, flow: worldFlow{e.SessionID, e.ConnectionID, e.Hop, e.Channel, e.Packet.SenderSubClient, e.Packet.TargetSubClient}}
+	if len(e.SessionID)+len(e.ConnectionID)+len(e.Channel) > 1024 {
+		return errors.New("world flow identity exceeds 1024 bytes")
+	}
+	switch {
+	case in.id == packet.IDStartGame:
+		var data struct {
+			Fields struct {
+				Dimension *int32 `json:"Dimension"`
+			} `json:"fields"`
+		}
+		if json.Unmarshal(e.Data, &data) != nil || data.Fields.Dimension == nil {
+			in.problem = "missing StartGame dimension"
+		} else {
+			in.dimension = data.Fields.Dimension
+		}
+	case e.Blob == nil || e.Blob.Representation != "bedrock_packet_payload":
+		in.problem = "missing native body"
+	case e.Blob.Size > 8<<20:
+		in.problem = "world body exceeds 8 MiB"
+	default:
+		raw, err := c.Blob(*e.Blob, 8<<20)
+		if err != nil {
+			return fmt.Errorf("read world event %d: %w", e.Sequence, err)
+		}
+		w.budget += len(raw)
+		if w.budget > 64<<20 {
+			return errors.New("world selection exceeds 64 MiB of packet bodies, narrow the filters")
+		}
+		if in.id == packet.IDClientCacheMissResponse {
+			var response packet.ClientCacheMissResponse
+			if err := decodeWorldBody(raw, &response); err != nil {
+				in.problem = err.Error()
+				break
+			}
+			for _, blob := range response.Blobs {
+				key := cacheKey{in.flow, blob.Hash}
+				if old, ok := w.cache[key]; ok {
+					if !bytes.Equal(old.data, blob.Payload) {
+						old.conflict = true
+						w.cache[key] = old
+						in.problem = "conflicting payloads for a declared cache hash"
+					}
+				} else {
+					if len(w.cache) >= 32768 {
+						return errors.New("world selection exceeds 32768 cached blobs")
+					}
+					w.cache[key] = cachedSection{data: blob.Payload, sequence: e.Sequence}
+				}
+			}
+		} else {
+			in.raw = raw
+		}
+	}
+	w.inputs = append(w.inputs, in)
+	return nil
+}
+
+func (w *World) get(k sectionKey) *sectionState {
+	if s := w.sections[k]; s != nil {
+		return s
+	}
+	s := &sectionState{sectionKey: k, Layers: map[uint32]*blockLayer{}}
+	w.sections[k] = s
+	w.order = append(w.order, s)
+	return s
+}
+
+func (w *World) layer(s *sectionState, id uint32) *blockLayer {
+	if s.Layers[id] == nil {
+		w.layers++
+		s.Layers[id] = new(blockLayer)
+	}
+	return s.Layers[id]
+}
+
+func (w *World) patch(in worldInput, dim int32, pos protocol.BlockPos, layer, rid uint32) error {
+
+	k := sectionKey{in.flow, dim, [3]int32{pos[0] >> 4, pos[1] >> 4, pos[2] >> 4}}
+	l := w.layer(w.get(k), layer)
+	i := (pos[0]&15)<<8 | (pos[2]&15)<<4 | (pos[1] & 15)
+	l.ids[i], l.sources[i] = rid, in.sequence
+	return w.checkLimits()
+}
+
+func (w *World) checkLimits() error {
+	if w.layers > 1024 || len(w.order) > 4096 || w.work > 65536 || len(w.issues) > 65536 || len(w.tails) > 65536 {
+		return errors.New("world exceeds 1024 resident layers, 4096 sections or 65536 section reads, issues or tails, narrow the filters")
+	}
+	return nil
+}
+
+func (w *World) replace(in worldInput, k sectionKey, layers []*[sectionVolume]uint32, cache uint64, air bool) {
+	s := w.get(k)
+	w.layers -= len(s.Layers)
+	clear(s.Layers)
+	s.Air, s.Base, s.Cache = 0, in.sequence, cache
+	if air {
+		s.Air = in.sequence
+	}
+	for index, ids := range layers {
+		// Section decoding permits at most eight layers.
+		l := w.layer(s, uint32(index))
+		l.ids = *ids
+		for j := range l.sources {
+			l.sources[j] = in.sequence
+		}
+	}
+}
+
+func (w *World) issue(in worldInput, reason string) {
+	w.issues = append(w.issues, worldIssue{in.sequence, reason})
+}
+
+func (w *World) tail(in worldInput, n int) {
+	if n > 0 {
+		w.tails = append(w.tails, worldTail{in.sequence, n})
+	}
+}
+
+func (w *World) cached(in worldInput, hash uint64) (*bytes.Reader, uint64, error) {
+	c, ok := w.cache[cacheKey{in.flow, hash}]
+	if !ok || c.conflict {
+		return nil, 0, fmt.Errorf("missing or ambiguous cache hash %d", hash)
+	}
+	return bytes.NewReader(c.data), c.sequence, nil
+}
+
+func (w *World) column(in worldInput, p *packet.LevelChunk) error {
+	if p.CacheEnabled && len(p.BlobHashes) != int(p.SubChunkCount)+1 {
+		return errors.New("cache hash count does not match sections plus biome")
+	}
+	r := bytes.NewReader(p.RawPayload)
+	for i := uint32(0); i < p.SubChunkCount; i++ {
+		w.work++
+		if err := w.checkLimits(); err != nil {
+			return err
+		}
+		data := r
+		var source uint64
+		if p.CacheEnabled {
+			var err error
+			data, source, err = w.cached(in, p.BlobHashes[i])
+			if err != nil {
+				w.issue(in, err.Error())
+				continue
+			}
+		}
+		y, layers, err := readSection(data, nil)
+		if err != nil {
+			if !p.CacheEnabled {
+				return fmt.Errorf("inline section %d: %w", i, err)
+			}
+			w.issue(in, fmt.Sprintf("cached section %d: %v", i, err))
+			continue
+		}
+		if p.CacheEnabled {
+			w.tail(in, data.Len())
+		}
+		w.replace(in, sectionKey{in.flow, p.Dimension, [3]int32{p.Position[0], y, p.Position[1]}}, layers, source, false)
+	}
+	w.tail(in, r.Len())
+	return nil
+}
+
+func (w *World) sub(in worldInput, p *packet.SubChunk, entry protocol.SubChunkEntry) error {
+	k := sectionKey{Flow: in.flow, Dimension: p.Dimension}
+	for i, offset := range entry.Offset {
+		coord := int64(p.Position[i]) + int64(offset)
+		if coord < math.MinInt32 || coord > math.MaxInt32 {
+			return errors.New("section coordinate overflow")
+		}
+		k.Position[i] = int32(coord)
+	}
+	if entry.Result == protocol.SubChunkResultSuccessAllAir {
+		w.replace(in, k, nil, 0, true)
+		return nil
+	}
+	if entry.Result != protocol.SubChunkResultSuccess {
+		return fmt.Errorf("section %v result %d", k.Position, entry.Result)
+	}
+	raw, ok := entry.RawPayload.Value()
+	r := bytes.NewReader(raw)
+	var source uint64
+	if hash, present := entry.BlobHash.Value(); p.CacheEnabled && present && hash != 0 && ok && len(raw) > 0 {
+		return errors.New("section contains both inline data and a cache reference")
+	}
+	if !ok || len(raw) == 0 {
+		hash, present := entry.BlobHash.Value()
+		if !p.CacheEnabled || !present {
+			return errors.New("section has no inline data or cache reference")
+		}
+		var err error
+		r, source, err = w.cached(in, hash)
+		if err != nil {
+			return err
+		}
+	}
+	_, layers, err := readSection(r, &k.Position[1])
+	if err != nil {
+		return err
+	}
+	w.tail(in, r.Len())
+	w.replace(in, k, layers, source, false)
+	return nil
+}
+
+func (w *World) apply(in worldInput) error {
+	if in.id == packet.IDStartGame || in.id == packet.IDChangeDimension {
+		delete(w.dimensions, in.flow)
+	}
+	if in.problem != "" {
+		return errors.New(in.problem)
+	}
+	if in.dimension != nil {
+		w.dimensions[in.flow] = *in.dimension
+		return nil
+	}
+	if in.id == packet.IDClientCacheMissResponse {
+		return nil
+	}
+	newPacket := serverPackets[in.id]
+	if newPacket == nil {
+		return fmt.Errorf("missing server codec for packet %d", in.id)
+	}
+	p := newPacket()
+	if err := decodeWorldBody(in.raw, p); err != nil {
+		return err
+	}
+	switch v := p.(type) {
+	case *packet.ChangeDimension:
+		w.dimensions[in.flow] = v.Dimension
+		return nil
+	case *packet.LevelChunk:
+		return w.column(in, v)
+	case *packet.SubChunk:
+		for i, entry := range v.SubChunkEntries {
+			w.work++
+			if err := w.checkLimits(); err != nil {
+				return err
+			}
+			if err := w.sub(in, v, entry); err != nil {
+				w.issue(in, fmt.Sprintf("entry %d: %v", i, err))
+			}
+		}
+		return nil
+	}
+	dim, ok := w.dimensions[in.flow]
+	if !ok {
+		return errors.New("block update lacks a selected StartGame or ChangeDimension")
+	}
+	switch v := p.(type) {
+	case *packet.UpdateBlock:
+		return w.patch(in, dim, v.Position, v.Layer, v.NewBlockRuntimeID)
+	case *packet.UpdateBlockSynced:
+		return w.patch(in, dim, v.Position, v.Layer, v.NewBlockRuntimeID)
+	case *packet.UpdateSubChunkBlocks:
+		for _, block := range v.Blocks {
+			if err := w.patch(in, dim, block.BlockPos, 0, block.BlockRuntimeID); err != nil {
+				return err
+			}
+		}
+		for _, block := range v.Extra {
+			if err := w.patch(in, dim, block.BlockPos, 1, block.BlockRuntimeID); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+type layerReport struct {
+	Layer uint32      `json:"layer"`
+	Runs  [][4]uint64 `json:"runs"`
+}
+
+func (l *blockLayer) report(id uint32) layerReport {
+	out := layerReport{Layer: id}
+	for start := uint64(0); start < sectionVolume; {
+		end := start + 1
+		for end < sectionVolume && l.ids[end] == l.ids[start] && l.sources[end] == l.sources[start] {
+			end++
+		}
+		if l.sources[start] != 0 {
+			out.Runs = append(out.Runs, [4]uint64{start, end - start, uint64(l.ids[start]), l.sources[start]})
+		}
+		start = end
+	}
+	return out
+}
+
+func (w *World) IssueCount() int { return len(w.issues) }
+
+func (w *World) Write(out io.Writer) error {
+	for _, in := range w.inputs {
+		if err := w.apply(in); err != nil {
+			w.issue(in, err.Error())
+		}
+		if err := w.checkLimits(); err != nil {
+			return err
+		}
+	}
+	enc := json.NewEncoder(out)
+	if err := enc.Encode(map[string]any{"kind": "world.summary", "capture_id": w.manifest.CaptureID, "protocol_id": protocol.CurrentProtocol, "observations": len(w.inputs), "sections": len(w.order), "layers": w.layers, "issues": w.issues, "unparsed_tails": w.tails}); err != nil {
+		return err
+	}
+	for _, s := range w.order {
+		row := struct {
+			Kind string `json:"kind"`
+			*sectionState
+			Blocks []layerReport `json:"blocks"`
+		}{Kind: "world.section", sectionState: s, Blocks: []layerReport{}}
+		for _, id := range slices.Sorted(maps.Keys(s.Layers)) {
+			row.Blocks = append(row.Blocks, s.Layers[id].report(id))
+		}
+		if err := enc.Encode(row); err != nil {
+			return err
+		}
+	}
+	return nil
+}

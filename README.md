@@ -53,6 +53,8 @@ Combine event predicates in **Exact filters > Display filter** or use `inspect -
 
 Select a field in **Blob Bytes** to highlight its original bytes or use [`inspect --format fields`](docs/analysis-and-export.md#wire-fields) for machine-readable offsets.
 
+Use [`inspect --format world`](docs/analysis-and-export.md#observed-block-layers) to reconstruct observed block layers at a sequence, including sparse changes, cache provenance and unresolved inputs.
+
 Use [`inspect --format maps`](docs/analysis-and-export.md#observed-map-textures) to reconstruct captured map tiles with PNG coverage masks from native proxy or Golem sessions.
 
 ### Import an existing packet file

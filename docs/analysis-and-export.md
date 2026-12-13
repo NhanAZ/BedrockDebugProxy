@@ -123,6 +123,22 @@ bedrock-debug-proxy inspect --kind transport.payload --channel upstream --interv
 
 Each group has first and last sequence, event and error counts, unread bytes, blob reference count, summed bytes and observed length range. Histogram bin 0 counts empty blobs. Bin n covers lengths from 2^(n-1) inclusive to 2^n exclusive. Missing blobs contribute no lengths. Identical blobs count once per observation, including on different hops. Use one kind and channel for traffic accounting. A body and a transport batch measure different layers. Neither measures on-wire bandwidth.
 
+### Observed block layers
+
+```powershell
+bedrock-debug-proxy inspect --format world --channel upstream --to-sequence 20000 "<CAPTURE>"
+```
+
+Use a verified, finalized native proxy or Golem capture for protocol 2259. This offline view selects server-to-client raw LevelChunk, SubChunk, ClientCacheMissResponse, ChangeDimension, UpdateBlock, UpdateBlockSynced and UpdateSubChunkBlocks events plus decoded StartGame. Other filters and the limit apply to those observations. Select a prefix to keep the dimension and base data. Filtering to raw events alone loses the StartGame dimension. A dimensionless update without a selected StartGame or ChangeDimension for its flow produces an issue.
+
+The first JSON line is `world.summary`. Check `issues` even when the command succeeds. Invalid inputs leave earlier supported observations in place. A valid prefix of a column can survive a malformed later section. `unparsed_tails` counts remaining bytes after supported sections, including possible biome and block actor data. The report does not interpret those bytes or the final biome cache hash. Original bytes remain in the capture.
+
+Each subsequent `world.section` line identifies the flow (session, connection, hop, channel and both subclients), dimension and section coordinates [X,Y,Z] in first-seen order. Sections contain 16 by 16 by 16 cells. The most recent supported base replaces previous layers. A run in `blocks` is [local start, count, unsigned runtime ID, source sequence]. Local index is 256*x + 16*z + y. Multiply each section coordinate by 16 and add its local coordinate for the block position. Layers are sorted numerically. Gaps are unknown unless `base_air_sequence` reports an explicit all-air result. A missing section is unknown. Runtime ID zero has no assumed meaning.
+
+Version 9 supplies signed section Y. Version 8 needs SubChunk entry coordinates. Network palettes support widths 0, 1, 2, 3, 4, 5, 6, 8 and 16. Cache lookup uses the declared hash within one flow, without recomputing xxHash. An unambiguous selected response can supply data even after an update. The base applies at `base_sequence`, with `cache_sequence` recording the supplier. Conflicting responses, unresolved hashes and ambiguous combinations of inline data with a nonzero cache reference are reported. No local game cache is consulted.
+
+Limits are eight layers per decoded section and 8 MiB per body. Selection fails beyond 1024 identity bytes per flow, 65536 observations, 64 MiB of bodies, 32768 cache entries, 4096 sections, 1024 resident layers or 65536 section reads, issues or tails. Narrow the selection when necessary. Coordinates, runtime IDs and event references are private. This is a [partial block reconstruction](research/world-sections.md), without block names, entities, a seed or a playable world save.
+
 ### Observed map textures
 
 `inspect --format maps` reads a finalized, verified native proxy or Golem capture at the current protocol (2259). It selects server-to-client `packet.raw` ClientBoundMapItemData bodies before applying the other filters and limit. It never requests maps or writes to the capture. A filtered report describes only the selected updates. Use an upper sequence bound to see state at a point in time. Imported sessions lack the required native protocol evidence.
