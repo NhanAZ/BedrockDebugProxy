@@ -49,7 +49,7 @@ type ClientBoundMapItemData struct {
 	// YOffset is the Y offset in pixels at which the updated texture area starts. From this Y, the updated
 	// texture will extend exactly Height pixels up.
 	YOffset protocol.Optional[int32]
-	// Pixels is a list of pixel colours for the new texture of the map. It is indexed as Pixels[y*height + x].
+	// Pixels contains row-major colours for the updated region, indexed by y*width + x.
 	Pixels protocol.Optional[[]color.RGBA]
 }
 
@@ -79,6 +79,7 @@ func (pk *ClientBoundMapItemData) Marshal(io protocol.IO) {
 	protocol.OptionalFunc(io, &pk.XOffset, io.Varint32)
 	protocol.OptionalFunc(io, &pk.YOffset, io.Varint32)
 	protocol.OptionalFunc(io, &pk.Pixels, func(x *[]color.RGBA) {
-		protocol.FuncSlice(io, x, io.BEARGB)
+		// Protocol 2259 permits a complete 128 by 128 texture in one update.
+		protocol.FuncSliceWithMaxLen(io, x, io.BEARGB, 128*128)
 	})
 }

@@ -14,6 +14,12 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0191 - Decode full map textures with reader limits enabled
+
+- The limited reader rejected 1025 and 16384 pixels in a synthetic ClientBoundMapItemData round trip. The generic 1024-entry bound was too small for the optional pixel field. This is a separate instance of the issue in FIX-0131.
+- Use the existing bounded slice helper for up to 16384 pixels. Keep other limits unchanged. [Evidence and rationale](research/map-textures.md) and [implementation audit](audits/AUDIT-0305-map-textures.md).
+- TestMapTextureReaderLimit now accepts both sizes and rejects 16385. TestInspectMapTextures checks partial updates and rejects truncated pixels in the derived report. Live rendering remains unverified.
+
 ### FIX-0190 - Follow the last matching event when the manifest closes
 
 On a synthetic burst from one to 650 events, a verified session showed the correct total but stayed on rows 1-100 with sequence one selected. This is a browser polling defect distinct from [FIX-0163](#fix-0163---retain-the-final-live-viewer-events). The server index was complete. The poll replaced the previous live state before deciding whether to request the tail. The [viewer fix](audits/AUDIT-0301-follow-final-page.md) retains that state for one request and uses the same condition to select the newest match. The Node regression covers closing, paused and already closed states. Repeat the burst and the paused case in Chrome on a clean stamped build.

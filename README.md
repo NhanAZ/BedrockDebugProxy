@@ -49,6 +49,8 @@ The viewer provides filters, decoded fields, raw JSON, and blob previews. Use **
 
 Use the bookmark beside a sequence to keep up to 512 marks in the current page session. Open **Marked** to compare two events, download the marked JSON Lines or copy the `--sequences` argument for `inspect`. **Exact filters** can also hide packet IDs and a connection.
 
+Use [`inspect --format maps`](docs/analysis-and-export.md#observed-map-textures) to reconstruct captured map tiles with PNG coverage masks from native proxy or Golem sessions.
+
 ### Import an existing packet file
 
 Use an existing parent folder and a new private destination. The original file is preserved inside the new session, including any identifiers, keys and embedded assets. The converter never replays packets. See [supported formats and limits](docs/analysis-and-export.md#offline-import).

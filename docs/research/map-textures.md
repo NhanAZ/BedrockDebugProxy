@@ -1,0 +1,11 @@
+# Observed map textures in protocol 2259
+
+## Evidence reviewed on 2026-12-13
+
+- Mojang/bedrock-protocol-docs stable v1.26.70, [ClientboundMapItemDataPacketPayload.json](https://raw.githubusercontent.com/Mojang/bedrock-protocol-docs/c4d38cbcd57c2428306073643a07278142021f0f/json/ClientboundMapItemDataPacketPayload.json). Protocol 2259 describes an optional texture region with width, height, start X and Y and at most 16384 ARGB pixels. The repository refers to the Minecraft EULA. No schema is distributed here.
+- Sandertv/gophertunnel at `cd60f72a0082432c58772131becb78b4bfe57de1`, MIT, `minecraft/protocol/packet/client_bound_map_item_data.go`. The optional pixel list uses FuncSlice and BEARGB as in the local fork. The local reader with limits enabled rejects 1025 and 16384 pixels in TestMapTextureReaderLimit before this change. The local writer and reader pack and unpack B, G, R, A in that byte order. The limited reader checks available bytes before allocating, but its fixed-width read may accept a final short read. Use full reads for this derived view.
+- bedrock-tool/bedrocktool at [6693a4e, mapart.go](https://raw.githubusercontent.com/bedrock-tool/bedrocktool/6693a4efb524ea4bb0824ee46553ac4df2a2a4ac/handlers/worlds/worldstate/mapart.go), GPL v3 text. ApplyMapPacket places pixels in 128 by 128 tiles using the region width as row stride. The gophertunnel comment suggesting height as stride would duplicate or skip pixels for a non-square region. Use width and increasing Y as in the observed implementation. This is a rendering interpretation, without a live client comparison.
+
+## Decision
+
+This is a new field-specific limit mismatch analogous to FIX-0131. Apply the existing bounded helper only to map pixels. Retain the protocol version, representation, ordinary list limits and original decode evidence. Use the same packet codec for offline reconstruction from native packet bodies. The existing decoded view can omit optional internals. Never infer updates from missing fields, apply a malformed rectangle partially, request additional data or merge map state across separate flows. Distinguish unknown pixels from observed transparent ones using a coverage image. Derive data on demand only. No third-party code was copied.

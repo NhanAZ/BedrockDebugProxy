@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/NhanAZ/BedrockDebugProxy/internal/analysis"
+	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
 )
 
@@ -22,6 +23,7 @@ type inspectionOutput struct {
 	csv    *csv.Writer
 	json   *json.Encoder
 	stats  *analysis.Traffic
+	maps   *bedrock.MapTextures
 }
 
 func (o *inspectionOutput) start(interval time.Duration) error {
@@ -53,6 +55,8 @@ func (o *inspectionOutput) event(e capture.Event) error {
 		return o.json.Encode(e)
 	case "stats":
 		return o.stats.Add(e)
+	case "maps":
+		return o.maps.Add(e, o.cursor)
 	case "raw", "pcapng":
 		if e.Blob == nil {
 			return errors.New("selected event has no blob")
@@ -104,6 +108,11 @@ func (o *inspectionOutput) finish(captureID string) error {
 		return o.csv.Error()
 	case "stats":
 		return writeJSON(o.w, o.stats.Report(captureID))
+	case "maps":
+		if err := o.maps.EncodeImages(); err != nil {
+			return err
+		}
+		return writeJSON(o.w, o.maps)
 	}
 	return nil
 }

@@ -4,6 +4,8 @@
 
 Offline [capture import](docs/research/offline-import.md) independently reads two external formats. It uses the S2 package in the already pinned github.com/klauspost/compress v1.20.2 module directly. The binary license collector includes the S2 package license as well as the module license.
 
+The map pixel limit is a local change to the retained MIT gophertunnel fork. The [texture review](docs/research/map-textures.md) records the independent renderer and its research sources.
+
 The StartGame custom block limit and its synthetic regressions are independent project changes to the retained MIT gophertunnel fork. The [source review](docs/research/start-game-block-limit.md) distinguishes protocol research from copied source.
 
 The deferred resource-pack completion boundary in the retained MIT gophertunnel dialer and its synthetic regressions are independently written project changes. They add no copied upstream source. The [completion-order decision](docs/decisions/0014-defer-upstream-pack-completion.md) records the protocol sources, evidence, and scope.

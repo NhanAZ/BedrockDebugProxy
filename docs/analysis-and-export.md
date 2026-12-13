@@ -103,6 +103,30 @@ bedrock-debug-proxy inspect --kind transport.payload --channel upstream --interv
 
 Each group has first and last sequence, event and error counts, unread bytes, blob reference count, summed bytes and observed length range. Histogram bin 0 counts empty blobs. Bin n covers lengths from 2^(n-1) inclusive to 2^n exclusive. Missing blobs contribute no lengths. Identical blobs count once per observation, including on different hops. Use one kind and channel for traffic accounting. A body and a transport batch measure different layers. Neither measures on-wire bandwidth.
 
+### Observed map textures
+
+`inspect --format maps` reads a finalized, verified native proxy or Golem capture at the current protocol (2259). It selects server-to-client `packet.raw` ClientBoundMapItemData bodies before applying the other filters and limit. It never requests maps or writes to the capture. A filtered report describes only the selected updates. Use an upper sequence bound to see state at a point in time. Imported sessions lack the required native protocol evidence.
+
+```powershell
+$report = bedrock-debug-proxy inspect --format maps --channel upstream --to-sequence 20000 "<CAPTURE>" | ConvertFrom-Json
+$report.tiles | Select-Object map_id, dimension, connection_id, observed_pixels
+$report.rejected
+```
+
+Each entry in `tiles` contains a decimal string map ID, a list of contributing sequences and two base64 PNG images. A white pixel in `coverage_png_base64` means the corresponding pixel in `png_base64` was observed, even if fully transparent. Black means unknown. Later pixels replace earlier ones within a 128 by 128 tile. Session, connection, channel, hop, sender and target subclient, dimension and map ID are separate keys. Tiles appear in first valid texture order. No decorations or frame orientation are inferred. Treat the images as private third-party content.
+
+To save the first tile to a new file in a private directory outside the capture, use the following after checking the report.
+
+```powershell
+if ($report.tiles.Count -gt 0) {
+    $stream = [IO.File]::Open("map.png", [IO.FileMode]::CreateNew)
+    try { $stream.Write([Convert]::FromBase64String($report.tiles[0].png_base64)) }
+    finally { $stream.Dispose() }
+}
+```
+
+`observations` counts selected map packets. `metadata_only` counts packets without a texture. Missing or unsupported bodies, bodies larger than 1 MiB, decode errors, unread bytes and incomplete or out-of-bounds regions are listed in `rejected` by sequence with a reason. The command warns on stderr and returns the usable report with exit 0. It fails on a blob integrity error or if the selection exceeds 65536 observations or 128 tiles. Narrow the filters in that case. See the [protocol evidence and limits](research/map-textures.md).
+
 ### Binary output
 
 Use a binary-safe redirect such as PowerShell 7.4 or later. Choose a fresh private destination outside the capture. Shell redirection can overwrite an existing file. Never redirect into the capture directory.
