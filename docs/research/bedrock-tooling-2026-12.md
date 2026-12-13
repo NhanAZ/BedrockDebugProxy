@@ -31,7 +31,11 @@ A further HEAD check on 2026-12-13 found the same GitHub revisions and Wireshark
 - [Offline conversion](offline-import.md) now accepts the Cloudburst v1 and BTCP v4/v5 formats. It retains opaque cache data without claiming that every ProxyPass fork or protocol can be decoded.
 - [Marks and exclusions](marked-selection.md) cover cross-page selection, exact JSON Lines, two-event comparison and connection or ID exclusions. Comparisons use stored metadata and previews. Client decoder offsets and an in-game overlay remain outside this evidence.
 - [Map textures](map-textures.md) cover observed tiles with independent coverage masks for native protocol 2259 sessions. Frame-wall composition, additional map requests and world reconstruction are separate capabilities.
-- [Display filters](display-filters.md) combine boolean predicates in CLI and browser reports. This is a shared subset of metadata workflows. A complete Wireshark grammar, datagram capture, transport reassembly and drop-in library interfaces remain unverified or absent.
+- [Display filters](display-filters.md) combine boolean predicates in CLI and browser reports. This is a shared subset of metadata workflows. A complete Wireshark grammar and drop-in library interfaces remain unverified or absent.
+- [UDP capture](../decisions/0023-raknet-datagrams.md) and [measured wire fields](wire-fields.md) now retain socket observations on request, with bounded offline reassembly of reliable ordered messages. These are socket observations, without NIC headers, full stream delivery semantics or arbitrary game client offsets.
+- [Observed sections](world-sections.md) now combine network palettes, declared cache references and sparse block updates. Playable saves and biome decoding remain separate capabilities.
+
+On 2026-12-14 the project origin and nine GitHub project references still matched the baseline table. The Mojang default branch and Dragonfly reference were also unchanged. PrismarineJS/bedrock-protocol advanced to `519e01d6a724dc07539e80104c10108bc45999f5`. The changed files were HISTORY.md, README.md, package.json and src/options.js. The default client version is now 1.26.70. No changes to the two reviewed client and relay paths. Wireshark advanced to `c26995a9f4a2df22aabf2cebacfbd5bb927eb064`. Git compared the eight reviewed files with the baseline and found identical content.
 
 ## Choice of observation boundary
 

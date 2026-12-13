@@ -6,7 +6,9 @@ import (
 	"strconv"
 )
 
-func (f *WireFields) traceUDP(raw []byte) {
+func (f *WireFields) traceUDP(raw []byte) { f.walkUDP(raw, nil) }
+
+func (f *WireFields) walkUDP(raw []byte, visit func(wireFrame)) {
 	pos := 0
 	take := func(path string, n int, codec string) uint32 {
 		if f.Issue != "" || f.Limited {
@@ -71,7 +73,7 @@ func (f *WireFields) traceUDP(raw []byte) {
 		}
 		return
 	}
-	take("/Sequence", 3, "le24")
+	sequence := take("/Sequence", 3, "le24")
 	for i := 0; pos < len(raw) && f.Issue == "" && !f.Limited; i++ {
 		path := fmt.Sprintf("/Frames/%d/", i)
 		header := take(path+"Flags", 1, "u8")
@@ -88,25 +90,30 @@ func (f *WireFields) traceUDP(raw []byte) {
 			f.Issue = "unsupported reliability"
 			return
 		}
+		frame := wireFrame{Datagram: sequence, Mode: mode, Split: header&0x10 != 0}
 		if mode >= 2 {
-			take(path+"MessageIndex", 3, "le24")
+			frame.MessageIndex = take(path+"MessageIndex", 3, "le24")
 		}
 		if mode == 1 || mode == 4 {
 			take(path+"SequenceIndex", 3, "le24")
 		}
 		if mode == 1 || mode == 3 || mode == 4 {
-			take(path+"OrderIndex", 3, "le24")
-			take(path+"OrderChannel", 1, "u8")
+			frame.OrderIndex = take(path+"OrderIndex", 3, "le24")
+			frame.OrderChannel = take(path+"OrderChannel", 1, "u8")
 		}
-		if header&0x10 != 0 {
-			count := take(path+"SplitCount", 4, "be32")
-			take(path+"SplitID", 2, "be16")
-			index := take(path+"SplitIndex", 4, "be32")
-			if f.Issue == "" && !f.Limited && index >= count {
+		if frame.Split {
+			frame.Count = take(path+"SplitCount", 4, "be32")
+			frame.SplitID = take(path+"SplitID", 2, "be16")
+			frame.Index = take(path+"SplitIndex", 4, "be32")
+			if f.Issue == "" && !f.Limited && frame.Index >= frame.Count {
 				f.Issue = "invalid split index"
 				return
 			}
 		}
-		take(path+"Payload", int(bits/8), "bytes")
+		frame.Offset, frame.Bytes = pos, int(bits/8)
+		take(path+"Payload", frame.Bytes, "bytes")
+		if visit != nil && f.Issue == "" && !f.Limited {
+			visit(frame)
+		}
 	}
 }

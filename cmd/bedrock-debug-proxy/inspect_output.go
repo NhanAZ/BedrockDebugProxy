@@ -26,6 +26,7 @@ type inspectionOutput struct {
 	stats    *analysis.Traffic
 	maps     *bedrock.MapTextures
 	world    *bedrock.World
+	frames   *bedrock.FrameReport
 }
 
 func (o *inspectionOutput) start(interval time.Duration) error {
@@ -33,6 +34,8 @@ func (o *inspectionOutput) start(interval time.Duration) error {
 	case "csv":
 		o.csv = csv.NewWriter(o.w)
 		return o.csv.Write([]string{"capture_id", "sequence", "time", "elapsed_nano", "connection_id", "hop", "channel", "direction", "kind", "stage", "severity", "packet_id", "packet_name", "decode_status", "unread_bytes", "blob_bytes", "sha256", "parent_sequence"})
+	case "frames":
+		o.frames = new(bedrock.FrameReport)
 	case "stats":
 		o.stats = analysis.NewTraffic(interval)
 	case "pcapng":
@@ -67,6 +70,8 @@ func (o *inspectionOutput) event(e capture.Event) error {
 		return o.json.Encode(e)
 	case "stats":
 		return o.stats.Add(e)
+	case "frames":
+		return o.frames.Add(e, o.cursor)
 	case "world":
 		return o.world.Add(e, o.cursor)
 	case "maps":
@@ -122,6 +127,8 @@ func (o *inspectionOutput) finish(captureID string) error {
 		return o.csv.Error()
 	case "stats":
 		return writeJSON(o.w, o.stats.Report(captureID))
+	case "frames":
+		return o.frames.Write(o.w, captureID)
 	case "world":
 		return o.world.Write(o.w)
 	case "maps":

@@ -8,6 +8,8 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Added
 
+- Reassemble captured RakNet reliable ordered messages with `inspect --format frames`. Inspect original fragment offsets, incomplete groups and conflicting duplicates.
+
 - Reconstruct observed block layers with `inspect --format world`. Trace each run to a source event and distinguish unknown positions from explicit air.
 
 - Link measured packet fields and RakNet frame headers to byte ranges in Blob Bytes and `inspect --format fields`.

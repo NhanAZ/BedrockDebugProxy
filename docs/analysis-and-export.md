@@ -185,6 +185,18 @@ bedrock-debug-proxy inspect --kind transport.datagram --field '/class="nack"' "<
 bedrock-debug-proxy inspect --kind transport.datagram --channel upstream --format pcapng "<CAPTURE>" > raknet.pcapng
 ```
 
+### RakNet message reassembly
+
+```powershell
+bedrock-debug-proxy inspect --format frames --channel upstream "<CAPTURE>"
+```
+
+Select a verified, finalized capture made with `--raknet-datagrams`. The command applies filters and the event limit to datagrams before grouping. Keep the output private. It can include sensitive session data. The first JSON line is `frames.summary`. Check its `issues` even on success. The datagram count includes ACK, NACK and unconnected traffic. Only data datagrams contribute messages. A malformed frame, a possible short buffer, a socket error, a byte count mismatch or a datagram exceeding 256 wire spans excludes that datagram with an issue. Inspect original bytes with `--format fields` and `--format raw`.
+
+Each `frames.message` line contains `parts` in observed order with the event sequence, datagram sequence, zero-based payload offset, length in bytes and fragment index. Zero order, message and split identifiers can be omitted. Unsplit frames remain separate. Split messages require reliable ordered mode, matching session, connection, hop, stage, channel, direction, endpoints, order channel, order index and split ID. A shared listener without a connection identity cannot establish this association. Repeated identical parts remain visible. Only complete, consistent groups get a SHA-256 digest and `payload_base64` assembled in index order. Messages appear in first-observed order. A group with missing indices, differing counts or conflicting contents has an issue and no body.
+
+The [grouping rules](research/wire-fields.md#ordered-message-reconstruction) cannot establish delivery or rule out a full identifier wrap. Compression and encryption remain intact. The report does not associate an application packet with a datagram by timing. One datagram is limited to 65535 bytes and one group to 512 indices. Narrow the selection if it exceeds 65536 datagrams, 64 MiB of data datagrams or 131072 frames. A split identity above 1024 bytes also fails the selection.
+
 ### Binary output
 
 Use a binary-safe redirect such as PowerShell 7.4 or later. Choose a fresh private destination outside the capture. Shell redirection can overwrite an existing file. Never redirect into the capture directory.

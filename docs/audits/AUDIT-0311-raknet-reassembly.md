@@ -1,0 +1,7 @@
+# AUDIT-0311 - Reassemble reliable ordered RakNet messages offline
+
+The [parser review](../research/wire-fields.md#ordered-message-reconstruction) and [updated source comparison](../research/bedrock-tooling-2026-12.md) explain the conservative grouping and source revisions. Extend internal/bedrock's existing field walk and the inspect format, help, guides and synthetic tests. Payloads remain opaque. No capture, protocol serialization, frontend, importer or dependency changes. No copied code.
+
+Formatting, focused tests and lint, tools/quality.ps1 -Race and staged whitespace checks passed. The frame fuzzer completed 163246 executions. Tests cover duplicates, conflicts after completion, missing identity, endpoint and hop separation, short writes, truncated frames, invalid lengths, multiple frames and bounds. An independent Python reader matched both four-part and 31-part synthetic messages including offsets, SHA-256 and bytes. The preceding stamped revision 37eebaf56aaf7b3a8a87348bd906bd33e4f9345e and companion built. The local Golem exchange reached spawn and verified world base, update and air provenance, 16384 map pixels and all 91 datagrams through TShark.
+
+For stamped validation repeat the loopback with a split map update. Compare each message to the ordered source fragments and preserve the private UDP observations and issues if any differ. Shared listeners lack a per-connection identity. Incomplete or inconsistent groups retain their part list without claiming a complete payload. No public server, retail, remote CI or release checks.
