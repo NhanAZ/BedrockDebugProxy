@@ -39,6 +39,42 @@ func TestMeasuredFields(t *testing.T) {
 	}
 }
 
+func TestNestedFieldDestinations(t *testing.T) {
+	// The count byte is a temporary. Presence, values and array indices have independent destinations.
+	raw := append(make([]byte, 14), 2, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 255, 1, 0, 1, 1, 2, 9, 0, 0, 0, 0, 0, 0)
+	f := traceFixture(packet.IDSubChunk, raw)
+	if f.Issue != "" || f.Limited || f.Linked != len(raw)-1 {
+		t.Fatal(f)
+	}
+	check := func(f WireFields, path string, offset, length int, value string) {
+		t.Helper()
+		for _, s := range f.Spans {
+			if s.Path == path && s.Offset == offset && s.Length == length && s.Value == value {
+				return
+			}
+		}
+		t.Fatalf("missing %s in %+v", path, f)
+	}
+	check(f, "/SubChunkEntries/0/Result", 18, 1, "6")
+	check(f, "/SubChunkEntries/1/Offset/0", 25, 1, "-1")
+	check(f, "/SubChunkEntries/1/RawPayload/$present", 29, 1, "true")
+	check(f, "/SubChunkEntries/1/RawPayload", 30, 3, "2 bytes")
+	cut := traceFixture(packet.IDSubChunk, raw[:32])
+	if cut.Issue == "" {
+		t.Fatal(cut)
+	}
+	check(cut, "/SubChunkEntries/1/RawPayload/$present", 29, 1, "true")
+	f = traceFixture(packet.IDClientCacheMissResponse, []byte{1, 4, 0, 0, 0, 0, 0, 0, 0, 1, 42})
+	check(f, "/Blobs/0/Hash", 1, 8, "4")
+	check(f, "/Blobs/0/Payload", 9, 2, "1 bytes")
+	f = traceFixture(packet.IDClientBoundMapItemData, append(make([]byte, 14), 1, 1, 1, 2, 3, 4))
+	check(f, "/Pixels/0", 16, 4, "RGBA(3,2,1,4)")
+	f = traceFixture(packet.IDClientCacheMissResponse, append([]byte{0x80, 2}, make([]byte, 256*9)...))
+	if !f.Limited || len(f.Spans) > maxSpans || f.Issue != "" {
+		t.Fatal("missing nested trace limit", f.Issue)
+	}
+}
+
 func TestDatagramFields(t *testing.T) {
 	raw := []byte{0x84, 3, 0, 0, 0x70, 0, 8, 1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 4, 0, 9, 0, 0, 0, 2, 0xee}
 	var f WireFields
@@ -67,7 +103,7 @@ func FuzzWireSpans(f *testing.F) {
 		}
 		var d WireFields
 		d.traceUDP(b)
-		for _, report := range []WireFields{d, traceFixture(packet.IDLevelChunk, b), traceFixture(packet.IDPlayerAuthInput, b)} {
+		for _, report := range []WireFields{d, traceFixture(packet.IDLevelChunk, b), traceFixture(packet.IDPlayerAuthInput, b), traceFixture(packet.IDSubChunk, b), traceFixture(packet.IDClientCacheMissResponse, b)} {
 			end := 0
 			for _, s := range report.Spans {
 				if s.Offset < end || s.Length <= 0 || s.Offset+s.Length > len(b) {

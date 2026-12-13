@@ -8,6 +8,8 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Added
 
+- Follow indexed block changes, cache blobs, map pixels and optional field presence to original bytes in the viewer and `inspect --format fields`.
+
 - Reassemble captured RakNet reliable ordered messages with `inspect --format frames`. Inspect original fragment offsets, incomplete groups and conflicting duplicates.
 
 - Reconstruct observed block layers with `inspect --format world`. Trace each run to a source event and distinguish unknown positions from explicit air.

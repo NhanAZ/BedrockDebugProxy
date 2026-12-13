@@ -1,0 +1,7 @@
+# AUDIT-0312 - Resolve nested wire destinations
+
+The [reader study](../research/wire-fields.md#nested-wire-destinations) records why addresses must be resolved after slice allocation. Extend internal/bedrock, inspect help, wire field guidance, viewer detail coverage and the embedded limit message. No new dependency, network behavior, capture fields, imported code or archive change. Counts through temporary variables remain gaps. Search depth, visited values, pending reads and emitted spans are bounded. The optional adapter relies on the pinned codec's set and val field names.
+
+Formatting, tools/quality.ps1 -Race, staged whitespace checks, focused tests, HTTP detail assertions, pinned lint, all 14 frontend tests and the production build passed. Vite retained its inlineDynamicImports and bundle size warnings. The wire fuzzer completed 9907 executions over 26 seconds. A development Chrome check on synthetic data showed the SubChunk result at offset 18, the absent payload flag at 19 and pixel eight across the hex group boundary with both hex and ASCII highlights. The console was clean. Repeat against a stamped build. Preserve the original private packet body and offsets for any discrepancy. No public, retail, remote CI or release checks.
+
+Both executables built at efebdb8747e492fcccd96fe39db22e27d16743c3. A fresh Golem exchange verified world and map output. TShark matched 91 UDP payloads. Independent parsing matched the four-part and 31-part messages, SHA-256 digests and fragment offsets among 74 frames and 41 messages.

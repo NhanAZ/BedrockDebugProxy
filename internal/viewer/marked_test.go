@@ -9,15 +9,19 @@ import (
 	"testing"
 
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
-func TestDatagramDetailSpans(t *testing.T) {
+func TestDatagramAndNestedDetailSpans(t *testing.T) {
 	root := t.TempDir()
-	rec, err := capture.New(root, capture.Options{})
+	rec, err := capture.New(root, capture.Options{GeneratorName: "bedrock-debug-proxy", Values: map[string]string{"protocol_id": "2259"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := rec.Record(t.Context(), capture.Record{Event: capture.Event{Kind: "transport.datagram"}, Raw: []byte{0x84, 1, 2, 3}, Representation: "raknet_udp_payload"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rec.Record(t.Context(), capture.Record{Event: capture.Event{Kind: "packet.raw", Packet: &capture.PacketInfo{ID: packet.IDClientCacheMissResponse}, Direction: capture.DirectionServerToClient}, Raw: []byte{1, 4, 0, 0, 0, 0, 0, 0, 0, 1, 42}, Representation: "bedrock_packet_payload"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := rec.Close("closed", nil); err != nil {
@@ -30,6 +34,11 @@ func TestDatagramDetailSpans(t *testing.T) {
 	w := httptest.NewRecorder()
 	v.Handler("demo").ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), "GET", "/demo/api/events/1", nil))
 	if w.Code != 200 || !bytes.Contains(w.Body.Bytes(), []byte(`"path":"/Sequence"`)) {
+		t.Fatal(w.Body.String())
+	}
+	w = httptest.NewRecorder()
+	v.Handler("demo").ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), "GET", "/demo/api/events/2", nil))
+	if w.Code != 200 || !bytes.Contains(w.Body.Bytes(), []byte(`"path":"/Blobs/0/Payload","offset":9,"length":2`)) {
 		t.Fatal(w.Body.String())
 	}
 }

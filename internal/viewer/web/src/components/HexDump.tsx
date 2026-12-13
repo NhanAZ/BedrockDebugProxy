@@ -206,7 +206,7 @@ function SearchableHex({ bytes, lines, fields }: { bytes: Uint8Array; lines: Hex
         {fields && <div className="min-w-0 space-y-1 text-xs">
           <p className="text-muted-foreground">
             {fields.packet ?? "Wire fields"} · {fields.linked_bytes} of {fields.size} bytes linked
-            {fields.limited && " · First 256 fields only"}
+            {fields.limited && " · Trace limit reached"}
           </p>
           {fields.issue && <p className="break-words text-amber-600 dark:text-amber-400">{fields.issue}</p>}
           {fields.spans.length > 0 && <select aria-label="Highlight wire field"

@@ -3,8 +3,11 @@ package bedrock
 import (
 	"bytes"
 	"fmt"
+	"image/color"
 	"reflect"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
 	"github.com/go-gl/mathgl/mgl32"
@@ -93,7 +96,8 @@ func tracePacket(e capture.Event) packet.Packet {
 		*packet.SetHealth, *packet.SetDifficulty, *packet.SetPlayerGameType, *packet.Respawn, *packet.ModalFormRequest,
 		*packet.Login, *packet.ClientCacheStatus, *packet.ServerToClientHandshake, *packet.ClientToServerHandshake,
 		*packet.PacketViolationWarning, *packet.PlayerAuthInput,
-		*packet.Transfer, *packet.Disconnect, *packet.UpdateSubChunkBlocks:
+		*packet.Transfer, *packet.Disconnect, *packet.UpdateSubChunkBlocks,
+		*packet.ClientCacheMissResponse, *packet.ClientCacheBlobStatus, *packet.SubChunkRequest:
 		return p
 	}
 	return nil
@@ -110,9 +114,10 @@ func (f *WireFields) add(path, encoding string, start, length int, value string)
 
 type fieldReader struct {
 	*protocol.Reader
-	stream *bytes.Reader
-	fields map[any]string
-	result *WireFields
+	stream  *bytes.Reader
+	fields  map[any]string
+	result  *WireFields
+	pending []pendingRead
 }
 
 func (f *WireFields) traceBody(p packet.Packet, raw []byte) {
@@ -124,6 +129,7 @@ func (f *WireFields) traceBody(p packet.Packet, raw []byte) {
 		}
 	}()
 	obj := reflect.ValueOf(p).Elem()
+	defer r.resolveNested(obj)
 	for i := 0; i < obj.NumField(); i++ {
 		field := obj.Field(i)
 		if !field.CanInterface() {
@@ -147,19 +153,103 @@ func traceRead[T any](r *fieldReader, x *T, encoding string, read func(*T)) {
 	before := r.stream.Len()
 	read(x)
 	path, ok := r.fields[x]
-	if !ok {
+	if !ok && len(r.pending) >= maxSpans {
+		r.result.Limited = true
 		return
 	}
 	var value string
 	switch v := any(*x).(type) {
 	case string:
 		value = fmt.Sprintf("%d UTF-8 bytes", len(v))
+	case color.RGBA:
+		value = fmt.Sprintf("RGBA(%d,%d,%d,%d)", v.R, v.G, v.B, v.A)
 	case []byte:
 		value = fmt.Sprintf("%d bytes", len(v))
 	default:
 		value = fmt.Sprint(v)
 	}
-	r.result.add(path, encoding, int(r.result.Size)-before, before-r.stream.Len(), value)
+	offset, length := int(r.result.Size)-before, before-r.stream.Len()
+	if !ok {
+		r.pending = append(r.pending, pendingRead{reflect.ValueOf(x), WireSpan{Offset: offset, Length: length, Encoding: encoding, Value: value}})
+		return
+	}
+	r.result.add(path, encoding, offset, length, value)
+}
+
+type pendingRead struct {
+	dest reflect.Value
+	span WireSpan
+}
+
+// Slice storage only exists after the codec reads the count. Keep actual
+// pointers alive and compare them by type and identity after allocation.
+func (r *fieldReader) resolveNested(obj reflect.Value) {
+	if len(r.pending) == 0 {
+		return
+	}
+	candidates := make(map[uintptr][]int, len(r.pending))
+	for i, p := range r.pending {
+		key := p.dest.Pointer()
+		candidates[key] = append(candidates[key], i)
+	}
+	budget := 4 * maxSpans
+	var visit func(reflect.Value, string, int)
+	visit = func(v reflect.Value, path string, depth int) {
+		if budget == 0 || depth > 8 {
+			r.result.Limited = true
+			return
+		}
+		budget--
+		if v.CanAddr() {
+			addr := v.Addr()
+			matched := false
+			for _, i := range candidates[addr.Pointer()] {
+				read := &r.pending[i]
+				if addr.Equal(read.dest) {
+					read.span.Path = path
+					matched = true
+				}
+			}
+			if matched {
+				return
+			}
+		}
+		switch v.Kind() {
+		case reflect.Struct:
+			t := v.Type()
+			optional := t.PkgPath() == reflect.TypeFor[protocol.Optional[bool]]().PkgPath() && strings.HasPrefix(t.Name(), "Optional[")
+			for i := 0; i < v.NumField(); i++ {
+				field := t.Field(i)
+				switch {
+				case field.IsExported():
+					visit(v.Field(i), path+"/"+field.Name, depth+1)
+				case optional && field.Name == "set":
+					visit(v.Field(i), path+"/$present", depth+1)
+				case optional && field.Name == "val" && v.FieldByName("set").Bool():
+					visit(v.Field(i), path, depth+1)
+				}
+			}
+		case reflect.Slice, reflect.Array:
+			if v.Kind() == reflect.Slice && v.Type().Elem().Kind() == reflect.Uint8 {
+				return
+			}
+			for i := 0; i < v.Len(); i++ {
+				if budget == 0 {
+					r.result.Limited = true
+					break
+				}
+				visit(v.Index(i), path+"/"+strconv.Itoa(i), depth+1)
+			}
+		}
+	}
+	visit(obj, "", 0)
+	for _, p := range r.pending {
+		s := p.span
+		if s.Path != "" {
+			r.result.add(s.Path, s.Encoding, s.Offset, s.Length, s.Value)
+		}
+	}
+	slices.SortFunc(r.result.Spans, func(a, b WireSpan) int { return a.Offset - b.Offset })
 }
 
 // Inventory decoding depends on session state that a single body lacks.
@@ -173,22 +263,23 @@ func (r *fieldReader) StackRequestAction(*protocol.StackRequestAction) {
 	panic(r.result.Issue)
 }
 
-func (r *fieldReader) Uint8(x *uint8)      { traceRead(r, x, "Uint8", r.Reader.Uint8) }
-func (r *fieldReader) Int8(x *int8)        { traceRead(r, x, "Int8", r.Reader.Int8) }
-func (r *fieldReader) Uint16(x *uint16)    { traceRead(r, x, "Uint16", r.Reader.Uint16) }
-func (r *fieldReader) Int16(x *int16)      { traceRead(r, x, "Int16", r.Reader.Int16) }
-func (r *fieldReader) Int32(x *int32)      { traceRead(r, x, "Int32", r.Reader.Int32) }
-func (r *fieldReader) BEInt32(x *int32)    { traceRead(r, x, "BEInt32", r.Reader.BEInt32) }
-func (r *fieldReader) Uint32(x *uint32)    { traceRead(r, x, "Uint32", r.Reader.Uint32) }
-func (r *fieldReader) Uint64(x *uint64)    { traceRead(r, x, "Uint64", r.Reader.Uint64) }
-func (r *fieldReader) Int64(x *int64)      { traceRead(r, x, "Int64", r.Reader.Int64) }
-func (r *fieldReader) Float32(x *float32)  { traceRead(r, x, "Float32", r.Reader.Float32) }
-func (r *fieldReader) Float64(x *float64)  { traceRead(r, x, "Float64", r.Reader.Float64) }
-func (r *fieldReader) Bool(x *bool)        { traceRead(r, x, "Bool", r.Reader.Bool) }
-func (r *fieldReader) Varuint32(x *uint32) { traceRead(r, x, "Varuint32", r.Reader.Varuint32) }
-func (r *fieldReader) Varint32(x *int32)   { traceRead(r, x, "Varint32", r.Reader.Varint32) }
-func (r *fieldReader) Varint64(x *int64)   { traceRead(r, x, "Varint64", r.Reader.Varint64) }
-func (r *fieldReader) Varuint64(x *uint64) { traceRead(r, x, "Varuint64", r.Reader.Varuint64) }
+func (r *fieldReader) BEARGB(x *color.RGBA) { traceRead(r, x, "BEARGB", r.Reader.BEARGB) }
+func (r *fieldReader) Uint8(x *uint8)       { traceRead(r, x, "Uint8", r.Reader.Uint8) }
+func (r *fieldReader) Int8(x *int8)         { traceRead(r, x, "Int8", r.Reader.Int8) }
+func (r *fieldReader) Uint16(x *uint16)     { traceRead(r, x, "Uint16", r.Reader.Uint16) }
+func (r *fieldReader) Int16(x *int16)       { traceRead(r, x, "Int16", r.Reader.Int16) }
+func (r *fieldReader) Int32(x *int32)       { traceRead(r, x, "Int32", r.Reader.Int32) }
+func (r *fieldReader) BEInt32(x *int32)     { traceRead(r, x, "BEInt32", r.Reader.BEInt32) }
+func (r *fieldReader) Uint32(x *uint32)     { traceRead(r, x, "Uint32", r.Reader.Uint32) }
+func (r *fieldReader) Uint64(x *uint64)     { traceRead(r, x, "Uint64", r.Reader.Uint64) }
+func (r *fieldReader) Int64(x *int64)       { traceRead(r, x, "Int64", r.Reader.Int64) }
+func (r *fieldReader) Float32(x *float32)   { traceRead(r, x, "Float32", r.Reader.Float32) }
+func (r *fieldReader) Float64(x *float64)   { traceRead(r, x, "Float64", r.Reader.Float64) }
+func (r *fieldReader) Bool(x *bool)         { traceRead(r, x, "Bool", r.Reader.Bool) }
+func (r *fieldReader) Varuint32(x *uint32)  { traceRead(r, x, "Varuint32", r.Reader.Varuint32) }
+func (r *fieldReader) Varint32(x *int32)    { traceRead(r, x, "Varint32", r.Reader.Varint32) }
+func (r *fieldReader) Varint64(x *int64)    { traceRead(r, x, "Varint64", r.Reader.Varint64) }
+func (r *fieldReader) Varuint64(x *uint64)  { traceRead(r, x, "Varuint64", r.Reader.Varuint64) }
 func (r *fieldReader) ActorRuntimeID(x *uint64) {
 	traceRead(r, x, "ActorRuntimeID", r.Reader.ActorRuntimeID)
 }
