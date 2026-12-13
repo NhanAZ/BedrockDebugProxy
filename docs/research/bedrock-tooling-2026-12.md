@@ -18,6 +18,12 @@ The baseline was `NhanAZ/BedrockDebugProxy` at `9660366403c49d1ec1acc7152e6e9d20
 
 The stable tag `Mojang/bedrock-protocol-docs v1.26.70` resolved to [`c4d38cbcd57c2428306073643a07278142021f0f`](https://raw.githubusercontent.com/Mojang/bedrock-protocol-docs/c4d38cbcd57c2428306073643a07278142021f0f/json/NetworkSettingsPacket.json). Its `json/NetworkSettingsPacket.json` declares protocol 2259. HEAD `4ea9e4194e7d32ff0316a5567bbc2ec24313b2d5` describes 1.27.0-preview.22. The repository license refers to the Minecraft EULA. Keep the [reviewed stable baseline](protocol-1.26.70.md).
 
+## Revision and coverage check
+
+A second remote HEAD check matched all GitHub revisions above, including Mojang. Wireshark advanced to `51af9a74c9da34f86f48f5668dcd950b9f907e28`. A Git tree comparison confirmed identical blobs for the two Bedrock and RakNet dissectors, the CLI statistics tap and the five export files listed below. The original links still identify the reviewed content.
+
+The [offline inspection](../audits/AUDIT-0295-offline-inspection.md), [byte preview](../audits/AUDIT-0296-viewer-byte-search.md), [traffic snapshot](../audits/AUDIT-0299-filtered-viewer-traffic.md) and [exact filters](../audits/AUDIT-0300-viewer-filters.md) now cover complementary parts of those workflows. The browser and CLI can both select packet IDs and lengths. See the [stamped validation](../audits/AUDIT-0302-stamped-viewer-validation.md) for cross-checks and the remaining boundaries.
+
 ## Choice of observation boundary
 
 Extend the existing offline readers. A second recorder would duplicate sensitive material and a lossy buffer would change retention. Per [ADR 0001](../decisions/0001-capture-first-terminating-proxy.md) and [ADR 0020](../decisions/0020-golem-mcp.md), count each observation at its own boundary. In the local gophertunnel adapter, `minecraft/packet.go`, `conn.go` and `raw_packet.go` pass the header separately from the body to the observer. Raw packet blobs contain the body. Never invent missing UDP headers, header bytes, transaction IDs or decoder offsets. Changes to the bridge, packet mutation, replay and client hooking require separate review.
