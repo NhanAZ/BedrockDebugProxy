@@ -1,0 +1,15 @@
+# AUDIT-0298 - Verify offline inspection and viewer integration
+
+Documentation only. No runtime impact. This record covers the clean Windows build of `ddd9d6899daac737a6523cb9bdb0b335ad900e17` after [the CLI work](AUDIT-0295-offline-inspection.md), [preview controls](AUDIT-0296-viewer-byte-search.md) and [browser corrections](AUDIT-0297-viewer-preview-corrections.md). The [source review](../research/bedrock-tooling-2026-12.md) now links to each sampled repository's exact source. All twelve linked files including the Mojang stable schema matched the Git blob IDs at the stated revisions.
+
+## Validation
+
+- The runtime passed `tools/quality.ps1 -Race`. Built the stamped producer and archive companion. The producer reports Bedrock 1.26.70 and protocol 2259. Stamped external verification and Golem MCP checks passed with `BPA_TEST_BEDROCK_DEBUG_PROXY` and `BPA_TEST_GOLEM_MCP=1`. The importer and producer contract are unchanged.
+- Repeated the synthetic TShark 5.0.0 check on the stamped executable. The four payloads produced six frames. Offsets, nanosecond timestamps and every reassembled byte agreed. The 30000-event early-limit check repeated with equal output and median 141 ms at baseline and 82 ms on the stamped build over five measured runs each.
+- A separate seeded synthetic comparison covered 18 raw blob exports, 75 full byte searches and three interval reports. Results matched independent byte and length comparisons, including the boundaries on both sides of 128 KiB.
+- In an isolated Chrome context on loopback, used a generated four-event fixture. Opened the direction menu, confirmed two active nonce-bearing styles, filtered and reset the list, selected a decoded event and checked its dimension. A three-byte hex query at offset 15 highlighted both digits of all three bytes across two rows. Enter and Shift+Enter stepped between overlapping matches at offsets 15 and 17. Switching byte order changed the 16-bit unsigned value from 25185 to 24930. UTF-8 search found the multibyte character at byte 20. Offset 0x10 selected byte 16. Escape cleared the input. Empty and 65536-byte capped previews were marked correctly.
+- In a separate live viewer, Follow live advanced selection when a second complete event arrived. Appending the remaining two events and finalizing the manifest changed the view to Verified with four rows. Both pages had zero Chrome console warnings or errors after the fix. The synthetic fixtures used generated test bytes and no private server session.
+
+## Limits
+
+No real client, public server, retail rendering, other browser engine or release validation was exercised. No publication or remote CI was requested. Compared with v0.7.0, the additional offline reader and viewer changes justify an integration checkpoint before independent transport work. Release readiness still requires the full exact-revision gate. A future local-server check can compare filtered packet counts and exported body digests against a closed authorized session. Preserve any differing sequence numbers and verification diagnostics privately.
