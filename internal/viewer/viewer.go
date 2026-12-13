@@ -385,25 +385,98 @@ func (v *Viewer) serveSession(writer http.ResponseWriter) {
 
 type eventFilter struct {
 	query, direction, kind, packet, channel string
+	stage, status, connection               string
+	packetID, from, to                      *uint64
+	minBytes, maxBytes, hop                 *int64
 	problems                                bool
 }
 
-func parseEventFilter(r *http.Request) eventFilter {
+func parseEventFilter(r *http.Request) (eventFilter, error) {
 	q := r.URL.Query()
-	return eventFilter{
-		query:     strings.ToLower(strings.TrimSpace(q.Get("q"))),
-		direction: q.Get("direction"),
-		kind:      q.Get("kind"),
-		packet:    q.Get("packet"),
-		channel:   q.Get("channel"),
-		problems:  q.Get("problems") == "true",
+	f := eventFilter{
+		query:      strings.ToLower(strings.TrimSpace(q.Get("q"))),
+		direction:  q.Get("direction"),
+		kind:       q.Get("kind"),
+		packet:     q.Get("packet"),
+		channel:    q.Get("channel"),
+		stage:      q.Get("stage"),
+		connection: q.Get("connection"),
+		status:     q.Get("decode_status"),
+		problems:   q.Get("problems") == "true",
 	}
+	for _, field := range []struct {
+		name    string
+		bits    int
+		minimum uint64
+		dst     **uint64
+	}{
+		{"packet_id", 32, 0, &f.packetID},
+		{"from_sequence", 64, 1, &f.from},
+		{"to_sequence", 64, 1, &f.to},
+	} {
+		value := q.Get(field.name)
+		if value == "" {
+			continue
+		}
+		base := 10
+		if field.name == "packet_id" && strings.HasPrefix(value, "0x") {
+			base, value = 16, value[2:]
+		}
+		n, err := strconv.ParseUint(value, base, field.bits)
+		if err != nil || n < field.minimum {
+			return eventFilter{}, fmt.Errorf("invalid %s", field.name)
+		}
+		*field.dst = &n
+	}
+	for _, field := range []struct {
+		name    string
+		minimum int64
+		dst     **int64
+	}{
+		{"min_bytes", 0, &f.minBytes},
+		{"max_bytes", 0, &f.maxBytes},
+		{"hop", 1, &f.hop},
+	} {
+		value := q.Get(field.name)
+		if value == "" {
+			continue
+		}
+		n, err := strconv.ParseInt(value, 10, 64)
+		if err != nil || value[0] < '0' || value[0] > '9' || n < field.minimum {
+			return eventFilter{}, fmt.Errorf("invalid %s", field.name)
+		}
+		*field.dst = &n
+	}
+	if f.from != nil && f.to != nil && *f.from > *f.to {
+		return eventFilter{}, errors.New("from_sequence exceeds to_sequence")
+	}
+	if f.minBytes != nil && f.maxBytes != nil && *f.minBytes > *f.maxBytes {
+		return eventFilter{}, errors.New("min_bytes exceeds max_bytes")
+	}
+	return f, nil
 }
 
-func (f eventFilter) matches(row *eventIndex) bool {
+func (f *eventFilter) matches(row *eventIndex) bool {
+	if f.from != nil && row.Sequence < *f.from || f.to != nil && row.Sequence > *f.to ||
+		f.hop != nil && int64(row.Hop) != *f.hop || f.stage != "" && row.Stage != f.stage ||
+		f.connection != "" && row.connection != f.connection {
+		return false
+	}
+	if f.packetID != nil || f.status != "" || f.packet != "" {
+		p := row.Packet
+		if p == nil || f.packetID != nil && uint64(p.ID) != *f.packetID ||
+			f.status != "" && p.DecodeStatus != f.status || f.packet != "" && p.Name != f.packet {
+			return false
+		}
+	}
+	if f.minBytes != nil || f.maxBytes != nil {
+		if row.Blob == nil || f.minBytes != nil && row.Blob.Size < *f.minBytes ||
+			f.maxBytes != nil && row.Blob.Size > *f.maxBytes {
+			return false
+		}
+	}
 	return (f.direction == "" || string(row.Direction) == f.direction) &&
 		(f.kind == "" || row.Kind == f.kind) && (f.channel == "" || row.Channel == f.channel) &&
-		(f.packet == "" || row.Packet != nil && row.Packet.Name == f.packet) &&
 		(!f.problems || row.Problem) && (f.query == "" || strings.Contains(row.search, f.query))
 }
 
@@ -425,7 +498,11 @@ func (v *Viewer) serveEvents(writer http.ResponseWriter, request *http.Request) 
 		writeAPIError(writer, http.StatusBadRequest, err)
 		return
 	}
-	filter := parseEventFilter(request)
+	filter, err := parseEventFilter(request)
+	if err != nil {
+		writeAPIError(writer, http.StatusBadRequest, err)
+		return
+	}
 	tail := request.URL.Query().Get("tail") == "true"
 
 	matched := make([]Row, 0, limit)

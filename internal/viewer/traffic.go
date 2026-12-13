@@ -64,6 +64,11 @@ func (b *trafficBucket) add(row *eventIndex, offset int) {
 // Compute a point-in-time snapshot on demand. No payloads are read and
 // event pagination does not constrain the selection.
 func (v *Viewer) serveTraffic(w http.ResponseWriter, r *http.Request) {
+	filter, err := parseEventFilter(r)
+	if err != nil {
+		writeAPIError(w, http.StatusBadRequest, err)
+		return
+	}
 	if err := v.Refresh(); err != nil {
 		writeAPIError(w, http.StatusInternalServerError, err)
 		return
@@ -91,7 +96,6 @@ func (v *Viewer) serveTraffic(w http.ResponseWriter, r *http.Request) {
 		name, status string
 	}
 	packets := make(map[packetKey]*trafficPacket)
-	filter := parseEventFilter(r)
 	for i := range rows {
 		if i%4096 == 0 && r.Context().Err() != nil {
 			return

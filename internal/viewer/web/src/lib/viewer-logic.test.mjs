@@ -6,6 +6,7 @@ import {
   buildVerificationStatusText,
   classifyRow,
   computePageState,
+  exactFilterError,
   formatBytes,
   formatDuration,
   formatHexDump,
@@ -75,6 +76,19 @@ test("classifyRow preserves pending-decode gold classification over error red", 
   assert.equal(classifyRow({ problem: true, packet: { decode_status: "decode_error" } }), "problem");
   assert.equal(classifyRow({ problem: true, packet: null }), "problem");
   assert.equal(classifyRow({ problem: false, packet: { decode_status: "decoded" } }), "normal");
+});
+
+test("exact filters keep zero, unsigned sequences and literal connection IDs", () => {
+  const exact = { packet_id: "0x0", min_bytes: "0", to_sequence: "18446744073709551615", connection: "A&B", tail: "true" };
+  assert.equal(exactFilterError(exact), "");
+  assert.equal(buildFilterQuery({ offset: 0, limit: 1, exact }),
+    "offset=0&limit=1&packet_id=0x0&min_bytes=0&to_sequence=18446744073709551615&connection=A%26B");
+  for (const invalid of [
+    { packet_id: "0x" }, { packet_id: "1e3" }, { packet_id: "4294967296" }, { hop: "0" },
+    { from_sequence: "9007199254740993", to_sequence: "9007199254740992" },
+    { min_bytes: "1", max_bytes: "0" }, { max_bytes: "9223372036854775808" },
+    { min_bytes: "0x10" }, { to_sequence: "18446744073709551616" },
+  ]) assert.ok(exactFilterError(invalid));
 });
 
 test("buildFilterQuery omits empty values and sets tail only when live and following", () => {

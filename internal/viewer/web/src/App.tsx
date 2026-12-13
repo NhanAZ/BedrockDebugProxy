@@ -29,6 +29,7 @@ const EMPTY_FILTERS: FilterState = {
   packet: "",
   kind: "",
   channel: "",
+  exact: {},
   problems: false,
 };
 
@@ -197,12 +198,7 @@ export function App() {
         const query = buildFilterQuery({
           offset: useOffset,
           limit: useLimit,
-          search: useFilters.search,
-          direction: useFilters.direction,
-          packet: useFilters.packet,
-          kind: useFilters.kind,
-          channel: useFilters.channel,
-          problems: useFilters.problems,
+          ...useFilters,
           live: useLive,
           follow: useFollow,
         });
@@ -217,7 +213,8 @@ export function App() {
         const end = Math.min(result.offset + result.rows.length, result.total);
         const prefix = useLive ? "Live" : "Showing";
         setStatusMessage(
-          `${prefix} ${formatCount(start)}-${formatCount(end)} of ${formatCount(result.total)} matching events`,
+          result.total === 1 ? `${prefix} 1 matching event`
+            : `${prefix} ${formatCount(start)}-${formatCount(end)} of ${formatCount(result.total)} matching events`,
         );
 
         if (followNewest) {
@@ -323,8 +320,8 @@ export function App() {
       setOffset(0);
       stateRef.current.offset = 0;
 
+      window.clearTimeout(searchDebounceRef.current);
       if (key === "search") {
-        window.clearTimeout(searchDebounceRef.current);
         if (String(value) === "") {
           void loadEvents({
             preserveSelection: false,
@@ -516,6 +513,7 @@ export function App() {
       filters.packet ||
       filters.kind ||
       filters.channel ||
+      Object.keys(filters.exact).length ||
       filters.problems,
   );
 

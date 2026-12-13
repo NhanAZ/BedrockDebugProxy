@@ -8,6 +8,10 @@ import { fetchTraffic } from "@/lib/api";
 import { buildFilterQuery, flowMeta, formatBytes, formatCount, formatDuration } from "@/lib/logic";
 import type { TrafficBucket, TrafficSeries, TrafficSnapshot } from "@/types/capture";
 
+function quantity(n: number, unit: string) {
+  return `${formatCount(n)} ${unit}${n === 1 ? "" : "s"}`;
+}
+
 interface TrafficProps {
   filters: FilterState;
   onJump: (sequence: number, offset: number) => void;
@@ -57,7 +61,7 @@ export function TrafficSheet({ filters, onJump }: TrafficProps) {
         <div className="themed-scroll flex-1 space-y-4 overflow-auto p-5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span role="status" className="text-muted-foreground">
-              {snapshot ? `${formatCount(snapshot.observations)} traffic observations in ${formatCount(snapshot.matched)} matching events`
+              {snapshot ? `${quantity(snapshot.observations, "traffic observation")} in ${quantity(snapshot.matched, "matching event")}`
                 : error ? "Snapshot unavailable" : "Counting observations..."}
             </span>
             <Button variant="outline" size="sm" onClick={refresh}><RefreshCw />Refresh</Button>
@@ -134,7 +138,7 @@ function GroupChart({ series, interval, jump }: {
         <div className="flex h-32 items-stretch gap-px border-b bg-muted/30 px-1 pt-2">
           {buckets.map((bucket, i) => (
             <button key={i} type="button" aria-pressed={i === focus}
-              aria-label={`${at(i)} to ${at(i + 1)}, ${bucket.events} events${references ? `, ${bucket.bytes} bytes` : ""}`}
+              aria-label={`${at(i)} to ${at(i + 1)}, ${quantity(bucket.events, "event")}${references ? `, ${quantity(bucket.bytes, "byte")}` : ""}`}
               className="flex min-w-0 flex-1 cursor-pointer items-end justify-center hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring"
               onClick={() => setSelected(i)}>
               <span className={`w-full max-w-12 rounded-t-sm ${i === focus ? "bg-amber-500" : "bg-sky-500"}`}
@@ -144,18 +148,18 @@ function GroupChart({ series, interval, jump }: {
         </div>
         <div className="flex justify-between text-[11px] text-muted-foreground">
           <span>0 ms</span>
-          <span>Peak {formatCount(peak)} {metric}</span>
+          <span>Peak {quantity(peak, metric === "bytes" ? "byte" : "event")}</span>
           <span>{at(buckets.length)}</span>
         </div>
         <div aria-live="polite" className="flex flex-wrap items-center justify-between gap-1 font-mono text-[11px]">
-          <span>{at(focus)} to {at(focus + 1)} · {formatCount(item.events)} events{references > 0 && ` · ${formatCount(item.bytes)} B`}</span>
+          <span>{at(focus)} to {at(focus + 1)} · {quantity(item.events, "event")}{references > 0 && ` · ${formatCount(item.bytes)} B`}</span>
           {item.events > 0 && <Button size="sm" variant="outline" onClick={() => jump(item)}>Go to #{item.first_sequence}</Button>}
         </div>
       </section>
 
       {histogram ? (
         <section aria-label="Blob length distribution" className="space-y-2 border-t pt-3">
-          <h3 className="font-semibold">Blob lengths · {formatCount(references)} references</h3>
+          <h3 className="font-semibold">Blob lengths · {quantity(references, "reference")}</h3>
           {Object.entries(histogram).map(([bin, count]) => {
             const n = BigInt(bin);
             const low = n === 0n ? 0n : 1n << (n - 1n);
@@ -170,7 +174,7 @@ function GroupChart({ series, interval, jump }: {
               </div>
             );
           })}
-          <p className="text-muted-foreground">Repeated references count each time. {formatCount(series.events - references)} events have no blob.</p>
+          <p className="text-muted-foreground">Repeated references count each time. Events without a blob · {formatCount(series.events - references)}</p>
         </section>
       ) : <p className="text-muted-foreground">No blob lengths recorded in this group.</p>}
 

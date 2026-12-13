@@ -1,8 +1,9 @@
 import * as React from "react";
-import { AlertTriangle, RotateCcw, Search, X } from "lucide-react";
+import { AlertTriangle, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -13,7 +14,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { FacetCombobox } from "@/components/FacetCombobox";
 import { TrafficSheet } from "@/components/TrafficSheet";
-import { flowMeta } from "@/lib/logic";
+import { exactFields, exactFilterError, flowMeta } from "@/lib/logic";
 import { cn } from "@/lib/utils";
 import type { FilterValues } from "@/types/capture";
 
@@ -23,6 +24,7 @@ export interface FilterState {
   packet: string;
   kind: string;
   channel: string;
+  exact: Record<string, string>;
   problems: boolean;
 }
 
@@ -73,7 +75,8 @@ export function FilterBar({
     activeChips.push({ key: "problems", label: "problems only", resetValue: false });
   }
 
-  const hasActiveFilters = activeChips.length > 0;
+  const filterCount = activeChips.length + Object.keys(filters.exact).length;
+  const hasActiveFilters = filterCount > 0;
 
   return (
     <section
@@ -110,6 +113,7 @@ export function FilterBar({
           )}
         </div>
 
+        <ExactFilters values={filters.exact} onApply={(next) => onChangeFilter("exact", next)} />
         <TrafficSheet filters={filters} onJump={onJump} />
         <Button
           id="problems"
@@ -156,7 +160,7 @@ export function FilterBar({
           <span>Reset</span>
           {hasActiveFilters && (
             <Badge variant="secondary" className="px-1 py-0 text-[10px] font-mono tabular-nums">
-              {activeChips.length}
+              {filterCount}
             </Badge>
           )}
         </Button>
@@ -227,8 +231,20 @@ export function FilterBar({
       </div>
 
       {hasActiveFilters && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+        <div className="themed-scroll flex max-h-16 flex-wrap items-center gap-1.5 overflow-auto pt-0.5">
           <span className="text-[11px] text-muted-foreground mr-0.5">Active:</span>
+          {exactFields.map(([key, label]) => filters.exact[key] && (
+            <button key={key} type="button" aria-label={`Remove ${label} filter`}
+              className="inline-flex max-w-full items-center gap-1 rounded-full border bg-secondary/70 px-2 py-0.5 font-mono text-[10px] hover:bg-secondary cursor-pointer"
+              onClick={() => {
+                const next = { ...filters.exact };
+                delete next[key];
+                onChangeFilter("exact", next);
+              }}>
+              <span className="truncate">{label}: {filters.exact[key]}</span>
+              <X className="size-2.5 shrink-0 opacity-70" />
+            </button>
+          ))}
           {activeChips.map((chip) => (
             <button
               key={chip.key}
@@ -243,5 +259,53 @@ export function FilterBar({
         </div>
       )}
     </section>
+  );
+}
+
+function ExactFilters({ values, onApply }: {
+  values: FilterState["exact"];
+  onApply: (values: FilterState["exact"]) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const [error, setError] = React.useState("");
+  return (
+    <Popover open={open} onOpenChange={(next) => { setError(""); setOpen(next); }}>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm" className="h-8"><SlidersHorizontal />Exact filters</Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" aria-label="Exact filters" collisionPadding={8}
+        className="themed-scroll max-h-[var(--radix-popover-content-available-height)] w-88 max-w-[calc(100vw-1rem)] overflow-auto p-4">
+        <form className="grid grid-cols-2 gap-3 text-xs" autoComplete="off" onSubmit={(event) => {
+          event.preventDefault();
+          const form = new FormData(event.currentTarget);
+          const next: FilterState["exact"] = {};
+          for (const [key] of exactFields) {
+            const value = String(form.get(key) ?? "").trim();
+            if (value) next[key] = value;
+          }
+          const message = exactFilterError(next);
+          if (message) { setError(message); return; }
+          onApply(next);
+          setOpen(false);
+        }}>
+          <p className="col-span-2 text-muted-foreground">
+            Combine exact values and inclusive ranges. Byte limits require a blob. Leave fields blank for any value.
+          </p>
+          {exactFields.map(([key, label]) => {
+            const numeric = key.endsWith("_bytes") || key.endsWith("_sequence") || key === "hop";
+            return (
+              <label key={key} className={cn("space-y-1", key === "connection" && "col-span-2")}>
+                <span>{label}</span>
+                <Input name={key} defaultValue={values[key]} inputMode={numeric ? "numeric" : "text"}
+                  placeholder={key === "packet_id" ? "Decimal or 0x hex" : undefined} />
+              </label>
+            );
+          })}
+          {error && <p className="col-span-2 text-destructive" role="alert">{error}</p>}
+          <Button type="button" variant="outline" size="sm" onClick={() => { onApply({}); setOpen(false); }}>Clear exact</Button>
+          <Button type="submit" size="sm">Apply filters</Button>
+        </form>
+      </PopoverContent>
+    </Popover>
   );
 }

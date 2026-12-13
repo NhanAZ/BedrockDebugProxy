@@ -65,6 +65,8 @@ export function classifyRow(row: {
   problem?: boolean;
   packet?: { decode_status?: string } | null;
 }): "pending" | "problem" | "normal";
+export const exactFields: [string, string][];
+export function exactFilterError(values: Record<string, string>): string;
 export function buildFilterQuery(params: {
   offset: number;
   limit: number;
@@ -73,6 +75,7 @@ export function buildFilterQuery(params: {
   packet?: string;
   kind?: string;
   channel?: string;
+  exact?: Record<string, string>;
   problems?: boolean;
   live?: boolean;
   follow?: boolean;

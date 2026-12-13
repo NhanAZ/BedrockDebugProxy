@@ -116,8 +116,48 @@ export function classifyRow(row) {
   return "normal";
 }
 
+export const exactFields = [
+  ["packet_id", "Packet ID"],
+  ["hop", "Hop"],
+  ["min_bytes", "Minimum bytes"],
+  ["max_bytes", "Maximum bytes"],
+  ["from_sequence", "First sequence"],
+  ["to_sequence", "Last sequence"],
+  ["stage", "Stage"],
+  ["decode_status", "Decode status"],
+  ["connection", "Connection ID"],
+];
+
+// Keep integers as strings on the wire, even above Number.MAX_SAFE_INTEGER.
+export function exactFilterError(values) {
+  for (const [key, label] of exactFields) {
+    const value = values[key];
+    if (!value) continue;
+    if (key === "connection" || key === "stage" || key === "decode_status") continue;
+    if (value.length > 32) return `Use at most 32 characters for ${label}.`;
+    if (key === "packet_id") {
+      if (!/^(?:[0-9]+|0x[0-9a-fA-F]+)$/.test(value) || BigInt(value) > 0xffffffffn) {
+        return "Enter a 32-bit packet ID in decimal or 0x hex.";
+      }
+    } else if (key.endsWith("_bytes") || key.endsWith("_sequence") || key === "hop") {
+      const max = key.endsWith("_sequence") ? 0xffffffffffffffffn : 0x7fffffffffffffffn;
+      const min = key.endsWith("_bytes") ? 0n : 1n;
+      if (!/^[0-9]+$/.test(value) || BigInt(value) < min || BigInt(value) > max) {
+        return `${label} must be an integer from ${min} to ${max}.`;
+      }
+    }
+  }
+  if (values.min_bytes && values.max_bytes && BigInt(values.min_bytes) > BigInt(values.max_bytes)) {
+    return "Minimum bytes cannot exceed maximum bytes.";
+  }
+  if (values.from_sequence && values.to_sequence && BigInt(values.from_sequence) > BigInt(values.to_sequence)) {
+    return "First sequence cannot exceed last sequence.";
+  }
+  return "";
+}
+
 /**
- * Builds the query string for GET /api/events.
+ * Builds the shared event and traffic query.
  * @param {{
  *   offset: number,
  *   limit: number,
@@ -126,6 +166,7 @@ export function classifyRow(row) {
  *   packet?: string,
  *   kind?: string,
  *   channel?: string,
+ *   exact?: Record<string, string>,
  *   problems?: boolean,
  *   live?: boolean,
  *   follow?: boolean,
@@ -143,6 +184,7 @@ export function buildFilterQuery(params) {
     ["packet", params.packet],
     ["kind", params.kind],
     ["channel", params.channel],
+    ...exactFields.map(([key]) => [key, params.exact?.[key]]),
   ];
   for (const [key, raw] of fields) {
     const trimmed = typeof raw === "string" ? raw.trim() : "";

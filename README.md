@@ -45,7 +45,7 @@ Replace `<CAPTURE>` with the printed capture directory.
 .\bin\bedrock-debug-proxy.exe analyze "<CAPTURE>"
 ```
 
-The viewer provides filters, decoded fields, raw JSON, and blob previews. Open **Traffic** to explore packet counts, byte totals and size distributions across all matching pages, then jump to an event. Use `view --live` for an open session. Use `help inspect` for field and byte searches, CSV, selected raw bytes and Wireshark PCAPNG output. See [analysis and export](docs/analysis-and-export.md) for examples and binary export precautions.
+The viewer provides filters, decoded fields, raw JSON, and blob previews. Use **Exact filters** to isolate a packet ID, connection, hop, stage, decode status, sequence range or blob size. Open **Traffic** to explore packet counts, byte totals and size distributions across all matching pages, then jump to an event. Use `view --live` for an open session. Use `help inspect` for field and byte searches, CSV, selected raw bytes and Wireshark PCAPNG output. See [analysis and export](docs/analysis-and-export.md) for examples and binary export precautions.
 
 ## Headless control and pack archives
 

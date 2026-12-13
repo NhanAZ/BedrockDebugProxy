@@ -10,6 +10,50 @@ import (
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
 )
 
+func TestExactEventAndTrafficFilters(t *testing.T) {
+	v := &Viewer{}
+	for _, e := range []capture.Event{
+		{Sequence: 1, Packet: &capture.PacketInfo{ID: 0}, Blob: &capture.BlobRef{}},
+		{Sequence: 2, Packet: &capture.PacketInfo{ID: 0}},
+		{Sequence: 3, Blob: &capture.BlobRef{}},
+		{Sequence: 4, Hop: 2, Stage: "input", ConnectionID: "A&B", Packet: &capture.PacketInfo{ID: 10, DecodeStatus: "unknown"}, Blob: &capture.BlobRef{Size: 27}},
+		{Sequence: 5, Hop: 1, Stage: "out", ConnectionID: "B", Packet: &capture.PacketInfo{ID: 10, DecodeStatus: "decoded"}, Blob: &capture.BlobRef{Size: 28}},
+	} {
+		e.Kind = "packet.raw"
+		v.rows = append(v.rows, makeRow(e))
+	}
+	h := v.Handler("demo")
+	for _, endpoint := range []string{"events", "traffic"} {
+		for query, count := range map[string]int{
+			"packet_id=0": 2, "max_bytes=0": 2, "packet_id=0&min_bytes=0": 1,
+			"packet_id=0xa": 2, "packet_id=010": 2, "hop=1": 1,
+			"stage=input": 1, "decode_status=unknown": 1, "connection=A%26B": 1,
+			"from_sequence=4&to_sequence=4": 1, "min_bytes=27&max_bytes=27": 1,
+			"packet_id=0xa&hop=2&stage=input&decode_status=unknown&connection=A%26B&q=UNKNOWN": 1,
+			"packet_id=0&hop=2": 0, "packet_id=4294967295": 0, "from_sequence=18446744073709551615": 0,
+			"packet_id=0x": -1, "packet_id=4294967296": -1, "packet_id=-1": -1, "hop=-1": -1,
+			"max_bytes=9223372036854775808": -1, "min_bytes=1&max_bytes=0": -1,
+			"from_sequence=5&to_sequence=4": -1, "to_sequence=0": -1, "hop=0": -1, "min_bytes=0x1": -1,
+		} {
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/demo/api/"+endpoint+"?"+query, nil))
+			if count < 0 {
+				if w.Code != http.StatusBadRequest {
+					t.Errorf("%s %s: expected 400, got %d", endpoint, query, w.Code)
+				}
+				continue
+			}
+			var result struct {
+				Total   int `json:"total"`
+				Matched int `json:"matched"`
+			}
+			if err := json.Unmarshal(w.Body.Bytes(), &result); w.Code != 200 || err != nil || result.Total+result.Matched != count {
+				t.Errorf("%s %s: want %d matches, got %d %+v %v", endpoint, query, count, w.Code, result, err)
+			}
+		}
+	}
+}
+
 func TestFilteredTraffic(t *testing.T) {
 	v := &Viewer{}
 	raw := capture.Event{

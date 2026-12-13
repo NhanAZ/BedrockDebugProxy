@@ -69,6 +69,8 @@ export const classifyRow: (row: {
   problem?: boolean;
   packet?: { decode_status?: string } | null;
 }) => "pending" | "problem" | "normal" = rawLogic.classifyRow;
+export const exactFields: string[][] = rawLogic.exactFields;
+export const exactFilterError: (values: Record<string, string>) => string = rawLogic.exactFilterError;
 export const buildFilterQuery: (params: {
   offset: number;
   limit: number;
@@ -77,6 +79,7 @@ export const buildFilterQuery: (params: {
   packet?: string;
   kind?: string;
   channel?: string;
+  exact?: Record<string, string>;
   problems?: boolean;
   live?: boolean;
   follow?: boolean;
