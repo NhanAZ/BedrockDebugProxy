@@ -147,6 +147,19 @@ if ($report.tiles.Count -gt 0) {
 
 `observations` counts selected map packets. `metadata_only` counts packets without a texture. Missing or unsupported bodies, bodies larger than 1 MiB, decode errors, unread bytes and incomplete or out-of-bounds regions are listed in `rejected` by sequence with a reason. The command warns on stderr and returns the usable report with exit 0. It fails on a blob integrity error or if the selection exceeds 65536 observations or 128 tiles. Narrow the filters in that case. See the [protocol evidence and limits](research/map-textures.md).
 
+### Wire fields
+
+```powershell
+bedrock-debug-proxy inspect --format fields --sequence 15 "<CAPTURE>"
+bedrock-debug-proxy inspect --format fields --kind transport.datagram "<CAPTURE>"
+```
+
+On a finalized verified capture, this format selects only `packet.raw` and `transport.datagram` and emits JSON Lines with sequence, SHA-256, size, spans, linked byte count and any issue. A span covers `[offset, offset + length)` in the original blob. Offsets are zero-based. A string or byte array includes its length prefix and displays its content size. Integer values are decimal strings. Missing bytes, bodies above 4 MiB and unsupported packets produce diagnostic rows. A decode failure keeps the successfully read prefix. The limit is 256 spans per observation and `limited` signals when the list stopped. Unlinked bytes are the size minus linked_bytes.
+
+The viewer uses the same derived mapping for complete blob previews. In **Blob Bytes**, choose a wire field to highlight its exact range in hex and ASCII. Select a search mode to clear it. A clipped preview points to the CLI for the full body. This view does not alter the original event or guess which decoded observation corresponds to a raw event.
+
+The native protocol 2259 adapter traces direct fields on selected login, handshake, text, movement, settings, world, block, map, form and transfer packets. Nested helper data and optional values can leave gaps. Inventory actions stop the trace. Imported packet records lack the required native protocol evidence. RakNet data observations include frame lengths, message and order information, split coordinates and opaque payload ranges where present. See the [reader and attribution rules](research/wire-fields.md).
+
 ### Datagram inspection
 
 Filter by `/class` for `data`, `ack`, `nack`, `empty`, `unknown` or `unconnected_or_unknown`. The [capture boundary](capture-format.md#raknet-socket-observations) explains the difference between attempted writes and delivery. The Upper PDU export uses generic data without fabricated network headers.

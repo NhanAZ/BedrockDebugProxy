@@ -191,7 +191,18 @@ export interface CaptureEvent {
   annotations?: string[];
 }
 
+export interface WireFields {
+  sequence: number;
+  size: number;
+  packet?: string;
+  issue?: string;
+  limited?: boolean;
+  linked_bytes: number;
+  spans: { path: string; offset: number; length: number; encoding: string; value: string }[];
+}
+
 export interface EventDetailResponse {
+  wire_fields?: WireFields;
   event: CaptureEvent;
   blob_preview?: string;
   blob_preview_truncated: boolean;

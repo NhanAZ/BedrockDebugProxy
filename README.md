@@ -51,6 +51,8 @@ Use the bookmark beside a sequence to keep up to 512 marks in the current page s
 
 Combine event predicates in **Exact filters > Display filter** or use `inspect --display-filter 'failed or (received and frame.len >= 1024)'`. See the [expression reference](docs/analysis-and-export.md#display-filters).
 
+Select a field in **Blob Bytes** to highlight its original bytes or use [`inspect --format fields`](docs/analysis-and-export.md#wire-fields) for machine-readable offsets.
+
 Use [`inspect --format maps`](docs/analysis-and-export.md#observed-map-textures) to reconstruct captured map tiles with PNG coverage masks from native proxy or Golem sessions.
 
 ### Import an existing packet file

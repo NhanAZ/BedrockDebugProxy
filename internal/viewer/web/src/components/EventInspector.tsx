@@ -369,6 +369,7 @@ export function EventInspector({
             <HexDump
               blob={event?.blob}
               blobPreview={detail?.blob_preview}
+              fields={detail?.wire_fields}
               truncated={Boolean(detail?.blob_preview_truncated)}
               loading={loading}
               onStatusMessage={onStatusMessage}

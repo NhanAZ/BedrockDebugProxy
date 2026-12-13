@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatHexDump, type HexDumpLine } from "@/lib/logic";
 import { findPreviewBytes, previewSpan, readPreviewValues } from "@/lib/viewer-logic.mjs";
-import type { BlobRef } from "@/types/capture";
+import type { BlobRef, WireFields } from "@/types/capture";
 
 interface HexDumpProps {
   blob?: BlobRef | null;
   blobPreview?: string;
+  fields?: WireFields;
   truncated: boolean;
   loading?: boolean;
   onStatusMessage: (message: string) => void;
@@ -18,6 +19,7 @@ interface HexDumpProps {
 export function HexDump({
   blob,
   blobPreview,
+  fields,
   truncated,
   loading,
   onStatusMessage,
@@ -164,7 +166,7 @@ export function HexDump({
           {dump.textPreview.text}
         </pre>
       ) : (
-        <SearchableHex key={blob?.sha256} bytes={dump.bytes} lines={dump.lines} />
+        <SearchableHex key={String(fields?.sequence) + blob?.sha256} fields={fields} bytes={dump.bytes} lines={dump.lines} />
       )}
     </div>
   );
@@ -183,27 +185,45 @@ function highlight(text: string, base: number, start: number, length: number, he
   );
 }
 
-function SearchableHex({ bytes, lines }: { bytes: Uint8Array; lines: HexDumpLine[] }) {
+function SearchableHex({ bytes, lines, fields }: { bytes: Uint8Array; lines: HexDumpLine[]; fields?: WireFields }) {
+  const [selected, setSelected] = React.useState(-1);
+  const span = fields?.spans[selected];
   const [mode, setMode] = React.useState<"hex" | "text" | "offset">("hex");
   const [query, setQuery] = React.useState("");
   const [index, setIndex] = React.useState(0);
   const [little, setLittle] = React.useState(true);
-  const { offsets, length, error } = React.useMemo(
+  const { offsets, length: matchLength, error } = React.useMemo(
     () => findPreviewBytes(bytes, mode, query), [bytes, mode, query],
   );
-  const start = offsets[index] ?? -1;
+  const start = span?.offset ?? offsets[index] ?? -1;
+  const length = span?.length ?? matchLength;
   const step = (delta: number) => {
     if (offsets.length) setIndex((index + delta + offsets.length) % offsets.length);
   };
   return (
     <>
       <div className="space-y-2">
+        {fields && <div className="min-w-0 space-y-1 text-xs">
+          <p className="text-muted-foreground">
+            {fields.packet ?? "Wire fields"} · {fields.linked_bytes} of {fields.size} bytes linked
+            {fields.limited && " · First 256 fields only"}
+          </p>
+          {fields.issue && <p className="break-words text-amber-600 dark:text-amber-400">{fields.issue}</p>}
+          {fields.spans.length > 0 && <select aria-label="Highlight wire field"
+            className="block h-8 w-full min-w-0 rounded-md border bg-background px-2 font-mono text-xs text-foreground"
+            value={selected} onChange={(e) => { setSelected(Number(e.target.value)); setQuery(""); setIndex(0); }}>
+            <option value={-1}>Choose a field to highlight</option>
+            {fields.spans.map((s, i) => <option value={i} key={s.offset}>
+              {s.path} · {s.encoding} · {s.value}
+            </option>)}
+          </select>}
+        </div>}
         <div className="flex flex-wrap items-center gap-1.5">
           <div className="inline-flex rounded-md border bg-muted p-0.5" role="group" aria-label="Preview search mode">
             {(["hex", "text", "offset"] as const).map((item) => (
               <Button key={item} size="sm" variant={mode === item ? "outline" : "ghost"}
                 className="h-6 px-2 text-[11px]" aria-pressed={mode === item}
-                onClick={() => { setMode(item); setQuery(""); setIndex(0); }}>
+                onClick={() => { setSelected(-1); setMode(item); setQuery(""); setIndex(0); }}>
                 {{ hex: "Hex bytes", text: "UTF-8 text", offset: "Offset" }[item]}
               </Button>
             ))}
@@ -213,10 +233,10 @@ function SearchableHex({ bytes, lines }: { bytes: Uint8Array; lines: HexDumpLine
             aria-label="Find in byte preview"
             placeholder={{ hex: "Find 0a ff", text: "Find exact text", offset: "Jump to 16 or 0x10" }[mode]}
             value={query} autoComplete="off" spellCheck={false}
-            onChange={(event) => { setQuery(event.target.value); setIndex(0); }}
+            onChange={(event) => { setSelected(-1); setQuery(event.target.value); setIndex(0); }}
             onKeyDown={(event) => {
               if (event.key === "Enter") step(event.shiftKey ? -1 : 1);
-              if (event.key === "Escape") { setQuery(""); setIndex(0); }
+              if (event.key === "Escape") { setSelected(-1); setQuery(""); setIndex(0); }
             }}
           />
           {mode !== "offset" && <>
@@ -227,7 +247,7 @@ function SearchableHex({ bytes, lines }: { bytes: Uint8Array; lines: HexDumpLine
           </>}
         </div>
         <p role="status" className="text-[11px] text-muted-foreground">
-          {error ?? (!query ? "Search the preview or jump to a byte offset." : start < 0
+          {span ? `${span.path} · ${span.length} ${span.length === 1 ? "byte" : "bytes"} at 0x${span.offset.toString(16)} · ${span.value}` : error ?? (!query ? "Search the preview or jump to a byte offset." : start < 0
             ? "No match in this preview."
             : `Match ${index + 1} of ${offsets.length} at 0x${start.toString(16)} (${start}). Showing nearby rows. Clear to see the full preview.`)}
         </p>

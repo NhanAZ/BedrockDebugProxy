@@ -115,6 +115,10 @@ func TestGolemNetworkWritesCanonicalCapture(t *testing.T) {
 	if len(inspectOutput(t, captureRoot, 0, "--format", "pcapng", "--kind", "transport.datagram")) <= 60 {
 		t.Fatal("empty datagram export")
 	}
+	fields := inspectOutput(t, captureRoot, 0, "--format", "fields")
+	if !bytes.Contains(fields, []byte(`"path":"/CompressionThreshold"`)) || !bytes.Contains(fields, []byte(`"path":"/Frames/0/Payload"`)) {
+		t.Fatal("missing wire fields")
+	}
 	summary, err := analysis.Analyze(captureRoot)
 	if err != nil {
 		t.Fatal(err)

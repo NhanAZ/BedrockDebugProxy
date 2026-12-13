@@ -19,6 +19,7 @@ import (
 	"sync"
 
 	"github.com/NhanAZ/BedrockDebugProxy/internal/analysis"
+	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
 )
 
@@ -117,9 +118,10 @@ type eventsResponse struct {
 }
 
 type eventResponse struct {
-	Event       capture.Event `json:"event"`
-	BlobPreview []byte        `json:"blob_preview,omitempty"`
-	Truncated   bool          `json:"blob_preview_truncated"`
+	Fields      *bedrock.WireFields `json:"wire_fields,omitempty"`
+	Event       capture.Event       `json:"event"`
+	BlobPreview []byte              `json:"blob_preview,omitempty"`
+	Truncated   bool                `json:"blob_preview_truncated"`
 }
 
 func Open(root string, options Options) (*Viewer, error) {
@@ -635,6 +637,13 @@ func (v *Viewer) serveEvent(writer http.ResponseWriter, request *http.Request) {
 			writeAPIError(writer, http.StatusInternalServerError, err)
 			return
 		}
+	}
+	if event.Kind == "packet.raw" || event.Kind == "transport.datagram" {
+		v.mu.RLock()
+		manifest := v.verification.Manifest
+		v.mu.RUnlock()
+		fields := bedrock.TraceFields(manifest, event, response.BlobPreview)
+		response.Fields = &fields
 	}
 	writeJSON(writer, http.StatusOK, response)
 }

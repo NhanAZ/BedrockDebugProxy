@@ -11,6 +11,29 @@ import (
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
 )
 
+func TestDatagramDetailSpans(t *testing.T) {
+	root := t.TempDir()
+	rec, err := capture.New(root, capture.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rec.Record(t.Context(), capture.Record{Event: capture.Event{Kind: "transport.datagram"}, Raw: []byte{0x84, 1, 2, 3}, Representation: "raknet_udp_payload"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := rec.Close("closed", nil); err != nil {
+		t.Fatal(err)
+	}
+	v, err := Open(root, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := httptest.NewRecorder()
+	v.Handler("demo").ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), "GET", "/demo/api/events/1", nil))
+	if w.Code != 200 || !bytes.Contains(w.Body.Bytes(), []byte(`"path":"/Sequence"`)) {
+		t.Fatal(w.Body.String())
+	}
+}
+
 func TestMarkedExport(t *testing.T) {
 	root := t.TempDir()
 	rec, err := capture.New(root, capture.Options{CaptureID: "sample"})

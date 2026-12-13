@@ -48,3 +48,5 @@ Enter an incomplete expression such as `received and (` in **Display filter** an
 Record the exact binary revision, capture identifier, browser smoke result, and any remaining platform-specific rendering limits in the commit audit. Keep captures and sensitive viewer URLs out of Git.
 
 For datagram changes, open a closed synthetic RakNet session, select `transport.datagram` and compare the Traffic observations, directions and raw preview with CLI inspection. Check the browser console.
+
+Select a native NetworkSettings observation and switch to Blob Bytes. Check the compression threshold and final recovery byte against the CLI, clear the highlight by choosing a search mode and repeat on a split UDP frame.

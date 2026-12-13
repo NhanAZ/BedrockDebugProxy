@@ -16,14 +16,15 @@ import (
 )
 
 type inspectionOutput struct {
-	format string
-	w      io.Writer
-	cursor *capture.Cursor
-	buffer []byte
-	csv    *csv.Writer
-	json   *json.Encoder
-	stats  *analysis.Traffic
-	maps   *bedrock.MapTextures
+	manifest capture.Manifest
+	format   string
+	w        io.Writer
+	cursor   *capture.Cursor
+	buffer   []byte
+	csv      *csv.Writer
+	json     *json.Encoder
+	stats    *analysis.Traffic
+	maps     *bedrock.MapTextures
 }
 
 func (o *inspectionOutput) start(interval time.Duration) error {
@@ -35,7 +36,7 @@ func (o *inspectionOutput) start(interval time.Duration) error {
 		o.stats = analysis.NewTraffic(interval)
 	case "pcapng":
 		return analysis.WritePcapngHeader(o.w)
-	case "summary", "jsonl":
+	case "summary", "jsonl", "fields":
 		o.json = json.NewEncoder(o.w)
 	}
 	return nil
@@ -51,6 +52,16 @@ type inspectionRow struct {
 
 func (o *inspectionOutput) event(e capture.Event) error {
 	switch o.format {
+	case "fields":
+		var raw []byte
+		if e.Blob != nil && e.Blob.Size <= bedrock.MaxTraceBytes {
+			var err error
+			raw, err = o.cursor.Blob(*e.Blob, bedrock.MaxTraceBytes)
+			if err != nil {
+				return err
+			}
+		}
+		return o.json.Encode(bedrock.TraceFields(o.manifest, e, raw))
 	case "jsonl":
 		return o.json.Encode(e)
 	case "stats":

@@ -8,7 +8,6 @@ import (
 	"image/color"
 	"image/png"
 	"io"
-	"strconv"
 
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
@@ -56,7 +55,7 @@ type mapRejection struct {
 
 func NewMapTextures(m capture.Manifest) (*MapTextures, error) {
 	version := m.Options.Values["protocol_id"]
-	if (m.Generator.Name != "bedrock-debug-proxy" && m.Generator.Name != "bedrock-debug-proxy-golem") || version != strconv.Itoa(protocol.CurrentProtocol) {
+	if !NativeProtocol(m) {
 		return nil, fmt.Errorf("maps require a native proxy or Golem capture with protocol %d", protocol.CurrentProtocol)
 	}
 	return &MapTextures{CaptureID: m.CaptureID, Protocol: version, Tiles: []*mapTile{}, Rejected: []mapRejection{}, byKey: make(map[mapIdentity]*mapTile)}, nil
@@ -67,9 +66,9 @@ func IsMapUpdate(e capture.Event) bool {
 }
 
 // Require full fixed-width reads even at the end of a truncated pixel list.
-type mapReader struct{ *bytes.Reader }
+type bodyReader struct{ *bytes.Reader }
 
-func (r mapReader) Read(p []byte) (int, error) { return io.ReadFull(r.Reader, p) }
+func (r bodyReader) Read(p []byte) (int, error) { return io.ReadFull(r.Reader, p) }
 
 func decodeMapTexture(raw []byte) (p packet.ClientBoundMapItemData, err error) {
 	defer func() {
@@ -77,7 +76,7 @@ func decodeMapTexture(raw []byte) (p packet.ClientBoundMapItemData, err error) {
 			err = errors.New("malformed or over-limit map body")
 		}
 	}()
-	r := mapReader{bytes.NewReader(raw)}
+	r := bodyReader{bytes.NewReader(raw)}
 	p.Marshal(protocol.NewReader(r, 0, true))
 	if r.Len() != 0 {
 		return p, fmt.Errorf("%d trailing bytes", r.Len())
