@@ -382,7 +382,7 @@ func testImportCapturePreservesPackMetadata(t *testing.T, hop int, language []by
 			"game_version":           gameVersion,
 			"protocol_id":            fmt.Sprint(protocol.CurrentProtocol),
 		}},
-		"counts": map[string]any{"events": archiveSequence + 5, "blobs": 6, "blob_bytes": originalRef.Size + archiveRef.Size + contentsRef.Size + requestRef.Size + offerRef.Size + completionRef.Size},
+		"counts": map[string]any{"events": archiveSequence + 6, "blobs": 6, "blob_bytes": originalRef.Size + archiveRef.Size + contentsRef.Size + requestRef.Size + offerRef.Size + completionRef.Size},
 	}
 	manifestData, err := json.Marshal(manifest)
 	if err != nil {
@@ -498,6 +498,10 @@ func testImportCapturePreservesPackMetadata(t *testing.T, hop int, language []by
 		}),
 		writeEvent(map[string]any{
 			"capture_id": captureID, "sequence": archiveSequence + 5, "hop": hop, "kind": "session.spawned",
+		}),
+		writeEvent(map[string]any{
+			"capture_id": captureID, "sequence": archiveSequence + 6, "kind": "transport.datagram",
+			"channel": "upstream", "direction": "server_to_client", "blob": blobJSON(completionRef),
 		}),
 	)
 	events := bytes.Join(eventLines, nil)

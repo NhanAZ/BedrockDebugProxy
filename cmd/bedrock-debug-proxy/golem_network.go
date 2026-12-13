@@ -21,6 +21,7 @@ import (
 
 	"github.com/NhanAZ/BedrockDebugProxy/internal/artifacts"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/authcache"
+	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/buildinfo"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/experience"
@@ -84,6 +85,7 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 	maxHops := flags.Int("max-hops", 64, "maximum transfer hops in one session")
 	name := flags.String("name", "BDPGolem", "offline identity name for unauthenticated direct servers")
 	captureRoot := flags.String("capture", "", "write a canonical capture directory for analysis and release validation")
+	datagrams := flags.Bool("raknet-datagrams", false, "retain private UDP socket traffic including pre-authentication bytes, requires --capture")
 	decryptResourcePacks := flags.Bool("decrypt-resource-packs", false, "derive decrypted resource-pack archives in the canonical capture")
 	validationReport := flags.String("validation-report", "", "write a bedrockdebugproxy.validation.v1 report after the capture closes")
 	validationResult := flags.String("validation-result", "incomplete", "validation result: pass, fail, or incomplete")
@@ -113,6 +115,10 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "--validation-report requires both --capture and --server-label.")
 		return 2
 	}
+	if *datagrams && strings.TrimSpace(*captureRoot) == "" {
+		_, _ = fmt.Fprintln(stderr, "--raknet-datagrams requires --capture.")
+		return 2
+	}
 	if *decryptResourcePacks && strings.TrimSpace(*captureRoot) == "" {
 		_, _ = fmt.Fprintln(stderr, "--decrypt-resource-packs requires --capture.")
 		return 2
@@ -126,6 +132,7 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 	defer stop()
 	session, code := startNetworkSession(ctx, networkOptions{
 		server: server, authMode: *authMode, name: *name, captureRoot: *captureRoot,
+		datagrams:       *datagrams,
 		followTransfers: *followTransfers, maxHops: *maxHops, decryptResourcePacks: *decryptResourcePacks, connectTimeout: *connectTimeout,
 	}, stderr)
 	if code != 0 {
@@ -195,6 +202,7 @@ type networkOptions struct {
 	stdio                                 bool
 	server, authMode, name, captureRoot   string
 	followTransfers, decryptResourcePacks bool
+	datagrams                             bool
 	maxHops                               int
 	connectTimeout                        time.Duration
 }
@@ -234,11 +242,17 @@ func startNetworkSession(ctx context.Context, opts networkOptions, stderr io.Wri
 			_, _ = fmt.Fprintf(stderr, "Resolve capture path - %v\n", pathErr)
 			return nil, 2
 		}
+		layers := []string{"bedrock_packet_payload"}
+		limits := []string{"This capture proves direct protocol-client behavior and does not claim retail-client rendering or full gameplay coverage"}
+		if opts.datagrams {
+			layers = append(layers, bedrock.DatagramLayer)
+			limits = append(limits, bedrock.DatagramBoundary)
+		}
 		recorder, err = capture.New(capturePath, capture.Options{
 			GeneratorName: "bedrock-debug-proxy-golem",
 			Version:       buildinfo.Version,
 			Commit:        buildinfo.Commit,
-			RawLayers:     []string{"bedrock_packet_payload"},
+			RawLayers:     layers,
 			Values: map[string]string{
 				"operation_mode":         "golem_network",
 				"upstream_selector":      target.Selector,
@@ -252,9 +266,7 @@ func startNetworkSession(ctx context.Context, opts networkOptions, stderr io.Wri
 				"follow_transfers":       strconv.FormatBool(opts.followTransfers),
 				"direct_client":          "true",
 			},
-			Limitations: []string{
-				"This capture proves direct protocol-client behavior and does not claim retail-client rendering or full gameplay coverage",
-			},
+			Limitations: limits,
 		})
 		if err != nil {
 			_ = target.Close()
@@ -284,10 +296,19 @@ func startNetworkSession(ctx context.Context, opts networkOptions, stderr io.Wri
 			return nil, 1
 		}
 	}
+	tap := bedrock.NewDatagramCapture(recorder, opts.datagrams)
+	var observe func(minecraft.Network, int) minecraft.Network
+	if tap != nil {
+		observe = func(network minecraft.Network, hop int) minecraft.Network {
+			return tap.Wrap(network, nil, evidence.sessionID, golemConnectionID(hop), "upstream", hop)
+		}
+	}
 	finishCapture := func(cause error, snapshot golemnet.Report) error {
 		if evidence == nil || recorder == nil {
 			return nil
 		}
+		tapErr := tap.Stop()
+		cause = errors.Join(cause, tapErr)
 		evidence.onClose(cause, snapshot, snapshot.Hops)
 		status := "closed"
 		if cause != nil || evidence.error() != nil {
@@ -299,7 +320,7 @@ func startNetworkSession(ctx context.Context, opts networkOptions, stderr io.Wri
 			_, artifactErr := liveArtifacts.Finish()
 			closeErr = errors.Join(closeErr, artifactErr)
 		}
-		return closeErr
+		return errors.Join(closeErr, tapErr)
 	}
 	defer func() {
 		if session == nil {
@@ -307,6 +328,7 @@ func startNetworkSession(ctx context.Context, opts networkOptions, stderr io.Wri
 		}
 	}()
 	client, err := golemnet.New(golemnet.Config{
+		ObserveNetwork:  observe,
 		Address:         target.Address,
 		Transport:       target.Transport,
 		Network:         target.Network,

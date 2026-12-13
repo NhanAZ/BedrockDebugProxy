@@ -80,7 +80,7 @@ Build the archive companion with `go build -trimpath -o bin/bedrock-pack-archive
 
 Captures and exports can contain credentials, identifiers, chat, keys, and third-party content. Keep them private. Captured assets retain their owners' rights. See [security and responsible use](docs/legal-and-responsible-use.md).
 
-The capture boundary excludes raw UDP and RakNet retransmission details. Protocol-client validation covers observed traffic and does not establish retail rendering or gameplay. See [validation](docs/validation.md) and [protocol research](docs/research/protocol-1.26.70.md).
+Add `--raknet-datagrams` to `run` or `golem network --capture DIRECTORY` to retain private RakNet UDP payloads, including pre-authentication traffic. This can increase disk use and backpressure. See [datagram observations](docs/capture-format.md#raknet-socket-observations). Protocol-client validation covers observed traffic and does not establish retail rendering or gameplay. See [validation](docs/validation.md) and [protocol research](docs/research/protocol-1.26.70.md).
 
 Servers may prohibit proxies and may reject, kick, or ban connections. Check their rules before use. BedrockDebugProxy is independent software and is not approved by Mojang or Microsoft.
 

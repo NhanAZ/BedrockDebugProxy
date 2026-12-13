@@ -146,7 +146,7 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		o.fields = append(o.fields, field)
 		return nil
 	})
-	f.StringVar(&o.format, "format", "jsonl", "jsonl, summary, text, csv, stats, maps (native server map updates with PNG coverage), raw (requires --sequence) or pcapng (requires --kind packet.raw or transport.payload)")
+	f.StringVar(&o.format, "format", "jsonl", "jsonl, summary, text, csv, stats, maps (native server map updates with PNG coverage), raw (requires --sequence) or pcapng (requires --kind packet.raw, transport.payload or transport.datagram)")
 	f.Func("interval", "positive duration for stats time buckets, for example 1s", func(value string) error {
 		d, err := time.ParseDuration(value)
 		if err != nil || d <= 0 {
@@ -178,8 +178,8 @@ func (o inspectOptions) validate() error {
 			return errors.New("--format raw requires a positive --sequence")
 		}
 	case "pcapng":
-		if o.kind != "packet.raw" && o.kind != "transport.payload" {
-			return errors.New("--format pcapng requires --kind packet.raw or transport.payload")
+		if o.kind != "packet.raw" && o.kind != "transport.payload" && o.kind != "transport.datagram" {
+			return errors.New("--format pcapng requires --kind packet.raw, transport.payload or transport.datagram")
 		}
 	default:
 		return fmt.Errorf("unsupported format %q", o.format)

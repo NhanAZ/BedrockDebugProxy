@@ -147,6 +147,15 @@ if ($report.tiles.Count -gt 0) {
 
 `observations` counts selected map packets. `metadata_only` counts packets without a texture. Missing or unsupported bodies, bodies larger than 1 MiB, decode errors, unread bytes and incomplete or out-of-bounds regions are listed in `rejected` by sequence with a reason. The command warns on stderr and returns the usable report with exit 0. It fails on a blob integrity error or if the selection exceeds 65536 observations or 128 tiles. Narrow the filters in that case. See the [protocol evidence and limits](research/map-textures.md).
 
+### Datagram inspection
+
+Filter by `/class` for `data`, `ack`, `nack`, `empty`, `unknown` or `unconnected_or_unknown`. The [capture boundary](capture-format.md#raknet-socket-observations) explains the difference between attempted writes and delivery. The Upper PDU export uses generic data without fabricated network headers.
+
+```powershell
+bedrock-debug-proxy inspect --kind transport.datagram --field '/class="nack"' "<CAPTURE>"
+bedrock-debug-proxy inspect --kind transport.datagram --channel upstream --format pcapng "<CAPTURE>" > raknet.pcapng
+```
+
 ### Binary output
 
 Use a binary-safe redirect such as PowerShell 7.4 or later. Choose a fresh private destination outside the capture. Shell redirection can overwrite an existing file. Never redirect into the capture directory.
@@ -157,7 +166,7 @@ bedrock-debug-proxy inspect --kind packet.raw --channel upstream --format pcapng
 tshark -r upstream.pcapng -T fields -e frame.time_epoch -e frame.comment -e data.data
 ```
 
-`raw` writes one exact blob. A missing event or blob fails. A zero-byte blob succeeds with empty output. `pcapng` requires one explicit layer, either `packet.raw` for Bedrock bodies or `transport.payload` for application batches. A selected event without bytes fails. Both formats refuse terminal output. Binary exports can contain credentials, keys, chat and third-party assets. They carry no redistribution permission.
+`raw` writes one exact blob. A missing event or blob fails. A zero-byte blob succeeds with empty output. `pcapng` requires one explicit layer, `packet.raw` for Bedrock bodies, `transport.payload` for application batches or `transport.datagram` for observed RakNet socket bytes. A selected event without bytes fails. Both formats refuse terminal output. Binary exports can contain credentials, keys, chat and third-party assets. They carry no redistribution permission.
 
 PCAPNG uses Wireshark Upper PDU link type 252 and the data dissector. Each frame carries the original Unix nanosecond timestamp and a JSON comment with capture ID, sequence, elapsed time, connection, hop, channel, direction, stage, kind, packet metadata when available, full blob size, SHA-256 and byte offset. Bodies exclude the separately observed packet header. No UDP or RakNet fields are synthesized. A blob over 128 KiB spans frames with the same sequence. Concatenate the data fields by offset and check size and digest. An empty blob still produces one frame. Frame counts can exceed the event count. A comment over 65535 bytes or a pre-epoch timestamp fails explicitly. Use the canonical capture for complete evidence. See the [source comparison](research/bedrock-tooling-2026-12.md).
 
@@ -204,7 +213,7 @@ The loopback event and traffic queries accept `sequences`, `exclude_ids` and `ex
 
 ### Filtered traffic
 
-Open **Traffic** to take a snapshot across all pages of the filtered stream. The panel covers `packet.raw`, `packet.decoded`, `packet.unknown`, `packet.decode_error` and `transport.payload`. The total matching count includes other event kinds. Choose one kind, connection, channel, hop and direction combination at a time. Separate observations of the same traffic can occur at both proxy legs and at different layers. The panel never combines their byte totals into a wire rate.
+Open **Traffic** to take a snapshot across all pages of the filtered stream. The panel covers `packet.raw`, `packet.decoded`, `packet.unknown`, `packet.decode_error`, `transport.payload` and `transport.datagram`. The total matching count includes other event kinds. Choose one kind, connection, channel, hop and direction combination at a time. Separate observations of the same traffic can occur at both proxy legs and at different layers. The panel never combines their byte totals into a wire rate.
 
 Choose **Events** or **Bytes** to highlight the peak and sort the packet table. Select a bar to read a time interval and use **Go to** to inspect its first matching event. Packet rows group by ID, name and decode status. Their first sequence buttons jump to the corresponding filtered page. Jumping pauses Follow live. **Refresh** updates the snapshot on demand. The stream continues polling separately during a live session.
 

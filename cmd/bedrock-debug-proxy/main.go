@@ -20,6 +20,7 @@ import (
 	"github.com/NhanAZ/BedrockDebugProxy/internal/analysis"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/artifacts"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/authcache"
+	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/buildinfo"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capturearchive"
@@ -415,6 +416,7 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 	listen := flags.String("listen", "127.0.0.1:19132", "local Bedrock address")
 	upstream := flags.String("upstream", "", "destination HOST:PORT or experience:NAME")
 	packsOnly := flags.Bool("packs-only", false, "download and capture upstream resource packs without starting a local listener or spawning into the world")
+	datagrams := flags.Bool("raknet-datagrams", false, "retain private RakNet UDP socket traffic including pre-authentication datagrams")
 	capturePath := flags.String("capture", "", "exact capture directory")
 	captureRoot := flags.String("capture-root", "captures", "parent for generated capture directories")
 	authMode := flags.String("auth", "device", "upstream authentication mode - device (cached) or none")
@@ -554,6 +556,13 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	limitations := captureLimitations(*followTransfers, *decryptResourcePacks)
+	layers := []string{"bedrock_transport_payload", "bedrock_packet_payload"}
+	if *datagrams {
+		layers = append(layers, bedrock.DatagramLayer)
+		limitations = append(limitations, bedrock.DatagramBoundary)
+	} else {
+		limitations = append(limitations, "Raw UDP datagrams and RakNet acknowledgement or retransmission frames are not captured")
+	}
 	if *packsOnly {
 		limitations = append(limitations, "Packs-only mode closes after the upstream resource-pack exchange and does not request world spawn or capture gameplay and world state")
 		limitations = append(limitations, "Packs-only login uses gophertunnel default client metadata and may receive a different resource-pack offer than a specific Minecraft client")
@@ -587,7 +596,7 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 		Version:       buildinfo.Version,
 		Commit:        buildinfo.Commit,
 		SyncEachEvent: *syncEachEvent,
-		RawLayers:     []string{"bedrock_transport_payload", "bedrock_packet_payload"},
+		RawLayers:     layers,
 		Values:        captureValues,
 		Limitations:   limitations,
 	})
@@ -628,7 +637,9 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
+	tap := bedrock.NewDatagramCapture(recorder, *datagrams)
 	runner, err := proxy.New(proxy.Config{
+		Datagrams:                  tap,
 		ListenAddress:              *listen,
 		PacksOnly:                  *packsOnly,
 		UpstreamAddress:            target.Address,
@@ -669,7 +680,7 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 		runErr = runner.Run(ctx)
 		_, _ = fmt.Fprintln(stdout, "Proxy forwarding stopped. Closing network connections...")
 	}
-	runErr = errors.Join(runErr, target.Close())
+	runErr = errors.Join(runErr, target.Close(), tap.Stop())
 	status := "closed"
 	if runErr != nil {
 		status = "failed"
@@ -718,7 +729,6 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 
 func captureLimitations(followTransfers, decryptResourcePacks bool) []string {
 	limitations := []string{
-		"Raw UDP datagrams and RakNet acknowledgement or retransmission frames are not captured",
 		"Upstream resource-pack offer metadata is preserved; URL entries are replaced with proxy-served archives and failed retrieval remains observable",
 		"Early transport payloads may not expose compression or encryption state before the connection object is available",
 	}
@@ -989,6 +999,7 @@ func printUsage(writer io.Writer) {
 	_, _ = fmt.Fprintln(writer, "  golem --data DIRECTORY [--request JSON | --input FILE]  Control optional server-side simulated players")
 	_, _ = fmt.Fprintln(writer, "  golem mcp --capture DIRECTORY | --server TARGET | --data DIRECTORY  Inspect packets or control Golem over MCP stdio")
 	_, _ = fmt.Fprintln(writer, "  golem network --server HOST:PORT|experience:NAME [options]  Join a Bedrock server with the Go network bot")
+	_, _ = fmt.Fprintln(writer, "    --raknet-datagrams                                  Capture private UDP payloads with run or golem network --capture")
 	_, _ = fmt.Fprintln(writer)
 	_, _ = fmt.Fprintln(writer, "Authentication accounts")
 	_, _ = fmt.Fprintln(writer, "  login [--max-age 7d] [ACCOUNT_NAME]                 Add or reauthenticate an account")
@@ -1029,6 +1040,7 @@ func printCommandHelp(writer io.Writer, command string) bool {
 	case "golem mcp", "golem-mcp":
 		printGolemMCPHelp(writer)
 	case "golem network", "golem-network":
+		_, _ = fmt.Fprintln(writer, "--raknet-datagrams requires --capture and retains private UDP socket traffic including pre-authentication bytes.")
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy golem network --server HOST:PORT|experience:NAME [options]")
 		_, _ = fmt.Fprintln(writer, "Join a Bedrock server through the Go protocol client, complete resource packs and spawn, then execute a bounded JSON Lines scenario.")
 		_, _ = fmt.Fprintln(writer, "The network client records forms, text, transfers, packet counts, and bounded errors. --follow-transfers is enabled by default and preserves RakNet source identity when possible.")
@@ -1037,6 +1049,7 @@ func printCommandHelp(writer io.Writer, command string) bool {
 		_, _ = fmt.Fprintln(writer, "Scenario operations are wait_form, current_form, select_form, submit_form, use_item, chat, wait, stability, observe, report, and quit. See docs/golem-network.md.")
 	case "run":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy run --upstream HOST:PORT|experience:NAME [options]")
+		_, _ = fmt.Fprintln(writer, "--raknet-datagrams retains private UDP socket traffic including pre-authentication bytes.")
 		_, _ = fmt.Fprintln(writer, "Run the observation proxy or capture upstream resource packs into a canonical capture.")
 		_, _ = fmt.Fprintln(writer, "Common options - --listen ADDRESS, --auth device|none, --web-viewer, --follow-transfers, --packs-only")
 		_, _ = fmt.Fprintln(writer, "--packs-only completes the upstream resource-pack exchange, records the archives, and closes without a local listener or world spawn.")

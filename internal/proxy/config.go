@@ -8,12 +8,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
 	"github.com/sandertv/gophertunnel/minecraft"
 	"golang.org/x/oauth2"
 )
 
 type Config struct {
+	Datagrams                  *bedrock.DatagramCapture
 	ListenAddress              string
 	PacksOnly                  bool
 	UpstreamAddress            string

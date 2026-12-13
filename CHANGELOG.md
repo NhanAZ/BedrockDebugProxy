@@ -8,6 +8,8 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Added
 
+- Capture RakNet UDP observations with `--raknet-datagrams` on run or Golem network sessions. Inspect data sequences and ACK or NACK ranges, chart traffic and export datagram payloads to PCAPNG.
+
 - Use boolean display filters in the viewer, traffic charts and `inspect --display-filter`. Combine packet, direction, failure, size and connection conditions with parentheses.
 - Reconstruct observed map tiles with `inspect --format maps` from native protocol 2259 sessions. Each PNG includes a separate coverage mask and source sequences. The limited reader now accepts full 16384-pixel updates.
 - Mark events across pages, compare two sets of fields and byte previews, export original marked JSON Lines and reuse the selection with `inspect --sequences`. The viewer and CLI can also hide noisy packet IDs or a connection.

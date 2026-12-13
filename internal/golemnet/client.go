@@ -81,6 +81,8 @@ type Config struct {
 	// read from or written to a connection, including login and resource-pack
 	// negotiation packets. Implementations must copy data they retain.
 	PacketObserver func(*minecraft.Conn, int, packet.Header, []byte, net.Addr, net.Addr)
+	// ObserveNetwork attaches per-hop socket observation before ping and dial.
+	ObserveNetwork func(minecraft.Network, int) minecraft.Network
 	// ResourcePackObserver runs after the connection's resource-pack exchange
 	// has completed and before world spawn is published.
 	ResourcePackObserver func(context.Context, *minecraft.Conn, int) error
@@ -290,6 +292,9 @@ func (c *Client) Start(parent context.Context) error {
 }
 
 func (c *Client) dial(ctx context.Context, address string, network minecraft.Network, identity login.IdentityData, client login.ClientData, localAddr *net.UDPAddr, clientGUID int64, hop int) (*minecraft.Conn, error) {
+	if c.config.ObserveNetwork != nil {
+		network = c.config.ObserveNetwork(network, hop)
+	}
 	var callbackConn *minecraft.Conn
 	urlResourcePacks := urlpackcache.New(ctx)
 	dialer := minecraft.Dialer{

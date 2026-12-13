@@ -17,6 +17,7 @@ import (
 )
 
 type Network struct {
+	Datagrams        *DatagramCapture
 	Transport        minecraft.Network
 	Recorder         *capture.Recorder
 	Observer         *Observer
@@ -143,6 +144,9 @@ func (n Network) Listen(address string) (minecraft.NetworkListener, error) {
 }
 
 func (n Network) transport() minecraft.Network {
+	if n.Datagrams != nil {
+		return n.Datagrams.Wrap(n.Transport, n.Logger, n.SessionID, n.ConnectionID, n.Channel, n.Hop)
+	}
 	if n.Transport != nil {
 		return n.Transport
 	}

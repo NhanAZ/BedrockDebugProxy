@@ -46,3 +46,5 @@ Mark two events on different pages. Confirm the total in **Traffic** while showi
 Enter an incomplete expression such as `received and (` in **Display filter** and verify the error leaves the current result intact. Correct the expression, compare the event count and traffic with the same CLI filter, then remove the chip and check the original result.
 
 Record the exact binary revision, capture identifier, browser smoke result, and any remaining platform-specific rendering limits in the commit audit. Keep captures and sensitive viewer URLs out of Git.
+
+For datagram changes, open a closed synthetic RakNet session, select `transport.datagram` and compare the Traffic observations, directions and raw preview with CLI inspection. Check the browser console.

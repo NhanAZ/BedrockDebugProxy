@@ -286,6 +286,7 @@ func (r *Runner) Run(ctx context.Context) error {
 	}
 	downstreamLogger := slog.New(bedrock.NewCaptureLogHandler(r.config.Recorder, failures, sessionID, current.downstreamID, "downstream", live.LibraryLog))
 	downstreamNetwork := bedrock.Network{
+		Datagrams:        r.config.Datagrams,
 		Recorder:         r.config.Recorder,
 		Observer:         observer,
 		Failures:         failures,
@@ -402,6 +403,7 @@ func (r *Runner) Run(ctx context.Context) error {
 					}
 				}
 				state.upstreamNetwork = bedrock.Network{
+					Datagrams: r.config.Datagrams,
 					Transport: transport, Recorder: r.config.Recorder, Observer: observer, Failures: failures,
 					Logger: state.upstreamLogger, SessionID: sessionID, ConnectionID: state.upstreamID,
 					Channel: "upstream", Hop: state.hop, ReadDirection: capture.DirectionServerToClient,
@@ -689,6 +691,7 @@ func (r *Runner) RunPacksOnly(ctx context.Context) (runErr error) {
 
 	var upstreamConn *minecraft.Conn
 	network := bedrock.Network{
+		Datagrams:      r.config.Datagrams,
 		Transport:      r.config.UpstreamNetwork,
 		Recorder:       r.config.Recorder,
 		Observer:       observer,
@@ -896,6 +899,7 @@ func (r *Runner) probeTransferRoute(ctx context.Context, target string, localAdd
 		transport.ClientGUID = clientGUID
 	}
 	network := bedrock.Network{
+		Datagrams:      r.config.Datagrams,
 		Transport:      transport,
 		Recorder:       r.config.Recorder,
 		Failures:       failures,

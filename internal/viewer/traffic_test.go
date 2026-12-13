@@ -73,6 +73,18 @@ func TestExactEventAndTrafficFilters(t *testing.T) {
 	}
 }
 
+func TestDatagramTraffic(t *testing.T) {
+	v := &Viewer{rows: []eventIndex{makeRow(capture.Event{Sequence: 1, Kind: "transport.datagram", Blob: &capture.BlobRef{Size: 19}})}}
+	w := httptest.NewRecorder()
+	v.Handler("demo").ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), "GET", "/demo/api/traffic?kind=transport.datagram", nil))
+	var result struct {
+		Observations int `json:"observations"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil || result.Observations != 1 {
+		t.Fatalf("traffic: %s", w.Body.String())
+	}
+}
+
 func TestFilteredTraffic(t *testing.T) {
 	v := &Viewer{}
 	raw := capture.Event{

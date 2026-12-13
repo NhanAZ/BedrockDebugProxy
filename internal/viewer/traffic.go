@@ -106,7 +106,7 @@ func (v *Viewer) serveTraffic(w http.ResponseWriter, r *http.Request) {
 		}
 		result.Matched++
 		switch row.Kind {
-		case "packet.raw", "transport.payload", "packet.decoded", "packet.decode_error", "packet.unknown":
+		case "packet.raw", "transport.payload", "transport.datagram", "packet.decoded", "packet.decode_error", "packet.unknown":
 		default:
 			continue
 		}

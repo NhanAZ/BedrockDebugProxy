@@ -171,3 +171,7 @@ Use a disposable account and keep reports and local captures separate from
 public source. `--auth none` is for local development only. Public-server
 validation remains subject to the existing server policies and release
 workflow.
+
+## RakNet datagrams
+
+Add `--raknet-datagrams` with `--capture` for private UDP observations, including ping and handshake traffic on supported RakNet hops. It is off by default. Additional writes can increase disk usage and affect timing. See [socket scope](capture-format.md#raknet-socket-observations).

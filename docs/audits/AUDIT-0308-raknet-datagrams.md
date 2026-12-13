@@ -1,0 +1,9 @@
+# AUDIT-0308 - Record optional RakNet datagrams
+
+[ADR 0023](../decisions/0023-raknet-datagrams.md) records the local adapter evidence and trust boundary. Run and Golem network can observe UDP sockets with an explicit flag. Existing defaults and other transports remain unchanged. The observer, CLI help and guides, proxy and Golem integration, Traffic endpoint, PCAPNG kind selection, regression tests and companion fixture change together. No copied source, new dependency, packet rewrite or v1 schema change. The open event kind, data object, raw layers and blob representation already support this observation. The pack importer selects three resource-pack kinds and explicit parents. Its fixture checks that an extra transport record does not affect the archive, plaintext metadata, keys or provenance.
+
+Loopback tests covered listener ping in both directions, direct client data sequences, PCAPNG output, malformed ranges, failed writes, observation shutdown and help. A synthetic local Golem session on the development build received both map updates. TShark recovered all 90 observed UDP payloads, including 73 data records and 11 acknowledgements. Independent checks verified directions, sizes, hashes and sequence numbers. Initial lint requested a context-aware listener. The socket now uses ListenConfig.
+
+Run stamped producer tests and check the closed fixture in Chrome after committing. With a controlled RakNet server, compare the UDP records and the viewer Traffic counts to the CLI by channel, stage and direction. Preserve the closed session privately on failure. Socket observations do not prove delivery or recover kernel drops. Unaccepted peers are private. No authenticated service, retail rendering, public server, remote CI or release testing.
+
+Formatting and tools/quality.ps1 -Race passed. Lint and vulnerability checks reported no findings.

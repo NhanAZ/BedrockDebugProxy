@@ -90,3 +90,7 @@ go test -count=1 ./cmd/bedrock-pack-archive
 
 The test queries synthetic packet metadata through MCP before import and
 checks that the packet payload remains withheld. No public server is used.
+
+### Optional transport evidence
+
+The v1 producer can interleave `transport.datagram` and `transport.socket_error` observations. The importer selects resource-pack events by kind and explicit parent sequence. These transport records do not supply keys, archives or completion evidence. The compatibility fixture includes an unrelated datagram.

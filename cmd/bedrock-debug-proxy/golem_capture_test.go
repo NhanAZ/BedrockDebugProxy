@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/NhanAZ/BedrockDebugProxy/internal/analysis"
@@ -16,6 +17,23 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
+
+func TestDatagramHelp(t *testing.T) {
+	for _, args := range [][]string{{"help"}, {"help", "run"}, {"help", "golem", "network"}, {"help", "inspect"}} {
+		var out, diag bytes.Buffer
+		term := "--raknet-datagrams"
+		if args[len(args)-1] == "inspect" {
+			term = "transport.datagram"
+		}
+		if run(args, &out, &diag) != 0 || !bytes.Contains(out.Bytes(), []byte(term)) {
+			t.Errorf("missing %s in %v: %s", term, args, diag.String())
+		}
+	}
+	var out, diag bytes.Buffer
+	if run([]string{"golem", "network", "--server", "127.0.0.1:1", "--raknet-datagrams"}, &out, &diag) != 2 || !bytes.Contains(diag.Bytes(), []byte("requires --capture")) {
+		t.Error(diag.String())
+	}
+}
 
 func TestGolemNetworkWritesCanonicalCapture(t *testing.T) {
 	listener, err := (minecraft.ListenConfig{AuthenticationDisabled: true, AllowUnknownPackets: true, AllowInvalidPackets: true}).Listen("raknet", "127.0.0.1:0")
@@ -76,7 +94,7 @@ func TestGolemNetworkWritesCanonicalCapture(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	args := []string{
 		"golem", "network", "--server", listener.Addr().String(), "--auth", "none",
-		"--capture", captureRoot, "--input", scenarioPath, "--timeout", "2s", "--connect-timeout", "5s",
+		"--capture", captureRoot, "--raknet-datagrams", "--input", scenarioPath, "--timeout", "2s", "--connect-timeout", "5s",
 	}
 	if code := run(args, &stdout, &stderr); code != 0 {
 		t.Fatalf("golem network exit=%d stdout=%s stderr=%s", code, stdout.String(), stderr.String())
@@ -84,8 +102,18 @@ func TestGolemNetworkWritesCanonicalCapture(t *testing.T) {
 	if err := <-serverErrors; err != nil {
 		t.Fatal(err)
 	}
-	if _, err := capture.Verify(captureRoot); err != nil {
-		t.Fatal(err)
+	verification, err := capture.Verify(captureRoot)
+	if err != nil || len(verification.Issues) != 0 || !slices.Contains(verification.Manifest.Options.RawLayers, "raknet_udp_payload") {
+		t.Fatalf("verify %v %v", err, verification.Issues)
+	}
+	for _, dir := range []string{"client_to_server", "server_to_client"} {
+		data := inspectOutput(t, captureRoot, 0, "--kind", "transport.datagram", "--direction", dir, "--field", `/class="data"`)
+		if !bytes.Contains(data, []byte("datagram_sequence")) || !bytes.Contains(data, []byte("upstream-1")) {
+			t.Errorf("missing %s RakNet sequence", dir)
+		}
+	}
+	if len(inspectOutput(t, captureRoot, 0, "--format", "pcapng", "--kind", "transport.datagram")) <= 60 {
+		t.Fatal("empty datagram export")
 	}
 	summary, err := analysis.Analyze(captureRoot)
 	if err != nil {
