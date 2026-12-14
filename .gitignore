@@ -54,3 +54,5 @@ Thumbs.db
 # Viewer frontend workspace dependencies and staging outputs
 internal/viewer/web/node_modules/
 internal/viewer/web/.vite/
+/internal/viewer/web/test-results/
+/internal/viewer/web/playwright-report/

@@ -33,6 +33,7 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Fixed
 
+- Size viewer filters to the resizable event-stream panel so narrow desktop splits keep the Channel control readable.
 - Keep Follow live on the newest matching event when a capture closes between viewer refreshes.
 - Display complete hex matches across rows and authorize the local viewer's dropdown and scroll lock styles with a per-page nonce.
 - Decode larger `StartGame` custom block lists within a bounded limit while retaining raw packet evidence.

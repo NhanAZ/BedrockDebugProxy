@@ -88,7 +88,7 @@ export function FilterBar({
   return (
     <section
       aria-label="Event filters"
-      className="flex flex-col gap-2 border-b bg-card/40 px-3 py-2.5 shrink-0"
+      className="viewer-filter-container flex flex-col gap-2 border-b bg-card/40 px-3 py-2.5 shrink-0"
     >
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[200px]">
@@ -177,15 +177,15 @@ export function FilterBar({
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div data-testid="event-filter-grid" className="viewer-filter-grid">
         <Select
           value={filters.direction || "__all__"}
           onValueChange={(next) => onChangeFilter("direction", next === "__all__" ? "" : next)}
         >
-          <SelectTrigger id="direction" aria-label="Direction" className="w-full">
-            <span className="flex items-center gap-1.5 min-w-0">
+          <SelectTrigger id="direction" aria-label="Direction" className="w-full min-w-0">
+            <span className="flex flex-1 items-center gap-1.5 min-w-0 overflow-hidden">
               <span className="text-[11px] text-muted-foreground shrink-0">Flow:</span>
-              <SelectValue placeholder="All directions" />
+              <SelectValue className="min-w-0 flex-1 truncate" placeholder="All directions" />
             </span>
           </SelectTrigger>
           <SelectContent>
@@ -207,7 +207,7 @@ export function FilterBar({
           value={filters.packet}
           options={options.packets}
           onChange={(val) => onChangeFilter("packet", val)}
-          className="w-full"
+          className="w-full min-w-0"
         />
 
         <FacetCombobox
@@ -217,17 +217,17 @@ export function FilterBar({
           value={filters.kind}
           options={options.kinds}
           onChange={(val) => onChangeFilter("kind", val)}
-          className="w-full"
+          className="w-full min-w-0"
         />
 
         <Select
           value={filters.channel || "__all__"}
           onValueChange={(next) => onChangeFilter("channel", next === "__all__" ? "" : next)}
         >
-          <SelectTrigger id="channel" aria-label="Channel" className="w-full">
-            <span className="flex items-center gap-1.5 min-w-0">
+          <SelectTrigger id="channel" aria-label="Channel" className="w-full min-w-0">
+            <span className="flex flex-1 items-center gap-1.5 min-w-0 overflow-hidden">
               <span className="text-[11px] text-muted-foreground shrink-0">Channel:</span>
-              <SelectValue placeholder="All channels" />
+              <SelectValue className="min-w-0 flex-1 truncate" placeholder="All channels" />
             </span>
           </SelectTrigger>
           <SelectContent>

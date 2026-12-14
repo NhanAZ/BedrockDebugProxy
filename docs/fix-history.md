@@ -14,6 +14,16 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0192 - Size viewer filters to the stream panel
+
+- Symptom: on a wide desktop window, narrowing the resizable event stream panel clipped the Channel filter value at the panel edge.
+- Classification: viewer layout regression with a different cause from [FIX-0046](#fix-0046---reflow-viewer-for-narrow-screens), which addressed viewport-based page reflow.
+- Root cause: the filter grid selected four columns from the viewport's `sm` breakpoint even when its resizable panel was narrower than the viewport. The Flow and Channel values also lacked shrink behavior.
+- Implementation: select two or four columns from the filter bar's container width and let long Flow and Channel values truncate within their buttons.
+- Evidence and validation: Playwright failed on the prior build at an 1812-pixel viewport with the stream panel at its 32-percent minimum, where the grid still used four columns. The embedded build now uses two columns and keeps all controls within the panel. The existing 320 to 1440 viewport checks and event/blob interaction also pass.
+- Status: viewer presentation only. No capture, API, protocol, or forwarding behavior changed. Physical mobile devices and non-Chromium browsers remain untested.
+- Related audit: [AUDIT-0315](audits/AUDIT-0315-playwright-viewer-responsive.md).
+
 ### FIX-0191 - Decode full map textures with reader limits enabled
 
 - The limited reader rejected 1025 and 16384 pixels in a synthetic ClientBoundMapItemData round trip. The generic 1024-entry bound was too small for the optional pixel field. This is a separate instance of the issue in FIX-0131.
