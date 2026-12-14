@@ -94,7 +94,12 @@ func (w *World) columnBiomes(in worldInput, p *packet.LevelChunk, r *bytes.Reade
 		if _, ok := w.biomes[k]; !ok {
 			w.biomeOrder = append(w.biomeOrder, k)
 		}
-		w.biomes[k] = layers[y-low]
+		layer := layers[y-low]
+		if w.pages != nil {
+			w.pages.put(pageKey(k, 0, true), layer.ids, nil)
+			layer.ids = nil
+		}
+		w.biomes[k] = layer
 	}
 	return nil
 }

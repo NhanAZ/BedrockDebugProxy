@@ -24,21 +24,27 @@ import (
 const saveName = "BedrockDebugProxy snapshot"
 
 type saveReport struct {
-	Protocol      int          `json:"protocol_id"`
-	Palette       string       `json:"palette_sha256"`
-	Hashed        bool         `json:"hashed"`
-	Spawn         [3]int32     `json:"generated_spawn"`
-	Columns       int          `json:"columns"`
-	AirCells      int          `json:"unknown_primary_cells_filled_with_air"`
-	MissingBiomes int          `json:"biome_sections_filled_with_zero"`
-	Actors        int          `json:"block_entities"`
-	SkippedActors int          `json:"unplaced_block_entities"`
-	Issues        []worldIssue `json:"issues"`
-	Tails         []worldTail  `json:"unparsed_tails"`
+	Sources         []sourceReport `json:"sources,omitempty"`
+	Entities        int            `json:"entities"`
+	SkippedEntities int            `json:"unplaced_entities"`
+	Unmatched       int            `json:"unmatched_entity_updates"`
+	CustomBlocks    int            `json:"custom_block_types"`
+	Protocol        int            `json:"protocol_id"`
+	Palette         string         `json:"palette_sha256"`
+	Hashed          bool           `json:"hashed"`
+	Spawn           [3]int32       `json:"generated_spawn"`
+	Columns         int            `json:"columns"`
+	AirCells        int            `json:"unknown_primary_cells_filled_with_air"`
+	MissingBiomes   int            `json:"biome_sections_filled_with_zero"`
+	Actors          int            `json:"block_entities"`
+	SkippedActors   int            `json:"unplaced_block_entities"`
+	Issues          []worldIssue   `json:"issues"`
+	Tails           []worldTail    `json:"unparsed_tails"`
 }
 
 type saveColumn struct{ x, z, dim int32 }
 type saveBuilder struct {
+	entities   map[saveColumn][]*worldEntity
 	w          *World
 	flow       worldFlow
 	report     saveReport
@@ -46,7 +52,7 @@ type saveBuilder struct {
 	resolved   map[uint32]*blockState
 	columns    []saveColumn
 	spawnFound bool
-	size       int
+	size       int64
 }
 
 func (w *World) prepareSave() (*saveBuilder, error) {
@@ -61,8 +67,8 @@ func (w *World) prepareSave() (*saveBuilder, error) {
 	if mode.hashes == nil {
 		return nil, errors.New("mcworld requires a single selected StartGame with UseBlockNetworkIDHashes")
 	}
-	if mode.custom {
-		return nil, errors.New("mcworld cannot reproduce a custom block registry")
+	if mode.custom && !mode.bound {
+		return nil, errors.New("mcworld requires a matching combined custom block registry")
 	}
 	b := &saveBuilder{w: w, flow: flow, resolved: map[uint32]*blockState{}, report: saveReport{Protocol: protocol.CurrentProtocol, Palette: w.palette.digest, Hashed: *mode.hashes, Issues: w.issues, Tails: w.tails}}
 	if *mode.hashes {
@@ -111,6 +117,9 @@ func (w *World) prepareSave() (*saveBuilder, error) {
 	if b.report.Spawn == [3]int32{} {
 		return nil, errors.New("mcworld needs an observed Overworld column for spawn")
 	}
+	b.report.Sources = w.sources
+	b.report.CustomBlocks = len(w.palette.custom)
+	b.indexEntities(seen)
 	b.report.Columns = len(b.columns)
 	return b, nil
 }
@@ -143,7 +152,7 @@ func (b *saveBuilder) section(s *sectionState, y int32) ([]byte, error) {
 			id := l.ids[i]
 			if b.resolved[id] == nil {
 				state := b.w.resolve(b.flow, id)
-				if state == nil || state.Name == "minecraft:unknown" || !strings.HasPrefix(state.Name, "minecraft:") {
+				if state == nil || state.Name == "minecraft:unknown" {
 					return nil, fmt.Errorf("unresolved or unsupported runtime ID %d at event %d", id, l.sources[i])
 				}
 				b.resolved[id] = state
@@ -173,12 +182,25 @@ func (b *saveBuilder) column(db *leveldb.DB, c saveColumn) error {
 	for y := low; y < low+n; y++ {
 		key := sectionKey{b.flow, c.dim, [3]int32{c.x, y, c.z}}
 		s := b.w.sections[key]
+		if b.w.pages != nil {
+			b.w.pages.load(s)
+			if err := b.w.pages.err; err != nil {
+				return err
+			}
+		}
 		data, err := b.section(s, y)
 		if err != nil {
 			return err
 		}
 		batch.Put(append(prefix, '/', byte(y&255)), data)
 		if biome, ok := b.w.biomes[key]; ok {
+			if b.w.pages != nil {
+				biome.ids = new([sectionVolume]uint32)
+				b.w.pages.read(pageKey(key, 0, true), biome.ids, nil)
+				if err := b.w.pages.err; err != nil {
+					return err
+				}
+			}
 			biomes, err = diskLayer(biomes, biome.ids, nil)
 			if err != nil {
 				return err
@@ -219,9 +241,12 @@ func (b *saveBuilder) column(db *leveldb.DB, c saveColumn) error {
 	if len(actors) > 0 {
 		batch.Put(append(prefix, '1'), actors)
 	}
-	b.size += len(batch.Dump())
-	if b.size > 128<<20 {
-		return errors.New("mcworld exceeds 128 MiB of database records, narrow the selection")
+	if err := b.storeEntities(batch, c, prefix); err != nil {
+		return err
+	}
+	b.size += int64(len(batch.Dump()))
+	if b.size > 1<<30 {
+		return errors.New("mcworld exceeds 1 GiB of database records, narrow the selection")
 	}
 	return db.Write(batch, nil)
 }
@@ -307,11 +332,16 @@ func (b *saveBuilder) archive(out io.Writer, dir string) error {
 		if !entry.Type().IsRegular() {
 			return errors.New("unexpected temporary database entry")
 		}
-		data, err := os.ReadFile(filepath.Join(dir, name))
+		dest, err := z.Create("db/" + name)
 		if err != nil {
 			return err
 		}
-		if err := put("db/"+name, data); err != nil {
+		f, err := os.Open(filepath.Join(dir, name))
+		if err != nil {
+			return err
+		}
+		_, err = io.Copy(dest, f)
+		if err = errors.Join(err, f.Close()); err != nil {
 			return err
 		}
 	}
@@ -332,6 +362,13 @@ func (w *World) WriteMCWorld(out, diagnostics io.Writer) (err error) {
 		return err
 	}
 	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
+	if w.pages != nil {
+		w.pages.flush()
+		if w.pages.err != nil {
+			return w.pages.err
+		}
+		w.pages.sealed = true
+	}
 	if err = b.database(dir); err != nil {
 		return err
 	}
@@ -339,6 +376,9 @@ func (w *World) WriteMCWorld(out, diagnostics io.Writer) (err error) {
 		return err
 	}
 	r := b.report
-	_, _ = fmt.Fprintf(diagnostics, "Generated a private snapshot. Columns %d, block entities %d, primary cells filled with air %d, missing biome sections filled with ID zero %d, unplaced block entities %d. See bedrock-debug-proxy.json for details.\n", r.Columns, r.Actors, r.AirCells, r.MissingBiomes, r.SkippedActors)
+	if r.CustomBlocks > 0 {
+		_, _ = fmt.Fprintln(diagnostics, "Custom blocks require matching packs. No packs are included in this export.")
+	}
+	_, _ = fmt.Fprintf(diagnostics, "Generated a private snapshot. Columns %d, entities %d, unplaced entities %d, block entities %d, primary cells filled with air %d, missing biome sections filled with ID zero %d, unplaced block entities %d. See bedrock-debug-proxy.json for details.\n", r.Columns, r.Entities, r.SkippedEntities, r.Actors, r.AirCells, r.MissingBiomes, r.SkippedActors)
 	return nil
 }

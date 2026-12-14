@@ -41,7 +41,7 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 	f := flag.NewFlagSet("inspect", flag.ContinueOnError)
 	f.SetOutput(w)
 	f.Usage = func() {
-		_, _ = fmt.Fprintln(w, "Usage - bedrock-debug-proxy inspect [filters] CAPTURE_DIRECTORY")
+		_, _ = fmt.Fprintln(w, "Usage - bedrock-debug-proxy inspect [filters] CAPTURE_DIRECTORY [MORE_CAPTURES...] (mcworld only, overlay in argument order)")
 		_, _ = fmt.Fprintln(w, "Combine filters with AND. Binary output requires a closed verified capture and a binary-safe pipe or redirect. Discard output on failure.")
 		f.PrintDefaults()
 	}
@@ -148,7 +148,7 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		return nil
 	})
 	f.StringVar(&o.palette, "block-palette", "", "local network NBT block states for --format world or mcworld")
-	f.StringVar(&o.format, "format", "jsonl", "jsonl, summary, text, csv, stats, fields (direct and nested wire offsets), frames (RakNet message reassembly), world (observed block layers and biomes, check summary issues), mcworld (Bedrock ZIP, requires --block-palette), maps (native server map updates with PNG coverage), raw (requires --sequence) or pcapng (requires --kind packet.raw, transport.payload or transport.datagram)")
+	f.StringVar(&o.format, "format", "jsonl", "jsonl, summary, text, csv, stats, fields (direct and nested wire offsets), frames (RakNet message reassembly), world (entities, custom blocks, observed block layers and biomes, check summary issues), mcworld (paged Bedrock ZIP, requires --block-palette), maps (native server map updates with PNG coverage), raw (requires --sequence) or pcapng (requires --kind packet.raw, transport.payload or transport.datagram)")
 	f.Func("interval", "positive duration for stats time buckets, for example 1s", func(value string) error {
 		d, err := time.ParseDuration(value)
 		if err != nil || d <= 0 {
@@ -312,7 +312,7 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 	if err := flags.Parse(args); err != nil {
 		return 2
 	}
-	if flags.NArg() != 1 {
+	if flags.NArg() < 1 || flags.NArg() > 32 || (flags.NArg() != 1 && o.format != "mcworld") {
 		flags.Usage()
 		return 2
 	}
@@ -320,14 +320,14 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, err)
 		return 2
 	}
-	if err := o.inspect(flags.Arg(0), stdout, stderr); err != nil {
+	if err := o.inspect(flags.Arg(0), stdout, stderr, flags.Args()[1:]...); err != nil {
 		_, _ = fmt.Fprintf(stderr, "Inspect capture - %v\n", err)
 		return 1
 	}
 	return 0
 }
 
-func (o inspectOptions) inspect(root string, out, stderr io.Writer) error {
+func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...string) (result error) {
 	binaryOutput := o.format == "mcworld" || o.format == "pcapng" || o.format == "raw"
 	if binaryOutput {
 		if file, ok := out.(*os.File); ok {
@@ -366,6 +366,12 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer) error {
 		if err != nil {
 			return err
 		}
+		if o.format == "mcworld" {
+			if err = output.world.EnablePaging(); err != nil {
+				return err
+			}
+			defer func() { result = errors.Join(result, output.world.Close()) }()
+		}
 		if o.palette != "" {
 			file, err := os.Open(o.palette)
 			if err != nil {
@@ -389,44 +395,19 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer) error {
 	if err := output.start(o.interval); err != nil {
 		return err
 	}
-	done := errors.New("selection complete")
-	// Bound memoization independently from the number of blob references.
-	hits := make(map[string]bool)
-	var matched uint64
-	err = capture.ScanEvents(root, func(e capture.Event) error {
-		if len(verification.Issues) == 0 && (o.to != 0 && e.Sequence > o.to || o.sequence != 0 && e.Sequence > o.sequence) {
-			return done
-		}
-		if !o.matches(e) {
-			return nil
-		}
-		if len(o.needle) > 0 {
-			found, known := hits[e.Blob.SHA256]
-			if !known {
-				var err error
-				found, err = blobContains(cursor, *e.Blob, buffer, o.needle)
-				if err != nil {
-					return err
-				}
-				if len(hits) < 65536 {
-					hits[e.Blob.SHA256] = found
-				}
-			}
-			if !found {
-				return nil
-			}
-		}
-		if err := output.event(e); err != nil {
+	matched, err := o.scanSelection(root, &output, len(verification.Issues) == 0)
+	if err != nil {
+		return err
+	}
+	if o.format == "mcworld" {
+		if err := output.world.FinishSource(cursor); err != nil {
 			return err
 		}
-		matched++
-		if matched == o.limit || o.sequence != 0 {
-			return done
+		for i, path := range extra {
+			if err := o.overlay(path, output.world); err != nil {
+				return fmt.Errorf("world source %d: %w", i+2, err)
+			}
 		}
-		return nil
-	})
-	if err != nil && !errors.Is(err, done) {
-		return err
 	}
 	if o.format == "raw" && matched == 0 {
 		return errors.New("no matching event for raw output")
@@ -488,4 +469,71 @@ func blobContains(cursor *capture.Cursor, ref capture.BlobRef, buffer, needle []
 		return nil
 	})
 	return found, err
+}
+
+func (o inspectOptions) scanSelection(root string, output *inspectionOutput, verified bool) (uint64, error) {
+	done := errors.New("selection complete")
+	// Bound memoization independently from the number of blob references.
+	hits := make(map[string]bool)
+	var matched uint64
+	err := capture.ScanEvents(root, func(e capture.Event) error {
+		if verified && (o.to != 0 && e.Sequence > o.to || o.sequence != 0 && e.Sequence > o.sequence) {
+			return done
+		}
+		if !o.matches(e) {
+			return nil
+		}
+		if len(o.needle) > 0 {
+			found, known := hits[e.Blob.SHA256]
+			if !known {
+				var err error
+				found, err = blobContains(output.cursor, *e.Blob, output.buffer, o.needle)
+				if err != nil {
+					return err
+				}
+				if len(hits) < 65536 {
+					hits[e.Blob.SHA256] = found
+				}
+			}
+			if !found {
+				return nil
+			}
+		}
+		if err := output.event(e); err != nil {
+			return err
+		}
+		matched++
+		if matched == o.limit || o.sequence != 0 {
+			return done
+		}
+		return nil
+	})
+	if err != nil && !errors.Is(err, done) {
+		return 0, err
+	}
+
+	return matched, nil
+}
+
+func (o inspectOptions) overlay(root string, w *bedrock.World) error {
+	check, err := capture.Verify(root)
+	if err != nil {
+		return err
+	}
+	if len(check.Issues) != 0 || (check.Manifest.Status != "closed" && check.Manifest.Status != "failed") {
+		return errors.New("merge requires verified closed captures")
+	}
+	if err := w.NextSource(check.Manifest); err != nil {
+		return err
+	}
+	cursor, err := capture.OpenCursor(root)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = cursor.Close() }()
+	output := inspectionOutput{format: o.format, world: w, cursor: cursor, buffer: make([]byte, (128<<10)+max(0, len(o.needle)-1))}
+	if _, err = o.scanSelection(root, &output, true); err != nil {
+		return err
+	}
+	return w.FinishSource(cursor)
 }

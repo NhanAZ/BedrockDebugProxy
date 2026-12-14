@@ -37,11 +37,12 @@ type blockLayer struct {
 
 type sectionState struct {
 	sectionKey
-	actors map[int32]blockEntity
-	Layers map[uint32]*blockLayer `json:"-"`
-	Air    uint64                 `json:"base_air_sequence,omitempty"`
-	Base   uint64                 `json:"base_sequence,omitempty"`
-	Cache  uint64                 `json:"cache_sequence,omitempty"`
+	actors     map[int32]blockEntity
+	lastSource int
+	Layers     map[uint32]*blockLayer `json:"-"`
+	Air        uint64                 `json:"base_air_sequence,omitempty"`
+	Base       uint64                 `json:"base_sequence,omitempty"`
+	Cache      uint64                 `json:"cache_sequence,omitempty"`
 }
 
 type cacheKey struct {
@@ -55,33 +56,46 @@ type cachedSection struct {
 }
 
 type worldInput struct {
-	sequence  uint64
-	flow      worldFlow
-	id        uint32
-	raw       []byte
-	mode      blockMode
-	dimension *int32
-	problem   string
+	sequence      uint64
+	ref           *capture.BlobRef
+	identity      sourceIdentity
+	flow          worldFlow
+	id            uint32
+	raw           []byte
+	mode          blockMode
+	blocks        []customEntry
+	dimension     *int32
+	problem       string
+	registryIssue string
 }
 
 // World retains a bounded selection so a later cache response can supply an
 // earlier base section without overwriting intervening block updates.
 type World struct {
-	manifest               capture.Manifest
-	palette                *blockPalette
-	modes                  map[worldFlow]blockMode
-	actorCount, actorBytes int
-	inputs                 []worldInput
-	budget                 int
-	cache                  map[cacheKey]cachedSection
-	sections               map[sectionKey]*sectionState
-	order                  []*sectionState
-	dimensions             map[worldFlow]int32
-	layers, work           int
-	biomes                 map[sectionKey]biomeState
-	biomeOrder             []sectionKey
-	issues                 []worldIssue
-	tails                  []worldTail
+	pages                       *terrainPages
+	sources                     []sourceReport
+	saveFlow                    worldFlow
+	identity                    sourceIdentity
+	overlaid                    int
+	bodyBytes                   int64
+	manifest                    capture.Manifest
+	entities                    map[worldFlow]*entityIndex
+	spawned, removed, unmatched int
+	palette                     *blockPalette
+	modes                       map[worldFlow]blockMode
+	actorCount, actorBytes      int
+	inputs                      []worldInput
+	budget                      int
+	registryBytes               int
+	cache                       map[cacheKey]cachedSection
+	sections                    map[sectionKey]*sectionState
+	order                       []*sectionState
+	dimensions                  map[worldFlow]int32
+	layers, work                int
+	biomes                      map[sectionKey]biomeState
+	biomeOrder                  []sectionKey
+	issues                      []worldIssue
+	tails                       []worldTail
 }
 
 type worldIssue struct {
@@ -111,6 +125,9 @@ func IsWorldEvent(e capture.Event) bool {
 	if e.Kind != "packet.raw" {
 		return false
 	}
+	if entityPacket(e.Packet.ID) {
+		return true
+	}
 	switch e.Packet.ID {
 	case packet.IDBlockActorData, packet.IDLevelChunk, packet.IDSubChunk, packet.IDUpdateBlock, packet.IDUpdateBlockSynced, packet.IDUpdateSubChunkBlocks, packet.IDChangeDimension, packet.IDClientCacheMissResponse:
 		return true
@@ -136,10 +153,17 @@ func (w *World) Add(e capture.Event, c *capture.Cursor) error {
 	if !IsWorldEvent(e) {
 		return errors.New("invalid world observation")
 	}
-	if len(w.inputs) >= 65536 {
+	if w.pages != nil {
+		if len(w.inputs) >= 262144 {
+			return errors.New("save exceeds 262144 observations per capture")
+		}
+	} else if len(w.inputs) >= 65536 {
 		return errors.New("world selection exceeds 65536 observations")
 	}
 	in := worldInput{sequence: e.Sequence, id: e.Packet.ID, flow: worldFlow{e.SessionID, e.ConnectionID, e.Hop, e.Channel, e.Packet.SenderSubClient, e.Packet.TargetSubClient}}
+	if w.pages != nil && len(w.inputs) > 0 && w.inputs[0].flow != in.flow {
+		return errors.New("multiple world flows, select one channel, connection and hop")
+	}
 	if len(e.SessionID)+len(e.ConnectionID)+len(e.Channel) > 1024 {
 		return errors.New("world flow identity exceeds 1024 bytes")
 	}
@@ -147,28 +171,49 @@ func (w *World) Add(e capture.Event, c *capture.Cursor) error {
 	case in.id == packet.IDStartGame:
 		var data struct {
 			Fields struct {
-				Dimension *int32          `json:"Dimension"`
-				Hashed    *bool           `json:"UseBlockNetworkIDHashes"`
-				Blocks    json.RawMessage `json:"Blocks"`
+				Dimension *int32 `json:"Dimension"`
+				Hashed    *bool  `json:"UseBlockNetworkIDHashes"`
+				worldHints
 			} `json:"fields"`
 		}
 		if json.Unmarshal(e.Data, &data) != nil || data.Fields.Dimension == nil {
 			in.problem = "missing StartGame dimension"
 		} else {
 			in.dimension = data.Fields.Dimension
-			in.mode = blockMode{data.Fields.Hashed, !bytes.Equal(bytes.TrimSpace(data.Fields.Blocks), []byte("[]"))}
+			in.mode.hashes = data.Fields.Hashed
+			if w.pages != nil && in.mode.hashes != nil {
+				identity, err := data.Fields.identity(*in.mode.hashes)
+				if err != nil {
+					return err
+				}
+				in.identity = identity
+			}
+			if err := w.bindRegistry(&in, data.Fields.Blocks); err != nil {
+				in.registryIssue = err.Error()
+			}
 		}
 	case e.Blob == nil || e.Blob.Representation != "bedrock_packet_payload":
 		in.problem = "missing native body"
 	case e.Blob.Size > 8<<20:
 		in.problem = "world body exceeds 8 MiB"
 	default:
+		if w.pages != nil {
+			w.bodyBytes += e.Blob.Size
+			if w.bodyBytes > 2<<30 {
+				return errors.New("world save exceeds 2 GiB of packet bodies")
+			}
+			if in.id != packet.IDClientCacheMissResponse {
+				ref := *e.Blob
+				in.ref = &ref
+				break
+			}
+		}
 		raw, err := c.Blob(*e.Blob, 8<<20)
 		if err != nil {
 			return fmt.Errorf("read world event %d: %w", e.Sequence, err)
 		}
 		w.budget += len(raw)
-		if w.budget > 64<<20 {
+		if w.pages == nil && w.budget > 64<<20 {
 			return errors.New("world selection exceeds 64 MiB of packet bodies, narrow the filters")
 		}
 		if in.id == packet.IDClientCacheMissResponse {
@@ -178,18 +223,8 @@ func (w *World) Add(e capture.Event, c *capture.Cursor) error {
 				break
 			}
 			for _, blob := range response.Blobs {
-				key := cacheKey{in.flow, blob.Hash}
-				if old, ok := w.cache[key]; ok {
-					if !bytes.Equal(old.data, blob.Payload) {
-						old.conflict = true
-						w.cache[key] = old
-						in.problem = "conflicting payloads for a declared cache hash"
-					}
-				} else {
-					if len(w.cache) >= 32768 {
-						return errors.New("world selection exceeds 32768 cached blobs")
-					}
-					w.cache[key] = cachedSection{data: blob.Payload, sequence: e.Sequence}
+				if err := w.rememberBlob(&in, blob.Hash, blob.Payload); err != nil {
+					return err
 				}
 			}
 		} else {
@@ -202,9 +237,16 @@ func (w *World) Add(e capture.Event, c *capture.Cursor) error {
 
 func (w *World) get(k sectionKey) *sectionState {
 	if s := w.sections[k]; s != nil {
+		if s.lastSource != len(w.sources) {
+			w.overlaid++
+			s.lastSource = len(w.sources)
+		}
+		w.pages.load(s)
 		return s
 	}
 	s := &sectionState{sectionKey: k, Layers: map[uint32]*blockLayer{}}
+	s.lastSource = len(w.sources)
+	w.pages.load(s)
 	w.sections[k] = s
 	w.order = append(w.order, s)
 	return s
@@ -221,6 +263,10 @@ func (w *World) layer(s *sectionState, id uint32) *blockLayer {
 func (w *World) patch(in worldInput, dim int32, pos protocol.BlockPos, layer, rid uint32) error {
 
 	k := sectionKey{in.flow, dim, [3]int32{pos[0] >> 4, pos[1] >> 4, pos[2] >> 4}}
+	if w.pages != nil && layer > 1 {
+		w.pages.err = fmt.Errorf("unsupported disk block layer %d", layer)
+		return w.pages.err
+	}
 	s := w.get(k)
 	l := w.layer(s, layer)
 	i := cellIndex(pos)
@@ -232,8 +278,20 @@ func (w *World) patch(in worldInput, dim int32, pos protocol.BlockPos, layer, ri
 }
 
 func (w *World) checkLimits() error {
+	if w.spawned > 16384 {
+		return errors.New("world exceeds 16384 entity spawns")
+	}
 	if w.actorBytes > 32<<20 || w.actorCount > 65536 {
 		return errors.New("block entities exceed 32 MiB or 65536 observations")
+	}
+	if w.pages != nil {
+		if w.pages.err != nil {
+			return w.pages.err
+		}
+		if len(w.order) > 65536 || len(w.biomeOrder) > 65536 || w.work > 524288 || len(w.issues) > 65536 || len(w.tails) > 65536 {
+			return errors.New("save exceeds 65536 sections, biome sections, issues or tails, or 524288 reads")
+		}
+		return nil
 	}
 	if len(w.biomeOrder) > 4096 {
 		return errors.New("world exceeds 4096 biome sections, narrow the filters")
@@ -278,7 +336,11 @@ func (w *World) cached(in worldInput, hash uint64) (*bytes.Reader, uint64, error
 	if !ok || c.conflict {
 		return nil, 0, fmt.Errorf("missing or ambiguous cache hash %d", hash)
 	}
-	return bytes.NewReader(c.data), c.sequence, nil
+	data, err := w.cacheData(hash, c)
+	if err != nil {
+		return nil, 0, err
+	}
+	return bytes.NewReader(data), c.sequence, nil
 }
 
 func (w *World) column(in worldInput, p *packet.LevelChunk) error {
@@ -369,6 +431,9 @@ func (w *World) apply(in worldInput) error {
 			w.issue(in, "multiple StartGame records for one flow, block palette disabled")
 		} else {
 			w.modes[in.flow] = in.mode
+			if in.registryIssue != "" && (w.palette != nil || len(in.blocks) > 0) {
+				w.issue(in, in.registryIssue)
+			}
 		}
 	}
 	if in.problem != "" {
@@ -391,6 +456,9 @@ func (w *World) apply(in worldInput) error {
 	p := newPacket()
 	if err := decodeWorldBody(in.raw, p); err != nil {
 		return err
+	}
+	if entityPacket(in.id) {
+		return w.entity(in, p)
 	}
 	switch v := p.(type) {
 	case *packet.ChangeDimension:
@@ -476,7 +544,7 @@ func (w *World) Write(out io.Writer) error {
 		digest = w.palette.digest
 	}
 	enc := json.NewEncoder(out)
-	if err := enc.Encode(map[string]any{"kind": "world.summary", "capture_id": w.manifest.CaptureID, "protocol_id": protocol.CurrentProtocol, "observations": len(w.inputs), "sections": len(w.order), "layers": w.layers, "biome_sections": len(w.biomeOrder), "block_entity_observations": w.actorCount, "palette_sha256": digest, "issues": w.issues, "unparsed_tails": w.tails}); err != nil {
+	if err := enc.Encode(map[string]any{"kind": "world.summary", "capture_id": w.manifest.CaptureID, "protocol_id": protocol.CurrentProtocol, "observations": len(w.inputs), "sections": len(w.order), "layers": w.layers, "biome_sections": len(w.biomeOrder), "entity_spawns": w.spawned, "entity_removals": w.removed, "unmatched_entity_updates": w.unmatched, "block_entity_observations": w.actorCount, "palette_sha256": digest, "issues": w.issues, "unparsed_tails": w.tails}); err != nil {
 		return err
 	}
 	for _, s := range w.order {
@@ -495,7 +563,13 @@ func (w *World) Write(out io.Writer) error {
 	if err := w.writeBiomes(enc); err != nil {
 		return err
 	}
+	if err := w.writeEntities(enc); err != nil {
+		return err
+	}
 	if err := w.writeActors(enc); err != nil {
+		return err
+	}
+	if err := w.writeRegistry(enc); err != nil {
 		return err
 	}
 	return w.writePalette(enc)

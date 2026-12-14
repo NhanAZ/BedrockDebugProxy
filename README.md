@@ -55,11 +55,11 @@ Select a field in **Blob Bytes** to highlight its original bytes or use [`inspec
 
 Use [`inspect --format frames`](docs/analysis-and-export.md#raknet-message-reassembly) to recover observed messages and trace split payloads to their datagram offsets.
 
-Use [`inspect --format world`](docs/analysis-and-export.md#observed-block-layers) to reconstruct observed block layers, block entities and standard-dimension biomes at a sequence, including sparse changes, cache provenance and unresolved inputs.
+Use [`inspect --format world`](docs/analysis-and-export.md#observed-block-layers) to reconstruct observed block layers, mobile and block entities, custom block declarations and standard-dimension biomes at a sequence, including sparse changes, cache provenance and unresolved inputs.
 
 Add [`--block-palette FILE`](docs/analysis-and-export.md#block-states-and-block-entities) to the world view to resolve observed IDs using a local network NBT palette.
 
-Export a [Bedrock world snapshot](docs/analysis-and-export.md#bedrock-world-save) with `inspect --format mcworld --block-palette FILE`. A matching local palette and one captured flow are required.
+Export a [Bedrock world snapshot](docs/analysis-and-export.md#bedrock-world-save) with `inspect --format mcworld --block-palette FILE`. Use a matching local palette and one flow per capture. To overlay observations from the same world in order, use `inspect --format mcworld --block-palette FILE FIRST_CAPTURE SECOND_CAPTURE > merged.mcworld`. Large terrain selections use private temporary disk storage. Custom states require a combined palette and the corresponding packs in the game.
 
 Use [`inspect --format maps`](docs/analysis-and-export.md#observed-map-textures) to reconstruct captured map tiles with PNG coverage masks from native proxy or Golem sessions.
 

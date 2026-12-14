@@ -26,6 +26,7 @@ type blockState struct {
 
 type blockPalette struct {
 	digest string
+	custom map[string][]*blockState
 	states []*blockState
 	hashes map[uint32]*blockState
 	air    *blockState
@@ -87,7 +88,7 @@ func (w *World) ReadBlockPalette(input io.Reader) error {
 		return errors.New("block palette must contain 1 byte to 16 MiB")
 	}
 	r := bytes.NewReader(data)
-	p := &blockPalette{digest: fmt.Sprintf("%x", sha256.Sum256(data)), hashes: map[uint32]*blockState{}}
+	p := &blockPalette{custom: map[string][]*blockState{}, digest: fmt.Sprintf("%x", sha256.Sum256(data)), hashes: map[uint32]*blockState{}}
 	for r.Len() > 0 {
 		if len(p.states) >= 65536 {
 			return errors.New("block palette exceeds 65536 entries")
@@ -120,6 +121,9 @@ func (w *World) ReadBlockPalette(input io.Reader) error {
 			}
 			p.air = b
 		}
+		if !strings.HasPrefix(name, "minecraft:") {
+			p.custom[name] = append(p.custom[name], b)
+		}
 		p.states = append(p.states, b)
 	}
 	sort.SliceStable(p.states, func(i, j int) bool { return p.states[i].order < p.states[j].order })
@@ -130,6 +134,7 @@ func (w *World) ReadBlockPalette(input io.Reader) error {
 type blockMode struct {
 	hashes *bool
 	custom bool
+	bound  bool
 }
 
 func (w *World) resolve(flow worldFlow, id uint32) *blockState {
@@ -138,9 +143,13 @@ func (w *World) resolve(flow worldFlow, id uint32) *blockState {
 		return nil
 	}
 	if *mode.hashes {
-		return w.palette.hashes[id]
+		s := w.palette.hashes[id]
+		if s != nil && !mode.bound && !strings.HasPrefix(s.Name, "minecraft:") {
+			return nil
+		}
+		return s
 	}
-	if mode.custom || uint64(id) >= uint64(len(w.palette.states)) {
+	if (mode.custom && !mode.bound) || uint64(id) >= uint64(len(w.palette.states)) {
 		return nil
 	}
 	return w.palette.states[id]

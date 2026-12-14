@@ -9,12 +9,15 @@ import (
 )
 
 func diskLayer(out []byte, ids *[sectionVolume]uint32, states map[uint32]*blockState) ([]byte, error) {
-	index := make(map[uint32]uint32)
-	var palette []uint32
-	for _, id := range ids {
-		if _, ok := index[id]; !ok {
-			index[id] = uint32(len(palette)) //nolint:gosec // At most 4096 cells.
-			palette = append(palette, id)
+	var index map[uint32]uint32
+	palette := []uint32{ids[0]}
+	if !uniformPage(ids) {
+		index = map[uint32]uint32{ids[0]: 0}
+		for _, id := range ids[1:] {
+			if _, ok := index[id]; !ok {
+				index[id] = uint32(len(palette)) //nolint:gosec // At most 4096 cells.
+				palette = append(palette, id)
+			}
 		}
 	}
 	width := bits.Len(uint(len(palette) - 1))

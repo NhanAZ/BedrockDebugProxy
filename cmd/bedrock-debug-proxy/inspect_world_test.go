@@ -8,6 +8,7 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/nbt"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -86,18 +87,19 @@ func TestInspectWorld(t *testing.T) {
 	}
 }
 
-func TestInspectMCWorld(t *testing.T) {
+func saveFixture(t *testing.T, id, name string, x int32) string {
+	t.Helper()
 	root := filepath.Join(t.TempDir(), "capture")
-	r, err := capture.New(root, capture.Options{CaptureID: "mcworld-test", GeneratorName: "bedrock-debug-proxy", Values: map[string]string{"protocol_id": "2259"}})
+	r, err := capture.New(root, capture.Options{CaptureID: id, GeneratorName: "bedrock-debug-proxy", Values: map[string]string{"protocol_id": "2259"}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := capture.Event{Kind: "packet.decoded", SessionID: "s", ConnectionID: "c", Channel: "upstream", Direction: capture.DirectionServerToClient, Packet: &capture.PacketInfo{ID: packet.IDStartGame}, Data: json.RawMessage(`{"fields":{"Dimension":0,"Blocks":[],"UseBlockNetworkIDHashes":true}}`)}
+	e := capture.Event{Kind: "packet.decoded", SessionID: id, ConnectionID: "c", Channel: "upstream", Direction: capture.DirectionServerToClient, Packet: &capture.PacketInfo{ID: packet.IDStartGame}, Data: json.RawMessage(`{"fields":{"WorldName":"` + name + `","Dimension":0,"Blocks":[],"UseBlockNetworkIDHashes":true}}`)}
 	if _, err := r.Record(t.Context(), capture.Record{Event: e}); err != nil {
 		t.Fatal(err)
 	}
 	var buf bytes.Buffer
-	p := &packet.UpdateBlock{NewBlockRuntimeID: 2150698529}
+	p := &packet.UpdateBlock{Position: protocol.BlockPos{x, 0, 0}, NewBlockRuntimeID: 2150698529}
 	p.Marshal(protocol.NewWriter(&buf, 0))
 	e.Kind, e.Data, e.Packet = "packet.raw", nil, &capture.PacketInfo{ID: p.ID()}
 	if _, err := r.Record(t.Context(), capture.Record{Event: e, Raw: buf.Bytes(), Representation: "bedrock_packet_payload"}); err != nil {
@@ -106,6 +108,11 @@ func TestInspectMCWorld(t *testing.T) {
 	if err := r.Close("closed", nil); err != nil {
 		t.Fatal(err)
 	}
+	return root
+}
+
+func TestInspectMCWorld(t *testing.T) {
+	root := saveFixture(t, "first", "garden", 0)
 	palette := filepath.Join(t.TempDir(), "states.nbt")
 	var data bytes.Buffer
 	for _, name := range []string{"minecraft:air", "minecraft:stone"} {
@@ -126,5 +133,27 @@ func TestInspectMCWorld(t *testing.T) {
 	output := inspectOutput(t, root, 0, "--format", "mcworld", "--block-palette", palette)
 	if _, err := zip.NewReader(bytes.NewReader(output), int64(len(output))); err != nil {
 		t.Fatal(err)
+	}
+	second := saveFixture(t, "second", "garden", 16)
+	other := saveFixture(t, "third", "outside", 0)
+	inspectOutput(t, root, 2, "--format", "world", second)
+	for _, bad := range []string{root, other} {
+		if out := inspectOutput(t, bad, 1, "--format", "mcworld", "--block-palette", palette, root); len(out) > 0 {
+			t.Fatal("partial archive")
+		}
+	}
+	data2 := inspectOutput(t, second, 0, "--format", "mcworld", "--block-palette", palette, root)
+	z, err := zip.NewReader(bytes.NewReader(data2), int64(len(data2)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := z.Open("bedrock-debug-proxy.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	raw, err := io.ReadAll(f)
+	if err != nil || !bytes.Contains(raw, []byte(`"columns":2`)) || !bytes.Contains(raw, []byte(`"capture_id":"second"`)) {
+		t.Fatal(err, string(raw))
 	}
 }
