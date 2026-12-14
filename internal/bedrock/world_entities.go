@@ -16,6 +16,8 @@ import (
 )
 
 type worldEntity struct {
+	Local bool `json:"local_player,omitempty"`
+	actorState
 	Item       *observedItem                `json:"item,omitempty"`
 	Equipment  map[string]observedItem      `json:"equipment,omitempty"`
 	Inventory  *observedInventory           `json:"inventory,omitempty"`
@@ -39,13 +41,18 @@ type worldEntity struct {
 }
 
 type entityIndex struct {
+	local     uint64
+	retired   map[int64]uint64
+	tick      uint64
+	links     map[int64]actorLink
+	riders    map[int64]map[int64]bool
 	byRuntime map[uint64]*worldEntity
 	byUnique  map[int64]*worldEntity
 }
 
 func entityPacket(id uint32) bool {
 	switch id {
-	case packet.IDMobEquipment, packet.IDMobArmourEquipment, packet.IDUpdateAttributes, packet.IDTakeItemActor, packet.IDAddActor, packet.IDAddItemActor, packet.IDMoveActorAbsolute, packet.IDMoveActorDelta, packet.IDRemoveActor, packet.IDSetActorMotion, packet.IDSetActorData:
+	case packet.IDAddPlayer, packet.IDMovePlayer, packet.IDMobEffect, packet.IDSetActorLink, packet.IDSetPassengerOfBlock, packet.IDMobEquipment, packet.IDMobArmourEquipment, packet.IDUpdateAttributes, packet.IDTakeItemActor, packet.IDAddActor, packet.IDAddItemActor, packet.IDMoveActorAbsolute, packet.IDMoveActorDelta, packet.IDRemoveActor, packet.IDSetActorMotion, packet.IDSetActorData:
 		return true
 	}
 	return false
@@ -57,19 +64,39 @@ func (w *World) entity(in worldInput, p packet.Packet) error {
 		if w.entities == nil {
 			w.entities = map[worldFlow]*entityIndex{}
 		}
-		idx = &entityIndex{map[uint64]*worldEntity{}, map[int64]*worldEntity{}}
+		idx = &entityIndex{retired: map[int64]uint64{}, byRuntime: map[uint64]*worldEntity{}, byUnique: map[int64]*worldEntity{}, links: map[int64]actorLink{}, riders: map[int64]map[int64]bool{}}
 		w.entities[in.flow] = idx
 	}
 	var rid uint64
 	var spawn *worldEntity
 	var meta protocol.EntityMetadata
+	var props protocol.EntityProperties
+	var links []protocol.EntityLink
 	switch v := p.(type) {
+	case *packet.SetActorLink:
+		return w.link(in, idx, v.EntityLink, 0)
+	case *packet.SetPassengerOfBlock:
+		e := idx.byUnique[v.PassengerUniqueID]
+		if e == nil || idx.byRuntime[e.Runtime] != e {
+			w.unmatched++
+			return nil
+		}
+		if err := e.blockRide(in.sequence, v.Data); err != nil {
+			return err
+		}
+		e.Last = in.sequence
+		return nil
+	case *packet.MobEffect:
+		idx.tick = max(idx.tick, v.Tick)
+		rid = v.EntityRuntimeID
 	case *packet.TakeItemActor:
 		item := idx.byRuntime[v.ItemEntityRuntimeID]
 		if item == nil || item.Item == nil {
 			w.unmatched++
 			return nil
 		}
+		idx.unlink(item.Unique, len(w.sources))
+		idx.retired[item.Unique] = in.sequence
 		delete(idx.byUnique, item.Unique)
 		delete(idx.byRuntime, item.Runtime)
 		w.removed++
@@ -79,8 +106,11 @@ func (w *World) entity(in worldInput, p packet.Packet) error {
 	case *packet.MobArmourEquipment:
 		rid = v.EntityRuntimeID
 	case *packet.UpdateAttributes:
+		idx.tick = max(idx.tick, v.Tick)
 		rid = v.EntityRuntimeID
 	case *packet.RemoveActor:
+		idx.unlink(v.EntityUniqueID, len(w.sources))
+		idx.retired[v.EntityUniqueID] = in.sequence
 		if e := idx.byUnique[v.EntityUniqueID]; e != nil {
 			if idx.byRuntime[e.Runtime] == e {
 				delete(idx.byRuntime, e.Runtime)
@@ -91,12 +121,31 @@ func (w *World) entity(in worldInput, p packet.Packet) error {
 			w.unmatched++
 		}
 		return nil
+	case *packet.StartGame:
+		spawn = &worldEntity{Local: true, Type: "minecraft:player", Unique: v.EntityUniqueID, Runtime: v.EntityRuntimeID, Position: v.PlayerPosition, Pitch: v.Pitch, Yaw: v.Yaw}
+		idx.local = v.EntityRuntimeID
+	case *packet.AddPlayer:
+		if v.AbilityData.EntityUniqueID == 0 {
+			return errors.New("player has no usable unique ID")
+		}
+		spawn = &worldEntity{Type: "minecraft:player", Unique: v.AbilityData.EntityUniqueID, Runtime: v.EntityRuntimeID, Position: v.Position, Velocity: v.Velocity, Pitch: v.Pitch, Yaw: v.Yaw, HeadYaw: v.HeadYaw}
+		spawn.Equipment = map[string]observedItem{"mainhand": w.stack(in, &v.HeldItem)}
+		meta, props, links = v.EntityMetadata, v.EntityProperties, v.EntityLinks
+		if err := spawn.blockRide(in.sequence, v.PassengerOfBlock); err != nil {
+			return err
+		}
+	case *packet.MovePlayer:
+		rid = v.EntityRuntimeID
 	case *packet.AddActor:
 		spawn = &worldEntity{Type: v.EntityType, Unique: v.EntityUniqueID, Runtime: v.EntityRuntimeID, Position: v.Position, Velocity: v.Velocity, Pitch: v.Pitch, Yaw: v.Yaw, HeadYaw: v.HeadYaw}
 		if err := w.attributes(spawn, in, v.Attributes, nil); err != nil {
 			return err
 		}
 		meta = v.EntityMetadata
+		props, links = v.EntityProperties, v.EntityLinks
+		if err := spawn.blockRide(in.sequence, v.PassengerOfBlock); err != nil {
+			return err
+		}
 	case *packet.AddItemActor:
 		spawn = &worldEntity{Type: "minecraft:item", Unique: v.EntityUniqueID, Runtime: v.EntityRuntimeID, Position: v.Position, Velocity: v.Velocity, ItemID: v.Item.Stack.NetworkID, Count: v.Item.Stack.Count}
 		item := w.stack(in, &v.Item)
@@ -109,6 +158,8 @@ func (w *World) entity(in worldInput, p packet.Packet) error {
 	case *packet.SetActorMotion:
 		rid = v.EntityRuntimeID
 	case *packet.SetActorData:
+		idx.tick = max(idx.tick, v.Tick)
+		props = v.EntityProperties
 		rid = v.EntityRuntimeID
 		meta = v.EntityMetadata
 	}
@@ -132,6 +183,10 @@ func (w *World) entity(in worldInput, p packet.Packet) error {
 		}
 		e = *old
 		switch v := p.(type) {
+		case *packet.MobEffect:
+			if err := e.effect(in.sequence, v); err != nil {
+				return err
+			}
 		case *packet.UpdateAttributes:
 			if err := w.attributes(&e, in, nil, v.Attributes); err != nil {
 				return err
@@ -154,6 +209,11 @@ func (w *World) entity(in worldInput, p packet.Packet) error {
 			for name, i := range map[string]*protocol.ItemInstance{"head": &v.Helmet, "chest": &v.Chestplate, "legs": &v.Leggings, "feet": &v.Boots, "body": &v.Body} {
 				e.Equipment[name] = w.stack(in, i)
 			}
+		case *packet.MovePlayer:
+			if e.Type != "minecraft:player" {
+				return errors.New("MovePlayer targets non-player actor")
+			}
+			e.Position, e.Pitch, e.Yaw, e.HeadYaw = v.Position, v.Pitch, v.Yaw, v.HeadYaw
 		case *packet.MoveActorAbsolute:
 			e.Position = v.Position
 			e.Pitch, e.Yaw, e.HeadYaw = v.Rotation[0], v.Rotation[1], v.Rotation[2]
@@ -179,22 +239,39 @@ func (w *World) entity(in worldInput, p packet.Packet) error {
 		}
 		e.Name = strings.Clone(name)
 	}
+	if err := w.mergeMetadata(&e, in.sequence, meta, props); err != nil {
+		return err
+	}
 	if spawn != nil {
 		if old := idx.byRuntime[e.Runtime]; old != nil {
+			idx.unlink(old.Unique, old.source)
+			idx.retired[old.Unique] = in.sequence
 			delete(idx.byUnique, old.Unique)
 			if old.Unique != e.Unique {
 				w.issue(in, "reused active entity runtime ID")
 			}
 		}
-		if old := idx.byUnique[e.Unique]; old != nil && idx.byRuntime[old.Runtime] == old {
-			delete(idx.byRuntime, old.Runtime)
+		if old := idx.byUnique[e.Unique]; old != nil {
+			idx.unlink(old.Unique, old.source)
+			if old.source == e.source {
+				idx.retired[old.Unique] = in.sequence
+			}
+			if idx.byRuntime[old.Runtime] == old {
+				delete(idx.byRuntime, old.Runtime)
+			}
 		}
+		e.ownerValidAfter = idx.retired[e.Unique]
 		e.Type = strings.Clone(e.Type)
 		w.spawned++
 	}
 	e.Last = in.sequence
 	idx.byRuntime[e.Runtime] = &e
 	idx.byUnique[e.Unique] = &e
+	for j, l := range links {
+		if err := w.link(in, idx, l, j); err != nil {
+			w.issue(in, err.Error())
+		}
+	}
 	return nil
 }
 
@@ -254,6 +331,7 @@ func (b *saveBuilder) indexEntities(seen map[saveColumn]bool) {
 		}
 		b.entities[c] = append(b.entities[c], e)
 	}
+	b.indexLinks()
 }
 
 func (b *saveBuilder) storeEntities(batch *leveldb.Batch, c saveColumn, prefix []byte) error {

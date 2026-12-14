@@ -119,7 +119,8 @@ func (b *saveBuilder) appendEntityData(raw []byte, e *worldEntity) ([]byte, erro
 			attr := struct {
 				Name              string
 				Current, Min, Max float32
-			}{name, a.Current, a.Min, a.Max}
+				Modifiers         []diskModifier `nbt:"Modifiers,omitempty"`
+			}{name, a.Current, a.Min, a.Max, b.persistentModifiers(a)}
 			data, err := nbt.MarshalEncoding(attr, nbt.LittleEndian)
 			if err != nil {
 				return nil, err
@@ -133,8 +134,12 @@ func (b *saveBuilder) appendEntityData(raw []byte, e *worldEntity) ([]byte, erro
 			}
 			dst = append(dst, 0)
 			b.report.AttributeCount++
-			b.report.OmittedModifiers += len(a.Modifiers)
+
 		}
+	}
+	dst, err = b.actorNBT(dst, e)
+	if err != nil {
+		return nil, err
 	}
 	if len(dst) > 8<<20 {
 		return nil, errors.New("actor NBT exceeds 8 MiB")

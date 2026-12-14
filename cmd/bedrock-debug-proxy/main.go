@@ -1013,7 +1013,7 @@ func printUsage(writer io.Writer) {
 	_, _ = fmt.Fprintln(writer, "  import (proxypass|pcap2) INPUT NEW_DIRECTORY         Preserve a local packet file as a new private capture")
 	_, _ = fmt.Fprintln(writer, "  view [--live] [--no-open] CAPTURE_DIRECTORY         Open the web viewer")
 	_, _ = fmt.Fprintln(writer, "  verify CAPTURE_DIRECTORY                              Verify capture integrity")
-	_, _ = fmt.Fprintln(writer, "  inspect [filters] CAPTURE_DIRECTORY [MORE_CAPTURES...]  Filter events, search blobs, export csv, raw, pcapng, stats, fields (including nested offsets), frames, world (blocks, entities, inventory, equipment, attributes, custom blocks, biomes and NBT, optional --block-palette), mcworld (overlay captures in argument order) or maps. Check summary issues for frames and world.")
+	_, _ = fmt.Fprintln(writer, "  inspect [filters] CAPTURE_DIRECTORY [MORE_CAPTURES...]  Filter events, search blobs, export csv, raw, pcapng, stats, fields (including nested offsets), frames, world (blocks, entities, inventory, equipment, attributes, effects, links, transactions, custom blocks, biomes and NBT, optional --block-palette), mcworld (overlay captures in argument order) or maps. Check summary issues for frames and world.")
 	_, _ = fmt.Fprintln(writer, "    --display-filter EXPR                               Combine comparisons with and, or, not and parentheses")
 	_, _ = fmt.Fprintln(writer, "                                                        Select --sequences or hide --exclude-ids and --exclude-connection")
 	_, _ = fmt.Fprintln(writer, "  analyze CAPTURE_DIRECTORY                             Summarize captured behavior")

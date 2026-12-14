@@ -15,6 +15,43 @@ import (
 	"testing"
 )
 
+func TestInspectWorldTransactions(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "world")
+	r, err := capture.New(root, capture.Options{CaptureID: "transactions", GeneratorName: "bedrock-debug-proxy-golem", Values: map[string]string{"protocol_id": "2259"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	add := func(p packet.Packet, client bool, sub byte) {
+		t.Helper()
+		var buf bytes.Buffer
+		p.Marshal(protocol.NewWriter(&buf, 0))
+		e := capture.Event{Kind: "packet.raw", SessionID: "a", ConnectionID: "u", Channel: "upstream", Direction: capture.DirectionServerToClient, Packet: &capture.PacketInfo{ID: p.ID(), TargetSubClient: sub}}
+		if client {
+			e.Direction = capture.DirectionClientToServer
+			e.Packet.SenderSubClient = sub
+			e.Packet.TargetSubClient = 0
+		}
+		if _, err := r.Record(t.Context(), capture.Record{Event: e, Raw: buf.Bytes(), Representation: "bedrock_packet_payload"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	move := &packet.PlayerAuthInput{InputData: protocol.NewInputFlags(packet.InputFlagCount)}
+	add(move, true, 2)
+	move.ItemInteractionData = protocol.Option(protocol.UseItemTransactionData{LegacyRequestID: -2, Hand: 1, HotBarSlot: 7})
+	add(move, true, 2)
+	resp := &packet.ItemStackResponse{Responses: []protocol.ItemStackResponse{{RequestID: -2, Status: 1}}}
+	add(resp, false, 1)
+	add(resp, false, 2)
+	if err := r.Close("closed", nil); err != nil {
+		t.Fatal(err)
+	}
+	out := inspectOutput(t, root, 0, "--format", "world")
+	rows := bytes.Split(bytes.TrimSpace(out), []byte("\n"))
+	if len(rows) != 4 || !bytes.Contains(rows[0], []byte(`"observations":3`)) || !bytes.Contains(rows[1], []byte(`"hand":1`)) || !bytes.Contains(rows[2], []byte(`"unmatched_request":true`)) || !bytes.Contains(rows[3], []byte(`"request_sequence":2`)) {
+		t.Fatal(string(out))
+	}
+}
+
 func TestInspectWorld(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "world")
 	r, err := capture.New(root, capture.Options{CaptureID: "world-test", GeneratorName: "bedrock-debug-proxy-golem", Values: map[string]string{"protocol_id": "2259"}})

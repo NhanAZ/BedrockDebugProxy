@@ -89,6 +89,7 @@ func (w *World) FinishSource(cursor *capture.Cursor) error {
 	clear(w.dimensions)
 	if idx := w.entities[w.saveFlow]; idx != nil {
 		clear(idx.byRuntime)
+		clear(idx.retired)
 	}
 	w.overlaid = 0
 	if origin != w.saveFlow {
@@ -115,6 +116,7 @@ func (w *World) FinishSource(cursor *capture.Cursor) error {
 			return err
 		}
 	}
+	w.finishEffects()
 	source.Overlaid = w.overlaid
 	source.Issues = len(w.issues) - beforeIssues
 	source.Tails = len(w.tails) - beforeTails

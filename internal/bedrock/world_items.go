@@ -16,17 +16,18 @@ import (
 )
 
 type observedItem struct {
-	Sequence uint64   `json:"sequence"`
-	Network  int32    `json:"network_id"`
-	Name     string   `json:"name,omitempty"`
-	Count    uint16   `json:"count"`
-	Damage   uint32   `json:"metadata"`
-	Stack    int32    `json:"stack_network_id,omitempty"`
-	Block    int32    `json:"block_runtime_id,omitempty"`
-	Tag      []byte   `json:"little_endian_nbt_base64,omitempty"`
-	Place    []string `json:"can_place_on,omitempty"`
-	Break    []string `json:"can_destroy,omitempty"`
-	Registry uint64   `json:"registry_sequence,omitempty"`
+	CountSequence uint64   `json:"count_sequence,omitempty"`
+	Sequence      uint64   `json:"sequence"`
+	Network       int32    `json:"network_id"`
+	Name          string   `json:"name,omitempty"`
+	Count         uint16   `json:"count"`
+	Damage        uint32   `json:"metadata"`
+	Stack         int32    `json:"stack_network_id,omitempty"`
+	Block         int32    `json:"block_runtime_id,omitempty"`
+	Tag           []byte   `json:"little_endian_nbt_base64,omitempty"`
+	Place         []string `json:"can_place_on,omitempty"`
+	Break         []string `json:"can_destroy,omitempty"`
+	Registry      uint64   `json:"registry_sequence,omitempty"`
 }
 
 type storageType struct {
@@ -61,6 +62,7 @@ type observedAttribute struct {
 }
 
 type itemContext struct {
+	pending  map[int32]uint64
 	names    map[int32]string
 	registry uint64
 	shield   int32
@@ -239,6 +241,13 @@ func (w *World) inventory(in worldInput, p packet.Packet) error {
 		windows[window] = inv
 		if dynamic {
 			inv.Container, inv.Dynamic = &name.ContainerID, &dynamicID
+		}
+	}
+	if !dynamic {
+		if full != nil {
+			inv.Container = &name.ContainerID
+		} else if _, ok := slot.Container.Value(); ok && inv.Container == nil {
+			inv.Container = &name.ContainerID
 		}
 	}
 	if dynamic && storage.Stack.NetworkID != 0 {

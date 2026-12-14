@@ -148,7 +148,7 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		return nil
 	})
 	f.StringVar(&o.palette, "block-palette", "", "local network NBT block states for --format world or mcworld (vanilla with raw StartGame or combined)")
-	f.StringVar(&o.format, "format", "jsonl", "jsonl, summary, text, csv, stats, fields (direct and nested wire offsets), frames (RakNet message reassembly), world (entities, inventory, equipment, attributes, custom blocks, observed block layers and biomes, check summary issues), mcworld (paged Bedrock ZIP, requires --block-palette), maps (native server map updates with PNG coverage), raw (requires --sequence) or pcapng (requires --kind packet.raw, transport.payload or transport.datagram)")
+	f.StringVar(&o.format, "format", "jsonl", "jsonl, summary, text, csv, stats, fields (direct and nested wire offsets), frames (RakNet message reassembly), world (entities, inventory, equipment, attributes, effects, links, transactions, custom blocks, observed block layers and biomes, check summary issues), mcworld (paged Bedrock ZIP, requires --block-palette), maps (native server map updates with PNG coverage), raw (requires --sequence) or pcapng (requires --kind packet.raw, transport.payload or transport.datagram)")
 	f.Func("interval", "positive duration for stats time buckets, for example 1s", func(value string) error {
 		d, err := time.ParseDuration(value)
 		if err != nil || d <= 0 {
@@ -201,6 +201,9 @@ func (o inspectOptions) matches(e capture.Event) bool {
 		return false
 	}
 	if o.format == "frames" && e.Kind != "transport.datagram" {
+		return false
+	}
+	if o.format == "mcworld" && e.Direction == capture.DirectionClientToServer {
 		return false
 	}
 	if (o.format == "world" || o.format == "mcworld") && !bedrock.IsWorldEvent(e) {

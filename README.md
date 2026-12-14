@@ -55,7 +55,7 @@ Select a field in **Blob Bytes** to highlight its original bytes or use [`inspec
 
 Use [`inspect --format frames`](docs/analysis-and-export.md#raknet-message-reassembly) to recover observed messages and trace split payloads to their datagram offsets.
 
-Use [`inspect --format world`](docs/analysis-and-export.md#observed-block-layers) to reconstruct observed block layers, mobile and block entities, inventories, equipment, attributes, dropped items, custom block declarations and standard-dimension biomes at a sequence, including sparse changes, cache provenance and unresolved inputs.
+Use [`inspect --format world`](docs/analysis-and-export.md#observed-block-layers) to reconstruct observed block layers, mobile and block entities, inventories, equipment, attributes, dropped items, [actor metadata, passengers, effects and inventory transactions](docs/analysis-and-export.md#actor-relationships-and-transactions), custom block declarations and standard-dimension biomes at a sequence, including sparse changes, cache provenance and unresolved inputs.
 
 Add [`--block-palette FILE`](docs/analysis-and-export.md#block-states-and-block-entities) to the world view to resolve observed IDs using a local network NBT palette.
 

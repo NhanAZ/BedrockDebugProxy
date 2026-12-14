@@ -8,6 +8,7 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Added
 
+- Reconstruct actor metadata, owners, passengers and effects. Save supported links and persistent attribute modifiers. Correlate inventory transactions with server responses and apply confirmed stack counts.
 - Track actors, inventories, equipment, attributes and item pickups in world reports. Save supported entity slots and remaining drops.
 - Derive supported custom block permutations and traits from StartGame with a standard local palette, or verify a supplied combined palette.
 - Overlay up to 32 compatible captures in argument order with `inspect --format mcworld`. Page terrain and cached blobs through private temporary storage.

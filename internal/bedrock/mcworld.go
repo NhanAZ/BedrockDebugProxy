@@ -24,31 +24,43 @@ import (
 const saveName = "BedrockDebugProxy snapshot"
 
 type saveReport struct {
-	Derived          string         `json:"derived_custom_sha256,omitempty"`
-	OmittedItems     int            `json:"omitted_items"`
-	DroppedItems     int            `json:"dropped_item_entities"`
-	AttributeCount   int            `json:"attributes"`
-	OmittedModifiers int            `json:"omitted_attribute_modifiers"`
-	Sources          []sourceReport `json:"sources,omitempty"`
-	Entities         int            `json:"entities"`
-	SkippedEntities  int            `json:"unplaced_entities"`
-	Unmatched        int            `json:"unmatched_entity_updates"`
-	CustomBlocks     int            `json:"custom_block_types"`
-	Protocol         int            `json:"protocol_id"`
-	Palette          string         `json:"palette_sha256"`
-	Hashed           bool           `json:"hashed"`
-	Spawn            [3]int32       `json:"generated_spawn"`
-	Columns          int            `json:"columns"`
-	AirCells         int            `json:"unknown_primary_cells_filled_with_air"`
-	MissingBiomes    int            `json:"biome_sections_filled_with_zero"`
-	Actors           int            `json:"block_entities"`
-	SkippedActors    int            `json:"unplaced_block_entities"`
-	Issues           []worldIssue   `json:"issues"`
-	Tails            []worldTail    `json:"unparsed_tails"`
+	CorrectedCounts   int            `json:"corrected_stack_counts"`
+	UnresolvedCounts  int            `json:"unresolved_stack_counts"`
+	Modifiers         int            `json:"persistent_attribute_modifiers"`
+	Links             int            `json:"entity_links"`
+	OmittedLinks      int            `json:"omitted_entity_links"`
+	Owners            int            `json:"owners"`
+	OmittedOwners     int            `json:"omitted_owners"`
+	Effects           int            `json:"active_effects"`
+	OmittedEffects    int            `json:"omitted_effects"`
+	OmittedBlockRides int            `json:"omitted_block_passengers"`
+	Derived           string         `json:"derived_custom_sha256,omitempty"`
+	OmittedItems      int            `json:"omitted_items"`
+	DroppedItems      int            `json:"dropped_item_entities"`
+	AttributeCount    int            `json:"attributes"`
+	OmittedModifiers  int            `json:"omitted_attribute_modifiers"`
+	Sources           []sourceReport `json:"sources,omitempty"`
+	Entities          int            `json:"entities"`
+	SkippedEntities   int            `json:"unplaced_entities"`
+	Unmatched         int            `json:"unmatched_entity_updates"`
+	CustomBlocks      int            `json:"custom_block_types"`
+	Protocol          int            `json:"protocol_id"`
+	Palette           string         `json:"palette_sha256"`
+	Hashed            bool           `json:"hashed"`
+	Spawn             [3]int32       `json:"generated_spawn"`
+	Columns           int            `json:"columns"`
+	AirCells          int            `json:"unknown_primary_cells_filled_with_air"`
+	MissingBiomes     int            `json:"biome_sections_filled_with_zero"`
+	Actors            int            `json:"block_entities"`
+	SkippedActors     int            `json:"unplaced_block_entities"`
+	Issues            []worldIssue   `json:"issues"`
+	Tails             []worldTail    `json:"unparsed_tails"`
 }
 
 type saveColumn struct{ x, z, dim int32 }
 type saveBuilder struct {
+	placed     map[int64]*worldEntity
+	links      map[int64][]diskLink
 	entities   map[saveColumn][]*worldEntity
 	w          *World
 	flow       worldFlow
@@ -77,6 +89,7 @@ func (w *World) prepareSave() (*saveBuilder, error) {
 	}
 	b := &saveBuilder{w: w, flow: flow, resolved: map[uint32]*blockState{}, report: saveReport{Protocol: protocol.CurrentProtocol, Palette: w.palette.digest, Hashed: *mode.hashes, Issues: w.issues, Tails: w.tails}}
 	palette := w.paletteFor(flow)
+	b.report.CorrectedCounts, b.report.UnresolvedCounts = w.correctedCounts, w.unresolvedCounts
 	b.report.Derived = mode.signature
 	if *mode.hashes {
 		id, err := palette.air.networkHash()
@@ -383,6 +396,9 @@ func (w *World) WriteMCWorld(out, diagnostics io.Writer) (err error) {
 		return err
 	}
 	r := b.report
+	if r.OmittedLinks+r.OmittedEffects+r.OmittedOwners+r.OmittedBlockRides > 0 {
+		_, _ = fmt.Fprintf(diagnostics, "Omitted %d links, %d owner references, %d block passengers and %d effects. See world JSON for observations.\n", r.OmittedLinks, r.OmittedOwners, r.OmittedBlockRides, r.OmittedEffects)
+	}
 	if r.OmittedItems+r.OmittedModifiers > 0 {
 		_, _ = fmt.Fprintf(diagnostics, "Omitted %d unrepresentable items and %d attribute modifiers. See world JSON for original observations.\n", r.OmittedItems, r.OmittedModifiers)
 	}
