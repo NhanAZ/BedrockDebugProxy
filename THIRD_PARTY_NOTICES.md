@@ -58,7 +58,7 @@ The Go module uses the following direct dependencies. Their source remains under
 
 | Module | Version | License | Role |
 | --- | --- | --- | --- |
-| [`github.com/coder/websocket`](https://github.com/coder/websocket) | `v1.8.15` | ISC | Minecraft signaling WebSocket transport |
+| [`github.com/coder/websocket`](https://github.com/coder/websocket) | `v1.8.16` | ISC | Minecraft signaling WebSocket transport |
 | [`github.com/df-mc/go-nethernet`](https://github.com/df-mc/go-nethernet) | `v1.0.27-0.20261027203254-60826b5e5a8f` | MIT | NetherNet and WebRTC upstream transport |
 | [`github.com/df-mc/go-playfab/v2`](https://github.com/df-mc/go-playfab) | `v2.0.3` | MIT | Minecraft services authentication |
 | [`github.com/df-mc/go-xsapi/v2`](https://github.com/df-mc/go-xsapi) | `v2.0.3` | MIT | Xbox Live session used for service authentication |
