@@ -38,6 +38,16 @@ func (b *blockState) networkHash() (uint32, error) {
 	if b.Name == "minecraft:unknown" {
 		return 0xfffffffe, nil
 	}
+	data, err := b.canonical()
+	if err != nil {
+		return 0, err
+	}
+	h := fnv.New32a()
+	_, _ = h.Write(data)
+	return h.Sum32(), nil
+}
+
+func (b *blockState) canonical() ([]byte, error) {
 	var data []byte
 	text := func(s string) {
 		// The network NBT reader limits each string to 32767 bytes.
@@ -68,12 +78,10 @@ func (b *blockState) networkHash() (uint32, error) {
 			text(k)
 			text(v)
 		default:
-			return 0, errors.New("unsupported block property type")
+			return nil, errors.New("unsupported block property type")
 		}
 	}
-	h := fnv.New32a()
-	_, _ = h.Write(append(data, 0, 0))
-	return h.Sum32(), nil
+	return append(data, 0, 0), nil
 }
 
 // ReadBlockPalette accepts a local stream of network NBT states for the
@@ -132,27 +140,31 @@ func (w *World) ReadBlockPalette(input io.Reader) error {
 }
 
 type blockMode struct {
-	hashes *bool
-	custom bool
-	bound  bool
+	derived     *blockPalette
+	rawSequence uint64
+	signature   string
+	hashes      *bool
+	custom      bool
+	bound       bool
 }
 
 func (w *World) resolve(flow worldFlow, id uint32) *blockState {
 	mode := w.modes[flow]
-	if w.palette == nil || mode.hashes == nil {
+	p := w.paletteFor(flow)
+	if p == nil || mode.hashes == nil {
 		return nil
 	}
 	if *mode.hashes {
-		s := w.palette.hashes[id]
+		s := p.hashes[id]
 		if s != nil && !mode.bound && !strings.HasPrefix(s.Name, "minecraft:") {
 			return nil
 		}
 		return s
 	}
-	if (mode.custom && !mode.bound) || uint64(id) >= uint64(len(w.palette.states)) {
+	if (mode.custom && !mode.bound) || uint64(id) >= uint64(len(p.states)) {
 		return nil
 	}
-	return w.palette.states[id]
+	return p.states[id]
 }
 
 func (w *World) writePalette(enc *json.Encoder) error {

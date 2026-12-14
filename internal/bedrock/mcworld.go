@@ -24,22 +24,27 @@ import (
 const saveName = "BedrockDebugProxy snapshot"
 
 type saveReport struct {
-	Sources         []sourceReport `json:"sources,omitempty"`
-	Entities        int            `json:"entities"`
-	SkippedEntities int            `json:"unplaced_entities"`
-	Unmatched       int            `json:"unmatched_entity_updates"`
-	CustomBlocks    int            `json:"custom_block_types"`
-	Protocol        int            `json:"protocol_id"`
-	Palette         string         `json:"palette_sha256"`
-	Hashed          bool           `json:"hashed"`
-	Spawn           [3]int32       `json:"generated_spawn"`
-	Columns         int            `json:"columns"`
-	AirCells        int            `json:"unknown_primary_cells_filled_with_air"`
-	MissingBiomes   int            `json:"biome_sections_filled_with_zero"`
-	Actors          int            `json:"block_entities"`
-	SkippedActors   int            `json:"unplaced_block_entities"`
-	Issues          []worldIssue   `json:"issues"`
-	Tails           []worldTail    `json:"unparsed_tails"`
+	Derived          string         `json:"derived_custom_sha256,omitempty"`
+	OmittedItems     int            `json:"omitted_items"`
+	DroppedItems     int            `json:"dropped_item_entities"`
+	AttributeCount   int            `json:"attributes"`
+	OmittedModifiers int            `json:"omitted_attribute_modifiers"`
+	Sources          []sourceReport `json:"sources,omitempty"`
+	Entities         int            `json:"entities"`
+	SkippedEntities  int            `json:"unplaced_entities"`
+	Unmatched        int            `json:"unmatched_entity_updates"`
+	CustomBlocks     int            `json:"custom_block_types"`
+	Protocol         int            `json:"protocol_id"`
+	Palette          string         `json:"palette_sha256"`
+	Hashed           bool           `json:"hashed"`
+	Spawn            [3]int32       `json:"generated_spawn"`
+	Columns          int            `json:"columns"`
+	AirCells         int            `json:"unknown_primary_cells_filled_with_air"`
+	MissingBiomes    int            `json:"biome_sections_filled_with_zero"`
+	Actors           int            `json:"block_entities"`
+	SkippedActors    int            `json:"unplaced_block_entities"`
+	Issues           []worldIssue   `json:"issues"`
+	Tails            []worldTail    `json:"unparsed_tails"`
 }
 
 type saveColumn struct{ x, z, dim int32 }
@@ -71,21 +76,23 @@ func (w *World) prepareSave() (*saveBuilder, error) {
 		return nil, errors.New("mcworld requires a matching combined custom block registry")
 	}
 	b := &saveBuilder{w: w, flow: flow, resolved: map[uint32]*blockState{}, report: saveReport{Protocol: protocol.CurrentProtocol, Palette: w.palette.digest, Hashed: *mode.hashes, Issues: w.issues, Tails: w.tails}}
+	palette := w.paletteFor(flow)
+	b.report.Derived = mode.signature
 	if *mode.hashes {
-		id, err := w.palette.air.networkHash()
-		if err != nil || w.resolve(flow, id) != w.palette.air {
+		id, err := palette.air.networkHash()
+		if err != nil || w.resolve(flow, id) != palette.air {
 			return nil, errors.New("ambiguous air hash")
 		}
 		b.airID = id
 	} else {
-		for i, state := range w.palette.states {
-			if state == w.palette.air {
+		for i, state := range palette.states {
+			if state == palette.air {
 				b.airID = uint32(i) //nolint:gosec // Palette size is bounded to 65536 states.
 				break
 			}
 		}
 	}
-	b.resolved[b.airID] = w.palette.air
+	b.resolved[b.airID] = palette.air
 	seen := map[saveColumn]bool{}
 	for _, s := range w.order {
 		if s.Flow != flow {
@@ -118,7 +125,7 @@ func (w *World) prepareSave() (*saveBuilder, error) {
 		return nil, errors.New("mcworld needs an observed Overworld column for spawn")
 	}
 	b.report.Sources = w.sources
-	b.report.CustomBlocks = len(w.palette.custom)
+	b.report.CustomBlocks = len(palette.custom)
 	b.indexEntities(seen)
 	b.report.Columns = len(b.columns)
 	return b, nil
@@ -376,6 +383,9 @@ func (w *World) WriteMCWorld(out, diagnostics io.Writer) (err error) {
 		return err
 	}
 	r := b.report
+	if r.OmittedItems+r.OmittedModifiers > 0 {
+		_, _ = fmt.Fprintf(diagnostics, "Omitted %d unrepresentable items and %d attribute modifiers. See world JSON for original observations.\n", r.OmittedItems, r.OmittedModifiers)
+	}
 	if r.CustomBlocks > 0 {
 		_, _ = fmt.Fprintln(diagnostics, "Custom blocks require matching packs. No packs are included in this export.")
 	}

@@ -8,7 +8,8 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Added
 
-- Track mobile entities in world reports and Bedrock saves. Check custom declarations against a combined local palette.
+- Track actors, inventories, equipment, attributes and item pickups in world reports. Save supported entity slots and remaining drops.
+- Derive supported custom block permutations and traits from StartGame with a standard local palette, or verify a supplied combined palette.
 - Overlay up to 32 compatible captures in argument order with `inspect --format mcworld`. Page terrain and cached blobs through private temporary storage.
 
 - Export a Bedrock `.mcworld` archive with `inspect --format mcworld --block-palette FILE`. Save block layers, biomes and positioned block entities with a report of missing evidence.

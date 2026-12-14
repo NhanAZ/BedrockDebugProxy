@@ -16,22 +16,26 @@ import (
 )
 
 type worldEntity struct {
-	source    int
-	Flow      worldFlow  `json:"flow"`
-	Dimension int32      `json:"dimension"`
-	Unique    int64      `json:"unique_id,string"`
-	Runtime   uint64     `json:"runtime_id,string"`
-	Type      string     `json:"identifier"`
-	Name      string     `json:"name,omitempty"`
-	Position  [3]float32 `json:"position"`
-	Velocity  [3]float32 `json:"velocity"`
-	Pitch     float32    `json:"pitch"`
-	Yaw       float32    `json:"yaw"`
-	HeadYaw   float32    `json:"head_yaw"`
-	First     uint64     `json:"spawn_sequence"`
-	Last      uint64     `json:"sequence"`
-	ItemID    int32      `json:"item_network_id,omitempty"`
-	Count     uint16     `json:"item_count,omitempty"`
+	Item       *observedItem                `json:"item,omitempty"`
+	Equipment  map[string]observedItem      `json:"equipment,omitempty"`
+	Inventory  *observedInventory           `json:"inventory,omitempty"`
+	Attributes map[string]observedAttribute `json:"attributes,omitempty"`
+	source     int
+	Flow       worldFlow  `json:"flow"`
+	Dimension  int32      `json:"dimension"`
+	Unique     int64      `json:"unique_id,string"`
+	Runtime    uint64     `json:"runtime_id,string"`
+	Type       string     `json:"identifier"`
+	Name       string     `json:"name,omitempty"`
+	Position   [3]float32 `json:"position"`
+	Velocity   [3]float32 `json:"velocity"`
+	Pitch      float32    `json:"pitch"`
+	Yaw        float32    `json:"yaw"`
+	HeadYaw    float32    `json:"head_yaw"`
+	First      uint64     `json:"spawn_sequence"`
+	Last       uint64     `json:"sequence"`
+	ItemID     int32      `json:"item_network_id,omitempty"`
+	Count      uint16     `json:"item_count,omitempty"`
 }
 
 type entityIndex struct {
@@ -41,7 +45,7 @@ type entityIndex struct {
 
 func entityPacket(id uint32) bool {
 	switch id {
-	case packet.IDAddActor, packet.IDAddItemActor, packet.IDMoveActorAbsolute, packet.IDMoveActorDelta, packet.IDRemoveActor, packet.IDSetActorMotion, packet.IDSetActorData:
+	case packet.IDMobEquipment, packet.IDMobArmourEquipment, packet.IDUpdateAttributes, packet.IDTakeItemActor, packet.IDAddActor, packet.IDAddItemActor, packet.IDMoveActorAbsolute, packet.IDMoveActorDelta, packet.IDRemoveActor, packet.IDSetActorMotion, packet.IDSetActorData:
 		return true
 	}
 	return false
@@ -60,6 +64,22 @@ func (w *World) entity(in worldInput, p packet.Packet) error {
 	var spawn *worldEntity
 	var meta protocol.EntityMetadata
 	switch v := p.(type) {
+	case *packet.TakeItemActor:
+		item := idx.byRuntime[v.ItemEntityRuntimeID]
+		if item == nil || item.Item == nil {
+			w.unmatched++
+			return nil
+		}
+		delete(idx.byUnique, item.Unique)
+		delete(idx.byRuntime, item.Runtime)
+		w.removed++
+		return nil
+	case *packet.MobEquipment:
+		rid = v.EntityRuntimeID
+	case *packet.MobArmourEquipment:
+		rid = v.EntityRuntimeID
+	case *packet.UpdateAttributes:
+		rid = v.EntityRuntimeID
 	case *packet.RemoveActor:
 		if e := idx.byUnique[v.EntityUniqueID]; e != nil {
 			if idx.byRuntime[e.Runtime] == e {
@@ -73,9 +93,14 @@ func (w *World) entity(in worldInput, p packet.Packet) error {
 		return nil
 	case *packet.AddActor:
 		spawn = &worldEntity{Type: v.EntityType, Unique: v.EntityUniqueID, Runtime: v.EntityRuntimeID, Position: v.Position, Velocity: v.Velocity, Pitch: v.Pitch, Yaw: v.Yaw, HeadYaw: v.HeadYaw}
+		if err := w.attributes(spawn, in, v.Attributes, nil); err != nil {
+			return err
+		}
 		meta = v.EntityMetadata
 	case *packet.AddItemActor:
 		spawn = &worldEntity{Type: "minecraft:item", Unique: v.EntityUniqueID, Runtime: v.EntityRuntimeID, Position: v.Position, Velocity: v.Velocity, ItemID: v.Item.Stack.NetworkID, Count: v.Item.Stack.Count}
+		item := w.stack(in, &v.Item)
+		spawn.Item = &item
 		meta = v.EntityMetadata
 	case *packet.MoveActorDelta:
 		rid = v.EntityRuntimeID
@@ -107,6 +132,28 @@ func (w *World) entity(in worldInput, p packet.Packet) error {
 		}
 		e = *old
 		switch v := p.(type) {
+		case *packet.UpdateAttributes:
+			if err := w.attributes(&e, in, nil, v.Attributes); err != nil {
+				return err
+			}
+		case *packet.MobEquipment:
+			name := "mainhand"
+			if v.WindowID == protocol.WindowIDOffHand {
+				name = "offhand"
+			} else if v.WindowID != protocol.WindowIDInventory {
+				return errors.New("unknown equipment window")
+			}
+			if e.Equipment == nil {
+				e.Equipment = map[string]observedItem{}
+			}
+			e.Equipment[name] = w.stack(in, &v.NewItem)
+		case *packet.MobArmourEquipment:
+			if e.Equipment == nil {
+				e.Equipment = map[string]observedItem{}
+			}
+			for name, i := range map[string]*protocol.ItemInstance{"head": &v.Helmet, "chest": &v.Chestplate, "legs": &v.Leggings, "feet": &v.Boots, "body": &v.Body} {
+				e.Equipment[name] = w.stack(in, i)
+			}
 		case *packet.MoveActorAbsolute:
 			e.Position = v.Position
 			e.Pitch, e.Yaw, e.HeadYaw = v.Rotation[0], v.Rotation[1], v.Rotation[2]
@@ -190,7 +237,12 @@ func (b *saveBuilder) indexEntities(seen map[saveColumn]bool) {
 	b.report.Unmatched = b.w.unmatched
 	for _, e := range b.w.visibleEntities() {
 		p := e.Position
-		if e.Flow != b.flow || e.Type == "minecraft:item" || e.Type == "minecraft:player" || !strings.HasPrefix(e.Type, "minecraft:") || e.Unique == 0 || float64(p[0]) > math.MaxInt32 || p[0] < math.MinInt32 || float64(p[2]) > math.MaxInt32 || p[2] < math.MinInt32 {
+		if e.Type == "minecraft:item" && (e.Item == nil || !e.Item.storable() || e.Item.Count == 0 || e.Item.Network == 0) {
+			b.report.SkippedEntities++
+			b.report.OmittedItems++
+			continue
+		}
+		if e.Flow != b.flow || e.Type == "minecraft:player" || !strings.HasPrefix(e.Type, "minecraft:") || e.Unique == 0 || float64(p[0]) > math.MaxInt32 || p[0] < math.MinInt32 || float64(p[2]) > math.MaxInt32 || p[2] < math.MinInt32 {
 			b.report.SkippedEntities++
 			continue
 		}
@@ -218,6 +270,10 @@ func (b *saveBuilder) storeEntities(batch *leveldb.Batch, c saveColumn, prefix [
 			return err
 		}
 		id := uint64(e.Unique) //nolint:gosec // Bedrock keys retain the signed actor ID bit pattern.
+		raw, err = b.appendEntityData(raw, e)
+		if err != nil {
+			return err
+		}
 		batch.Put(binary.LittleEndian.AppendUint64([]byte("actorprefix"), id), raw)
 		ids = binary.LittleEndian.AppendUint64(ids, id)
 		b.report.Entities++

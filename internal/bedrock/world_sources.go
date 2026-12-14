@@ -22,6 +22,7 @@ type sourceReport struct {
 }
 
 type sourceIdentity struct {
+	derived   string
 	signature [32]byte
 	named     bool
 	hashed    bool
@@ -40,7 +41,7 @@ func (f worldHints) identity(hashed bool) (sourceIdentity, error) {
 	if err != nil {
 		return sourceIdentity{}, err
 	}
-	return sourceIdentity{sha256.Sum256(raw), f.LevelID != "" || f.WorldID != "" || f.WorldName != "", hashed}, nil
+	return sourceIdentity{signature: sha256.Sum256(raw), named: f.LevelID != "" || f.WorldID != "" || f.WorldName != "", hashed: hashed}, nil
 }
 
 // FinishSource consumes deferred references while the verified cursor is open.
@@ -69,6 +70,7 @@ func (w *World) FinishSource(cursor *capture.Cursor) error {
 	if start.registryIssue != "" {
 		return errors.New(start.registryIssue)
 	}
+	start.identity.derived = start.mode.signature
 	if len(w.sources) == 0 {
 		w.identity = start.identity
 		w.saveFlow = origin
@@ -82,6 +84,7 @@ func (w *World) FinishSource(cursor *capture.Cursor) error {
 	}
 	source := sourceReport{Capture: w.manifest.CaptureID, Flow: origin, First: w.inputs[0].sequence, Last: w.inputs[len(w.inputs)-1].sequence, Events: len(w.inputs)}
 	beforeIssues, beforeTails := len(w.issues), len(w.tails)
+	clear(w.items)
 	clear(w.modes)
 	clear(w.dimensions)
 	if idx := w.entities[w.saveFlow]; idx != nil {
@@ -120,6 +123,8 @@ func (w *World) FinishSource(cursor *capture.Cursor) error {
 	clear(w.cache)
 	w.budget = 0
 	w.registryBytes = 0
+	clear(w.rawStarts)
+	w.generatedBytes, w.generatedCount, w.generatedFlows = 0, 0, 0
 	return nil
 }
 

@@ -54,7 +54,12 @@ func checkCustomStates(entry customEntry, states []*blockState) error {
 		} `json:"properties"`
 		Traits []json.RawMessage `json:"traits"`
 	}
-	if len(entry.Properties) == 0 || entry.Properties[0] != '{' || json.Unmarshal(entry.Properties, &props) != nil || len(props.Properties) > 128 {
+	decoded, err := normalizeEnums(entry.Properties, nil)
+	if err != nil {
+		return err
+	}
+	data, err := json.Marshal(decoded)
+	if err != nil || json.Unmarshal(data, &props) != nil || len(props.Properties) > 128 {
 		return errors.New("invalid property definitions")
 	}
 	expected := 1
@@ -115,7 +120,7 @@ func checkCustomStates(entry customEntry, states []*blockState) error {
 func (w *World) writeRegistry(enc *json.Encoder) error {
 	for _, in := range w.inputs {
 		for _, entry := range in.blocks {
-			if err := enc.Encode(map[string]any{"kind": "world.custom_block", "flow": in.flow, "sequence": in.sequence, "name": entry.Name, "properties": entry.Properties, "registered": w.modes[in.flow].bound}); err != nil {
+			if err := enc.Encode(w.registryRow(in, entry)); err != nil {
 				return err
 			}
 		}
