@@ -59,6 +59,8 @@ Use [`inspect --format world`](docs/analysis-and-export.md#observed-block-layers
 
 Add [`--block-palette FILE`](docs/analysis-and-export.md#block-states-and-block-entities) to the world view to resolve observed IDs using a local network NBT palette.
 
+Export a [Bedrock world snapshot](docs/analysis-and-export.md#bedrock-world-save) with `inspect --format mcworld --block-palette FILE`. A matching local palette and one captured flow are required.
+
 Use [`inspect --format maps`](docs/analysis-and-export.md#observed-map-textures) to reconstruct captured map tiles with PNG coverage masks from native proxy or Golem sessions.
 
 ### Import an existing packet file

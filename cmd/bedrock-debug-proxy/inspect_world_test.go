@@ -1,11 +1,14 @@
 package main
 
 import (
+	"archive/zip"
 	"bytes"
 	"encoding/json"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/sandertv/gophertunnel/minecraft/nbt"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -80,5 +83,48 @@ func TestInspectWorld(t *testing.T) {
 	early := string(inspectOutput(t, root, 0, "--format", "world", "--to-sequence", "3"))
 	if !strings.Contains(early, "missing or ambiguous cache") || !strings.Contains(early, `"runs":[[4095,1,99,3]]`) {
 		t.Fatal(early)
+	}
+}
+
+func TestInspectMCWorld(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "capture")
+	r, err := capture.New(root, capture.Options{CaptureID: "mcworld-test", GeneratorName: "bedrock-debug-proxy", Values: map[string]string{"protocol_id": "2259"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := capture.Event{Kind: "packet.decoded", SessionID: "s", ConnectionID: "c", Channel: "upstream", Direction: capture.DirectionServerToClient, Packet: &capture.PacketInfo{ID: packet.IDStartGame}, Data: json.RawMessage(`{"fields":{"Dimension":0,"Blocks":[],"UseBlockNetworkIDHashes":true}}`)}
+	if _, err := r.Record(t.Context(), capture.Record{Event: e}); err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	p := &packet.UpdateBlock{NewBlockRuntimeID: 2150698529}
+	p.Marshal(protocol.NewWriter(&buf, 0))
+	e.Kind, e.Data, e.Packet = "packet.raw", nil, &capture.PacketInfo{ID: p.ID()}
+	if _, err := r.Record(t.Context(), capture.Record{Event: e, Raw: buf.Bytes(), Representation: "bedrock_packet_payload"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Close("closed", nil); err != nil {
+		t.Fatal(err)
+	}
+	palette := filepath.Join(t.TempDir(), "states.nbt")
+	var data bytes.Buffer
+	for _, name := range []string{"minecraft:air", "minecraft:stone"} {
+		if err := nbt.NewEncoder(&data).Encode(map[string]any{"name": name, "states": map[string]any{}, "version": int32(18168865)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(palette, data.Bytes(), 0600); err != nil {
+		t.Fatal(err)
+	}
+	inspectOutput(t, root, 2, "--format", "mcworld")
+	inspectOutput(t, root, 2, "--format", "jsonl", "--block-palette", palette)
+	inspectOutput(t, root, 1, "--format", "mcworld", "--block-palette", palette, "--kind", "packet.raw")
+	world := inspectOutput(t, root, 0, "--format", "world", "--block-palette", palette)
+	if !bytes.Contains(world, []byte(`"name":"minecraft:stone"`)) {
+		t.Fatal(string(world))
+	}
+	output := inspectOutput(t, root, 0, "--format", "mcworld", "--block-palette", palette)
+	if _, err := zip.NewReader(bytes.NewReader(output), int64(len(output))); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -72,7 +72,7 @@ func (o *inspectionOutput) event(e capture.Event) error {
 		return o.stats.Add(e)
 	case "frames":
 		return o.frames.Add(e, o.cursor)
-	case "world":
+	case "world", "mcworld":
 		return o.world.Add(e, o.cursor)
 	case "maps":
 		return o.maps.Add(e, o.cursor)
@@ -120,7 +120,7 @@ func (o *inspectionOutput) event(e capture.Event) error {
 	return o.csv.Write(fields)
 }
 
-func (o *inspectionOutput) finish(captureID string) error {
+func (o *inspectionOutput) finish(captureID string, stderr io.Writer) error {
 	switch o.format {
 	case "csv":
 		o.csv.Flush()
@@ -129,6 +129,8 @@ func (o *inspectionOutput) finish(captureID string) error {
 		return writeJSON(o.w, o.stats.Report(captureID))
 	case "frames":
 		return o.frames.Write(o.w, captureID)
+	case "mcworld":
+		return o.world.WriteMCWorld(o.w, stderr)
 	case "world":
 		return o.world.Write(o.w)
 	case "maps":

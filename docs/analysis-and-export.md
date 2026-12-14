@@ -161,6 +161,23 @@ The report also emits `world.block_entity` for the latest observed actor at a bl
 
 The readable `nbt` projection renders long integers and floating-point values as strings. Use `little_endian_nbt_base64` for exact disk types, including array and empty list types. Retain the capture for original network bytes. Unknown suffixes remain in the tail count. Each unnamed root is limited to 1 MiB, 65536 values and depth 32. The report accepts at most 65536 actor observations and 32 MiB of combined JSON and typed data. Treat coordinates, inventories and text as private.
 
+### Bedrock world save
+
+Use the palette from [Block states and block entities](#block-states-and-block-entities). First inspect the JSON Lines view and its issues. In PowerShell 7.4 or later use binary redirection to a **new private path outside the capture**. Shell redirection can truncate an existing file even if export fails.
+
+```powershell
+bedrock-debug-proxy inspect --format mcworld --channel upstream --hop 1 --block-palette $palette "<CAPTURE>" > observed.mcworld
+if ($LASTEXITCODE -ne 0) { throw "World export failed" }
+```
+
+Open the resulting `.mcworld` with Minecraft Bedrock to import it as a separate world. The archive contains level.dat, levelname.txt, a Bedrock LevelDB directory and bedrock-debug-proxy.json. The last file and stderr identify gaps. ZIP bytes go to stdout. All input is local. A new private temporary database is removed after use. No world or profile is installed by this command.
+
+Select a verified closed native protocol 2259 session. Keep StartGame and one flow with an Overworld column. Use connection, channel, hop and an optional upper sequence bound to isolate it. A missing palette or air state, custom registry, unsupported dimension, layer above one, ambiguous mode or unresolved observed ID stops export. Each column accepts 32 MiB of block records and the database accepts 128 MiB of records before compression. The bounds of the world view still apply.
+
+The [save policy](decisions/0024-world-save.md) produces a new creative snapshot. It stores observed block columns in the three standard dimensions. Only block entities with a known non-air primary block are placed. Missing primary cells use air, missing secondary data stays empty and missing biome sections use ID zero. Check the report for fill counts, unplaced actors, unresolved inputs and tails. Biome-only columns are omitted. Earlier observations may remain after an invalid replacement. Uncaptured chunks can generate from the new world's settings. Spawn uses the first observed Overworld column with a known non-air block at its center, one block above the highest such cell up to Y 319. The fallback is the first observed Overworld center at Y 80. This does not establish safe footing.
+
+The archive contains no player profiles, mobile entities, behavior packs, scripts or original seed. Commands, command blocks, LAN and multiplayer are disabled in the generated settings. Imported data can contain private inventories and text. Use only trusted, authorized material. Independent Dragonfly checks exercise metadata, chunk loading and block entity NBT. Retail gameplay has not been verified.
+
 ### Observed map textures
 
 `inspect --format maps` reads a finalized, verified native proxy or Golem capture at the current protocol (2259). It selects server-to-client `packet.raw` ClientBoundMapItemData bodies before applying the other filters and limit. It never requests maps or writes to the capture. A filtered report describes only the selected updates. Use an upper sequence bound to see state at a point in time. Imported sessions lack the required native protocol evidence.

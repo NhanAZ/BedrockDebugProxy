@@ -8,6 +8,8 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Added
 
+- Export a Bedrock `.mcworld` archive with `inspect --format mcworld --block-palette FILE`. Save block layers, biomes and positioned block entities with a report of missing evidence.
+
 - Resolve indexed and hashed block states with `inspect --format world --block-palette FILE`. Inspect block entities from chunks and updates as JSON and typed little-endian NBT.
 
 - Explain empty frame and world selections on stderr while keeping the JSON Lines stream machine-readable.

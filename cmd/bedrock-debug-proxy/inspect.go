@@ -147,8 +147,8 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		o.fields = append(o.fields, field)
 		return nil
 	})
-	f.StringVar(&o.palette, "block-palette", "", "local network NBT block states for --format world")
-	f.StringVar(&o.format, "format", "jsonl", "jsonl, summary, text, csv, stats, fields (direct and nested wire offsets), frames (RakNet message reassembly), world (observed block layers and biomes, check summary issues), maps (native server map updates with PNG coverage), raw (requires --sequence) or pcapng (requires --kind packet.raw, transport.payload or transport.datagram)")
+	f.StringVar(&o.palette, "block-palette", "", "local network NBT block states for --format world or mcworld")
+	f.StringVar(&o.format, "format", "jsonl", "jsonl, summary, text, csv, stats, fields (direct and nested wire offsets), frames (RakNet message reassembly), world (observed block layers and biomes, check summary issues), mcworld (Bedrock ZIP, requires --block-palette), maps (native server map updates with PNG coverage), raw (requires --sequence) or pcapng (requires --kind packet.raw, transport.payload or transport.datagram)")
 	f.Func("interval", "positive duration for stats time buckets, for example 1s", func(value string) error {
 		d, err := time.ParseDuration(value)
 		if err != nil || d <= 0 {
@@ -173,11 +173,15 @@ func (o inspectOptions) validate() error {
 	if o.interval != 0 && o.format != "stats" {
 		return errors.New("--interval requires --format stats")
 	}
-	if o.palette != "" && o.format != "world" {
-		return errors.New("--block-palette requires --format world")
+	if o.palette != "" && o.format != "world" && o.format != "mcworld" {
+		return errors.New("--block-palette requires --format world or mcworld")
 	}
 	switch o.format {
 	case "jsonl", "summary", "text", "csv", "stats", "maps", "fields", "frames", "world":
+	case "mcworld":
+		if o.palette == "" {
+			return errors.New("--format mcworld requires --block-palette")
+		}
 	case "raw":
 		if o.sequence == 0 {
 			return errors.New("--format raw requires a positive --sequence")
@@ -199,7 +203,7 @@ func (o inspectOptions) matches(e capture.Event) bool {
 	if o.format == "frames" && e.Kind != "transport.datagram" {
 		return false
 	}
-	if o.format == "world" && !bedrock.IsWorldEvent(e) {
+	if (o.format == "world" || o.format == "mcworld") && !bedrock.IsWorldEvent(e) {
 		return false
 	}
 	if o.format == "maps" && !bedrock.IsMapUpdate(e) {
@@ -324,7 +328,7 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 }
 
 func (o inspectOptions) inspect(root string, out, stderr io.Writer) error {
-	binaryOutput := o.format == "pcapng" || o.format == "raw"
+	binaryOutput := o.format == "mcworld" || o.format == "pcapng" || o.format == "raw"
 	if binaryOutput {
 		if file, ok := out.(*os.File); ok {
 			info, err := file.Stat()
@@ -357,7 +361,7 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer) error {
 		buffer = make([]byte, (128<<10)+max(0, len(o.needle)-1))
 	}
 	output := inspectionOutput{manifest: verification.Manifest, format: o.format, w: out, cursor: cursor, buffer: buffer}
-	if o.format == "world" {
+	if o.format == "world" || o.format == "mcworld" {
 		output.world, err = bedrock.NewWorld(verification.Manifest)
 		if err != nil {
 			return err
@@ -427,7 +431,7 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer) error {
 	if o.format == "raw" && matched == 0 {
 		return errors.New("no matching event for raw output")
 	}
-	if err := output.finish(verification.Manifest.CaptureID); err != nil {
+	if err := output.finish(verification.Manifest.CaptureID, stderr); err != nil {
 		return err
 	}
 	var report string
@@ -449,7 +453,11 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer) error {
 		if issues == 1 {
 			noun = "issue"
 		}
-		_, _ = fmt.Fprintf(stderr, "%s report has %d %s. See issues in the summary for sequences and reasons.\n", report, issues, noun)
+		if o.format == "mcworld" {
+			_, _ = fmt.Fprintf(stderr, "Partial world with %d %s. See bedrock-debug-proxy.json.\n", issues, noun)
+		} else {
+			_, _ = fmt.Fprintf(stderr, "%s report has %d %s. See issues in the summary for sequences and reasons.\n", report, issues, noun)
+		}
 	}
 	if output.maps != nil && len(output.maps.Rejected) > 0 {
 		_, _ = fmt.Fprintf(stderr, "Map report excludes %d invalid or unsupported updates. See rejected for sequences and reasons.\n", len(output.maps.Rejected))

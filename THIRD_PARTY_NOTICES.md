@@ -62,6 +62,7 @@ The Go module uses the following direct dependencies. Their source remains under
 | [`github.com/df-mc/go-nethernet`](https://github.com/df-mc/go-nethernet) | `v1.0.27-0.20261027203254-60826b5e5a8f` | MIT | NetherNet and WebRTC upstream transport |
 | [`github.com/df-mc/go-playfab/v2`](https://github.com/df-mc/go-playfab) | `v2.0.3` | MIT | Minecraft services authentication |
 | [`github.com/df-mc/go-xsapi/v2`](https://github.com/df-mc/go-xsapi) | `v2.0.3` | MIT | Xbox Live session used for service authentication |
+| `github.com/df-mc/goleveldb` | `v1.1.9` | [BSD-2-Clause](https://raw.githubusercontent.com/df-mc/goleveldb/e85415c04dab8522f9f67f66e1d25511478c1769/LICENSE) | Bedrock LevelDB writer for offline MCWORLD archives |
 | [`github.com/go-gl/mathgl`](https://github.com/go-gl/mathgl) | `v1.2.0` | BSD-3-Clause | Vector and matrix types used by the Bedrock protocol model |
 | [`github.com/google/uuid`](https://github.com/google/uuid) | `v1.6.0` | BSD-3-Clause | UUID parsing and values |
 | [`github.com/modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk/tree/v1.9.1) | `v1.9.1` | Apache-2.0 and MIT during the upstream licensing transition | Golem MCP stdio transport, lifecycle and tool schemas |
@@ -70,6 +71,8 @@ The Go module uses the following direct dependencies. Their source remains under
 | [`golang.org/x/oauth2`](https://github.com/golang/oauth2) | `v0.37.0` | BSD-3-Clause | Authentication token source API |
 
 The complete direct and transitive module graph and exact checksums are recorded in `go.mod` and `go.sum`. `tools/collect-third-party-licenses.ps1` verifies that every module compiled into the product has root license material and creates the deterministic license bundle used by binary releases. Distributions that include dependency source or compiled dependency code must preserve the license and notice material required by those dependencies.
+
+The [world save review](docs/research/world-save.md) records LevelDB dependency use. The generated license bundle covers both the writer and the indirect Snappy module. No Dragonfly server code or runtime palette is distributed with the proxy.
 
 The go-nethernet update is dependency use, not copied source. The selected immutable revision is `60826b5e5a8f13498de588eacbbabefcc9402883`, whose SDP candidate formatter fix resolves The Hive signaling rejection caused by a duplicated `candidate:` prefix. The root and in-tree gophertunnel module graphs select it with its required Pion versions. See the [1.26.62 protocol review](docs/research/protocol-1.26.62.md), the [1.26.60/1.26.61 protocol review](docs/research/protocol-1.26.60-1.26.61.md), and the [2026-10-05 maintenance review](docs/research/protocol-maintenance-2026-10-05.md) for source review, identity-validation boundaries, and test scope.
 
