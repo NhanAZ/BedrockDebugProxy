@@ -3,6 +3,7 @@ import { Binary, Check, ChevronDown, ChevronUp, Copy, FileText } from "lucide-re
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatHexDump, type HexDumpLine } from "@/lib/logic";
 import { findPreviewBytes, previewSpan, readPreviewValues } from "@/lib/viewer-logic.mjs";
 import type { BlobRef, WireFields } from "@/types/capture";
@@ -209,14 +210,30 @@ function SearchableHex({ bytes, lines, fields }: { bytes: Uint8Array; lines: Hex
             {fields.limited && " · Trace limit reached"}
           </p>
           {fields.issue && <p className="break-words text-amber-600 dark:text-amber-400">{fields.issue}</p>}
-          {fields.spans.length > 0 && <select aria-label="Highlight wire field"
-            className="block h-8 w-full min-w-0 rounded-md border bg-background px-2 font-mono text-xs text-foreground"
-            value={selected} onChange={(e) => { setSelected(Number(e.target.value)); setQuery(""); setIndex(0); }}>
-            <option value={-1}>Choose a field to highlight</option>
-            {fields.spans.map((s, i) => <option value={i} key={s.offset}>
-              {s.path} · {s.encoding} · {s.value}
-            </option>)}
-          </select>}
+          {fields.spans.length > 0 && (
+            <Select
+              value={selected < 0 ? "__choose__" : String(selected)}
+              onValueChange={(value) => {
+                setSelected(value === "__choose__" ? -1 : Number(value));
+                setQuery("");
+                setIndex(0);
+              }}
+            >
+              <SelectTrigger aria-label="Highlight wire field" className="w-full min-w-0 font-mono">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__choose__">Choose a field to highlight</SelectItem>
+                {fields.spans.map((field, index) => (
+                  <SelectItem key={field.offset} value={String(index)} className="min-w-0">
+                    <span className="truncate font-mono">
+                      {field.path} · {field.encoding} · {field.value}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>}
         <div className="flex flex-wrap items-center gap-1.5">
           <div className="inline-flex rounded-md border bg-muted p-0.5" role="group" aria-label="Preview search mode">

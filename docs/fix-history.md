@@ -20,6 +20,16 @@ The world report and embedded save report counted one unknown byte per complete 
 
 Accept the standalone zero only at the known column boundary. Keep nonzero markers, unknown suffixes and malformed actor evidence visible. The [world save study](research/world-save.md) identifies Dragonfly's inline and cached writers. Both synthetic regression cases failed before the change and passed afterward. See [AUDIT-0319](audits/AUDIT-0319-empty-column-border.md). Raw capture bytes are unchanged.
 
+### FIX-0193 - Use the shared menu for wire-field selection
+
+- Symptom: the Blob Bytes wire-field chooser used the browser-native select menu and looked different from the viewer's filters and other selectors.
+- Classification: viewer presentation inconsistency in the field-highlighting control. This is separate from [FIX-0188](#fix-0188---authorize-the-viewers-select-and-scroll-lock-styles), which authorized runtime styles for the existing Radix menus.
+- Root cause: `SearchableHex` rendered a native `<select>` while the other viewer selectors use the shared Radix Select or Command Popover components.
+- Implementation commit: `Fix inconsistent viewer dropdown styling`. Replace the native chooser with the shared Select component, keeping the same field values, labels, selection behavior, and reset option. Add browser coverage for the filter, pagination, traffic, and wire-field menus, and check that no native select remains in the rendered viewer.
+- Evidence and validation: the Playwright regression injects synthetic wire-field metadata into the synthetic event detail and opens every select, filter popover, Exact Filters panel, and Marked Events panel. It also selects a wire field and checks both highlighted byte views. All four Chromium flows pass at 320, 390, 768, 1024, and 1440 pixel viewport coverage. The mobile Lighthouse run reported no dropdown-specific accessibility failure.
+- Status: viewer presentation only. No capture or wire-field data changed. Firefox, WebKit, and physical devices remain untested.
+- Related audit: [AUDIT-0317](audits/AUDIT-0317-viewer-dropdown-consistency.md).
+
 ### FIX-0192 - Size viewer filters to the stream panel
 
 - Symptom: on a wide desktop window, narrowing the resizable event stream panel clipped the Channel filter value at the panel edge.

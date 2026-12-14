@@ -38,6 +38,8 @@ Pop-Location
 
 The responsive check covers 320, 390, 768, 1024, and 1440 pixel widths. It checks that the document and body do not scroll horizontally, the event stream and inspector stack below 1024 pixels, and the two panels sit side by side at and above that breakpoint. It also narrows the desktop stream panel to its 32-percent minimum and verifies the filters switch to two columns without clipping. On narrow screens, the event table remains the horizontally scrollable region. A second flow selects a synthetic event and opens its blob preview. GitHub Actions runs these checks alongside the Go quality jobs.
 
+The dropdown flow opens every shared select used for direction, channel, rows per page, traffic group, and wire-field highlighting, both searchable filter popovers, the Exact Filters panel, and the Marked Events panel. It injects only synthetic wire-field metadata into the test response, selects a field, and asserts that the rendered viewer has no native `<select>` controls.
+
 ## Browser smoke check
 
 Open the direction dropdown and check that both its viewport and the scroll lock styles load without content security policy errors. The HTML response gives the embedded stylesheet a fresh nonce, which the viewer passes to Radix Select and the existing scroll lock style helper. The script policy remains self-only. Check that a byte match spanning two rows highlights both digits of every byte in the hex view.

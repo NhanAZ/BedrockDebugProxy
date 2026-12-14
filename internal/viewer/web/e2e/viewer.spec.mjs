@@ -82,6 +82,81 @@ test("opens a captured event and its blob preview", async ({ page }) => {
   expect(pageErrors).toEqual([]);
 });
 
+test("uses custom viewer menus for every dropdown", async ({ page }) => {
+  const pageErrors = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") pageErrors.push(message.text());
+  });
+
+  await page.route("**/api/events/1", async (route) => {
+    const response = await route.fetch();
+    const detail = await response.json();
+    detail.wire_fields = {
+      sequence: 1,
+      size: 6,
+      packet: "LevelChunk",
+      linked_bytes: 6,
+      spans: [{ path: "position.x", offset: 0, length: 1, encoding: "varint", value: "8" }],
+    };
+    await route.fulfill({ response, json: detail });
+  });
+
+  await page.goto("/playwright-test/");
+  await expect(page.getByRole("heading", { name: "Event Stream" })).toBeVisible();
+  await expect(page.locator("select")).toHaveCount(0);
+
+  const checkSelectMenu = async (name, firstOption) => {
+    const trigger = page.getByRole("combobox", { name });
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.click();
+    const menu = page.locator('[data-slot="select-content"][data-state="open"]');
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole("option").first()).toContainText(firstOption);
+    await page.keyboard.press("Escape");
+  };
+
+  await checkSelectMenu("Direction", "All directions");
+  await checkSelectMenu("Channel", "All channels");
+
+  for (const name of ["Packet", "Kind"]) {
+    const trigger = page.getByRole("combobox", { name });
+    await trigger.click();
+    const menu = page.locator('[data-slot="popover-content"][data-state="open"]');
+    await expect(menu).toBeVisible();
+    await expect(menu.locator('[data-slot="command-input"]')).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+
+  await page.getByRole("button", { name: "Exact filters" }).click();
+  await expect(page.locator('[data-slot="popover-content"][data-state="open"]')).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Mark event #1" }).click();
+  await page.getByRole("button", { name: "Marked 1" }).click();
+  await expect(page.locator('[data-slot="popover-content"][data-state="open"]')).toContainText("Marked events");
+  await page.keyboard.press("Escape");
+
+  await checkSelectMenu("Rows per page", "50");
+
+  await page.getByRole("button", { name: "Traffic" }).click();
+  await expect(page.getByRole("heading", { name: "Traffic statistics" })).toBeVisible();
+  await checkSelectMenu("Traffic group", "packet.decoded");
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("heading", { name: "Traffic statistics" })).not.toBeVisible();
+
+  await page.getByRole("row").filter({ hasText: "LevelChunk" }).click();
+  await page.getByRole("tab", { name: "Blob Bytes" }).click();
+  await checkSelectMenu("Highlight wire field", "Choose a field to highlight");
+  const fieldSelect = page.getByRole("combobox", { name: "Highlight wire field" });
+  await fieldSelect.click();
+  await page.getByRole("option", { name: /position\.x/ }).click();
+  await expect(fieldSelect).toContainText("position.x");
+  await expect(page.locator("#hex-view mark")).toHaveCount(2);
+  await expect(page.locator("select")).toHaveCount(0);
+  expect(pageErrors).toEqual([]);
+});
+
 test("keeps filters inside a narrow desktop stream panel", async ({ page }) => {
   await page.setViewportSize({ width: 1812, height: 900 });
   await page.goto("/playwright-test/");
