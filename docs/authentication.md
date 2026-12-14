@@ -1,12 +1,14 @@
 # Authentication accounts
 
-BedrockDebugProxy keeps Microsoft authentication in per-user local cache files. The normal `run` command uses one selected default account, so everyday proxy commands do not need an account flag.
+BedrockDebugProxy keeps Microsoft authentication in per-user local cache files. The proxy, Golem network CLI and MCP network mode use the selected default account for `--auth device`. Run `login NAME` in a terminal before starting a host or piping a scenario into stdin. Keep labels private because they can appear in diagnostics and capture metadata.
+
+The proxy authenticates each side separately. `--auth` controls its upstream connection. `--allow-unauthenticated-client` turns off Xbox authentication for the downstream client. Keep the default checks enabled. Reserve offline settings for a controlled local test server.
 
 For a quick command overview, run `bedrock-debug-proxy help`. Use `bedrock-debug-proxy help login` or `bedrock-debug-proxy help rename` for one account command's short workflow.
 
 ## First login
 
-The first interactive authentication must have a local account label. This prevents a new installation from silently assigning the token to the synthetic `default` profile. Start the proxy normally, or run the login command directly:
+The first interactive authentication must have a local account label. This prevents a new installation from silently assigning the token to the synthetic `default` profile. Start the proxy normally or run `login` directly.
 
 ```powershell
 .\bin\bedrock-debug-proxy.exe login
@@ -14,7 +16,7 @@ The first interactive authentication must have a local account label. This preve
 
 When no account exists, the terminal asks for the Microsoft account username or a local label. Entering a non-empty label is required and the first successful account becomes the default. If accounts already exist, pressing Enter at this prompt reauthenticates the selected default instead.
 
-The usual proxy command remains short after the first login:
+After login, start the proxy with the selected account.
 
 ```powershell
 .\bin\bedrock-debug-proxy.exe run --upstream "<UPSTREAM>" --auth device
@@ -24,17 +26,17 @@ The provider refreshes the cached Microsoft token when needed. A failed refresh 
 
 ## Multiple accounts
 
-Use a local label only when adding or switching accounts:
+Use local labels to manage accounts. The examples below are independent.
 
 ```powershell
 # Add or reauthenticate an account.
-.\bin\bedrock-debug-proxy.exe login NhanAZ
+.\bin\bedrock-debug-proxy.exe login TestAccount
 
 # See the selected account and cache state.
 .\bin\bedrock-debug-proxy.exe accounts
 
 # Select the account used by future run commands.
-.\bin\bedrock-debug-proxy.exe use NhanAZ
+.\bin\bedrock-debug-proxy.exe use TestAccount
 
 # Rename a legacy default cache without reauthenticating it.
 .\bin\bedrock-debug-proxy.exe rename default ExampleAccount
@@ -56,10 +58,10 @@ Authenticated `run` output and the capture viewer show the selected local accoun
 
 When `login` runs in a terminal without `--max-age`, it asks for a local cache age. Press Enter for no local limit, or enter a value such as `7d`. This is the low-friction default. Non-interactive login uses no local limit automatically so scripts do not wait for input.
 
-An optional local maximum cache age can require device authentication again even if the provider could still refresh the token:
+An optional local maximum cache age can require device authentication again even if the provider could still refresh the token.
 
 ```powershell
-.\bin\bedrock-debug-proxy.exe login NhanAZ --max-age 7d
+.\bin\bedrock-debug-proxy.exe login --max-age 7d TestAccount
 ```
 
 The flag skips the prompt. Use a positive duration in whole seconds, such as `168h` or `7d`. Fractional seconds such as `500ms` or `1.5s` are rejected because the registry stores seconds. `none` and `0` remove the local limit. This setting does not change Microsoft's token lifetime. Microsoft controls access token and refresh token expiry, rotation, and revocation. The proxy applies the local policy when deciding whether to reuse the cache.

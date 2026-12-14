@@ -19,7 +19,7 @@ go build -trimpath -o bin/bedrock-pack-archive.exe ./cmd/bedrock-pack-archive
 .\bin\bedrock-pack-archive.exe archive --capture .\captures\<SESSION> --output .\out
 ```
 
-Replace `<SESSION>` with a closed proxy or Golem capture directory.
+Replace `<SESSION>` with a native proxy or Golem capture directory whose manifest status is `closed`. A session marked `failed` can pass `verify` and still be rejected by `archive`. To preserve a failed session, use the proxy's [portable export](../../docs/analysis-and-export.md#portable-export).
 The built-in verifier checks the full capture before extraction. Existing
 scripts may pass `--bedrock-debug-proxy PATH` to use that trusted executable's
 `version` and `verify` commands instead. External executables must report

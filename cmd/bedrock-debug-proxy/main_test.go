@@ -135,7 +135,7 @@ func TestHelpGroupsCommands(t *testing.T) {
 		t.Fatalf("help code = %d, stderr = %s", code, stderr.String())
 	}
 	output := stdout.String()
-	for _, section := range []string{"Proxy", "Authentication accounts", "Capture inspection", "Information", "help [COMMAND]", "capture packs only"} {
+	for _, section := range []string{"Proxy", "Authentication accounts", "Capture inspection", "Information", "help [COMMAND]", "capture packs only", "--sync-each-event"} {
 		if !strings.Contains(output, section) {
 			t.Fatalf("help output missing %q: %s", section, output)
 		}
@@ -172,9 +172,22 @@ func TestRunHelpDocumentsPacksOnlyMode(t *testing.T) {
 	if code := run([]string{"help", "run"}, &stdout, &stderr); code != 0 {
 		t.Fatalf("run help code = %d, stderr = %s", code, stderr.String())
 	}
-	for _, expected := range []string{"--packs-only", "without a local listener or world spawn", "--follow-transfers"} {
+	for _, expected := range []string{"--packs-only", "without a local listener or world spawn", "--follow-transfers", "asynchronous writer"} {
 		if !strings.Contains(stdout.String(), expected) {
 			t.Fatalf("run help missing %q: %s", expected, stdout.String())
+		}
+	}
+}
+
+func TestCaptureHelpSeparatesIntegrityFromSessionSuccess(t *testing.T) {
+	for command, expected := range map[string]string{
+		"inspect": "status closed or failed",
+		"verify":  "A failed session can pass verification",
+		"export":  "Failed sessions are eligible",
+	} {
+		var stdout, stderr bytes.Buffer
+		if code := run([]string{"help", command}, &stdout, &stderr); code != 0 || !strings.Contains(stdout.String(), expected) {
+			t.Fatalf("help %s code=%d stdout=%s stderr=%s", command, code, stdout.String(), stderr.String())
 		}
 	}
 }

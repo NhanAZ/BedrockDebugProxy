@@ -1,16 +1,18 @@
 # Capture analysis and export
 
+Use the [format table](cli.md#inspect-formats) to choose an output. Jump to [filters](#event-inspection), [world saves](#bedrock-world-save), [maps](#observed-map-textures), [byte offsets](#wire-fields), [RakNet reassembly](#raknet-message-reassembly), [Wireshark export](#binary-output), [the viewer](#local-capture-viewer) or [portable archives](#portable-export).
+
 ## Live output and saved data
 
 One `run` invocation writes `events.jsonl` and content-addressed blobs throughout the session. It does not hold the complete capture in memory until shutdown. `Ctrl+C` closes and synchronizes the files, finalizes the manifest, and runs integrity verification. Analysis and export commands are optional consumers of that evidence, not required save steps.
 
-Alongside canonical blobs, every new `run` automatically creates named pack ZIPs, skin/cape PNGs, and categorized JSONL under `artifacts/`. No extra extraction command is needed. The [folder guide](session-artifacts.md) explains source references, completion status, privacy, limits, and failure behavior. A complete playable world cannot be assumed from the chunks and updates that happened to reach one client.
+Proxy and Golem recordings also create named pack ZIPs, skin and cape PNGs and categorized JSON Lines under `artifacts/` as relevant observations arrive. No extra extraction command is needed. The [folder guide](session-artifacts.md) explains source references, completion status, privacy, limits, and failure behavior. A complete playable world cannot be assumed from the chunks and updates that happened to reach one client.
 
 Counts such as `PlayerSkin`, `PlayerList`, `AddActor`, `LevelChunk`, and `InventoryContent` count packet events. One packet can describe multiple objects, and an object can appear in many packets. These counts are not unique asset or object totals. `resource_pack.archive` counts recorded archive events. The event's blob reference locates the retained archive.
 
 Live packet summaries are only operator navigation. They are emitted in three-second buckets so a busy session or a resource-pack exchange does not flood the terminal. The complete packet event stream remains in the capture. During upstream login, the console explicitly reports that the resource-pack exchange is intentionally buffered, then reports its elapsed duration before downstream delivery can begin. Pre-spawn raw packet summaries are tracked per hop, so a later transfer hop still shows its login and resource-pack exchange even after an earlier hop reached gameplay. Labels, channels, directions, totals, and selected packet names remain readable without color. Colored output follows PocketMine-MP's semantic logger roles and xterm 256-color terminal mapping. The timestamp uses aqua, informational messages use white, warnings use yellow, and errors use dark red. Packet directions and transfers retain their own navigation colors. Message text keeps the terminal's default foreground.
 
-Upstream login and resource-pack exchange are bounded by a fifteen-minute per-hop dial deadline. Featured experiences may advertise many packs and pace chunk responses across them, so a shorter deadline can abort an active exchange. A timeout is retained as an `upstream.dial_error` event and is not hidden behind an indefinite console wait.
+The proxy allows fifteen minutes per hop for upstream login and resource-pack exchange by default. Adjust this with `--connect-timeout`. Featured experiences may advertise many packs and pace chunk responses across them, so a shorter deadline can abort an active exchange. A timeout is retained as an `upstream.dial_error` event and is not hidden behind an indefinite console wait.
 
 | Output | Minecraft color | Hex |
 | --- | --- | --- |
@@ -36,7 +38,7 @@ The resource-pack summary deliberately exposes only whether a content key was re
 
 The command exits with status 1 after writing the summary if verification found integrity issues. This allows an AI agent or CI workflow to retain the diagnostic output without treating a damaged capture as valid.
 
-`tools/create-validation-report.ps1` consumes this JSON and emits a smaller sanitized live-session artifact. Validation remains outside the product CLI so the capture and analysis commands stay general. See [`validation.md`](validation.md).
+`tools/create-validation-report.ps1` consumes this JSON and emits a smaller sanitized live-session artifact. Run the script separately or use [`golem network --validation-report`](golem-network.md#command) from the repository root. See [`validation.md`](validation.md).
 
 ## Human explanation
 
@@ -87,7 +89,7 @@ bedrock-debug-proxy inspect --kind packet.decode_error --direction server_to_cli
 | `--contains-hex` or `--contains-text` | One exact pattern in the full referenced blob, including across read boundaries. Supply contiguous hex pairs or UTF-8 text, 1 to 65536 bytes after conversion. |
 | `--field /pointer=JSON` | Repeat for exact scalar matches inside `event.data`. Use zero-based array indexes and JSON Pointer escapes `~0` and `~1`. The first equals sign separates the path and value. Missing keys differ from null. Number spellings must match exactly. |
 
-The command verifies the complete capture before streaming, even with a limit. Metadata inspection still emits diagnostic results on verifier issues. Blob searches and binary outputs require successful verification and a finalized manifest (`closed` or `failed`). They open canonical blob paths under a confined capture root and check the size and SHA-256 while reading. Keep input files unchanged during inspection. Invalid arguments exit 2. Verification, read or output failures exit 1. A stream can contain a partial result on failure. Discard it. No matches normally produce an empty selection.
+The command verifies the complete capture before streaming, even with a limit. Metadata inspection still emits diagnostic results on verifier issues. Blob searches, `fields`, `frames`, `maps`, `world` and binary outputs require successful verification and a finalized manifest (`closed` or `failed`). They open canonical blob paths under a confined capture root and check the size and SHA-256 while reading. Keep input files unchanged during inspection. Invalid arguments exit 2. Verification, read or output failures exit 1. A stream can contain a partial result on failure. Discard it. No matches normally produce an empty selection.
 
 ### Display filters
 
@@ -302,7 +304,7 @@ PCAPNG uses Wireshark Upper PDU link type 252 and the data dissector. Each frame
 
 ## Local capture viewer
 
-`bedrock-debug-proxy view CAPTURE_DIRECTORY` verifies and indexes a closed capture, starts a temporary HTTP server on an automatically selected IPv4 loopback port, and opens the default browser. Use `--no-open` to print the URL without starting a browser.
+`bedrock-debug-proxy view CAPTURE_DIRECTORY` verifies and indexes a finalized capture, starts a temporary HTTP server on an automatically selected IPv4 loopback port, and opens the default browser. Use `--no-open` to print the URL without starting a browser.
 
 Use `bedrock-debug-proxy view --live CAPTURE_DIRECTORY` to follow a capture that another proxy process is writing. More commonly, add `--web-viewer` to `run` so the proxy starts the live viewer and opens the browser automatically. The page refreshes once per second while the manifest is open. "Follow live" keeps the newest matching page visible, selects the newest matching event, and scrolls that row into view. It can be disabled to inspect earlier pages or events.
 
@@ -310,7 +312,7 @@ The interface uses a shadcn/ui master-detail workbench with server-side paginati
 
 In **Blob Bytes**, use **Hex bytes** for byte pairs, **UTF-8 text** for exact text or **Offset** for a decimal or `0x` byte position. Enter and Shift+Enter cycle through overlapping matches. Escape clears the input. The selected range is highlighted with nearby rows. Copy still copies the entire preview in the selected display mode. **Read numbers from this offset** interprets complete signed and unsigned integers and floating-point values starting at the first highlighted byte. Switch between little and big endian. These are candidate interpretations of the preview, independent of the protocol decoder. Preview searches stay in the browser. Use `inspect --contains-hex` or `--contains-text` to search full blobs beyond the preview.
 
-Closed mode accepts only a completed capture with no verifier issues. It performs full blob verification before serving. Live mode indexes only newline-terminated event records and ignores an incomplete trailing write until it becomes complete. The recorder commits a referenced blob before its event record, so a visible live event never intentionally points to a blob that is still being written. When the manifest closes, the viewer indexes the final records and runs the normal capture verifier. The viewer started by `run --web-viewer` also indexes any unread final records before accepting the proxy's verification result. Its status then changes from live to verified or failed.
+Without `--live`, the viewer requires an end timestamp, a status other than `open` and no verifier issues. A `failed` session can meet these conditions. It performs full blob verification before serving. Live mode indexes only newline-terminated event records and ignores an incomplete trailing write until it becomes complete. The recorder commits a referenced blob before its event record, so a visible live event never intentionally points to a blob that is still being written. When the manifest closes, the viewer indexes the final records and runs the normal capture verifier. The viewer started by `run --web-viewer` also indexes any unread final records before accepting the proxy's verification result. Its status then changes from live to verified or failed.
 
 Both modes keep a lightweight event index in memory while reading complete selected events from `events.jsonl` on demand. Very large captures can take time to open and consume memory proportional to their event count, but not to their decoded payload size. Live refresh reads only bytes appended after the previous index boundary. It does not scan the complete file on every poll.
 
@@ -353,7 +355,15 @@ The loopback-only `api/traffic` request reads immutable index metadata and uses 
 
 ## Portable export
 
-`export` accepts only a closed capture with no verifier issues. It creates a deterministic, uncompressed ZIP-compatible `.bdpcap` file outside the source directory without replacing any existing file. The CLI returns the absolute output path, archive SHA-256, byte length, entry count, and whether decrypted resource-pack artifacts are present as JSON. When they are present, it also writes a warning to standard error that the project license grants no ownership or redistribution rights for those assets.
+`export` accepts a finalized capture (`closed` or `failed`) with no verifier issues. It refuses an `open` manifest. Choose a new private file outside the source directory.
+
+```powershell
+bedrock-debug-proxy export "<CAPTURE>" .\session.bdpcap
+```
+
+The result is a deterministic, uncompressed ZIP. Standard output reports the absolute path, SHA-256, byte length, entry count and `contains_decrypted_resource_packs` as JSON. For imported captures it also reports `contains_imported_source`. Review warnings on stderr. The archive can contain private source files, credentials and third-party assets.
+
+To reopen a trusted `.bdpcap`, extract it with a ZIP reader into a new private directory. Run `bedrock-debug-proxy verify` on the directory containing `manifest.json` before opening it with `view`. The `import` command converts foreign packet formats only.
 
 Automatic `artifacts/` folders are disposable convenience views and are not included in `.bdpcap`. Their source events and blobs remain part of the canonical export.
 

@@ -1,13 +1,12 @@
 # Golem CLI for plugin development
 
-BedrockDebugProxy has two Golem modes. The original `golem --data` mode drives simulated players through the standalone PHP GolemAgent plugin. The `golem network` mode is a Go Bedrock protocol client that joins a server without opening Minecraft. This document covers the server-side simulation mode. See [`golem-network.md`](golem-network.md) for the network bot.
+Use `golem --data` to drive server-side players through the Golem and GolemAgent plugins. This guide covers installation, operations, assertions and trusted PHP scripts. For a direct Bedrock connection use [Golem network](golem-network.md). For interactive packet queries, network actions or simulation from a trusted host use [Golem MCP](golem-mcp.md).
 
-The PHP mode is a server-side simulation, not a Bedrock network client. It cannot join The Hive, Galaxite, Lifeboat, Mineville Zeqa, Enchanted, or CubeCraft, and its journal cannot become a public-server validation report. Official release sessions use the reviewed agent-controlled protocol client described in [`validation.md`](validation.md), so no maintainer-owned retail client needs to join the test. Keep simulation evidence separate from network bot reports, proxy captures, and release reports.
+The PHP player runs inside the server. Its journal records simulation results and cannot establish a successful network login or spawn. [Release validation](validation.md) uses the Go protocol client.
 
 This is an administrative development tool. Use a disposable server and world. The companion can change player permissions, inventories, blocks and plugin state. Anyone who can write its data directory can control these simulated players and run trusted PHP tests with plugin-level authority. Keep that directory private. Normal proxy commands do not enable this facility.
 
-To use the mailbox from an AI host, see [Golem MCP](golem-mcp.md).
-Its simulation mode exposes `simulate` and excludes PHP script execution.
+MCP simulation mode exposes `simulate` and excludes PHP script execution.
 
 ## Installation
 

@@ -8,7 +8,18 @@ BedrockDebugProxy is a **Minecraft Bedrock packet capture and analysis tool** wr
 
 *The viewer shows a synthetic block update. Select a row to inspect decoded fields, raw JSON or the captured bytes.*
 
-[Quick start](#quick-start) · [Packet analysis](#inspect-a-capture) · [AI agents](#query-a-capture-with-an-ai-agent) · [World export](#reconstruct-a-bedrock-world) · [Imports](#import-an-existing-packet-file) · [Project references](#project-references)
+[Quick start](#quick-start) · [Command reference](docs/cli.md) · [Packet analysis](#inspect-a-capture) · [AI agents](#query-a-capture-with-an-ai-agent) · [World export](#reconstruct-a-bedrock-world) · [Imports](#import-an-existing-packet-file) · [Project references](#project-references)
+
+## Choose a workflow
+
+| Goal | Start here |
+| --- | --- |
+| Compare what a client and server exchange | [Run the proxy](#capture-traffic) and select a channel in the viewer. |
+| Check login and the offered resource packs | Use `run --packs-only`. It stops before spawn. |
+| Join a server from a script | [Golem network](#connect-without-a-game-client) reads JSON Lines after spawn. |
+| Let an agent inspect packets | [Golem MCP](#query-a-capture-with-an-ai-agent) can read an existing session or control a new network client. |
+| Test a PocketMine-MP plugin | [GolemAgent](docs/golem.md) simulates players on a disposable server through a private mailbox. |
+| Work with files you already have | [Import ProxyPass or BTCP](#import-an-existing-packet-file), [inspect a session](#inspect-a-capture) or [index resource packs](#keep-or-extract-session-data). |
 
 ## Quick start
 
@@ -36,7 +47,7 @@ The example listens on the local computer. Replace `<UPSTREAM>` with `HOST:PORT`
 2. Connect the client to the proxy on port `19133`. For another device, bind to the computer's specific LAN address and restrict the firewall to trusted clients. Downstream Xbox authentication is required by default.
 3. Reproduce the behavior. Press Ctrl+C in the terminal and wait for verification to finish. Keep the directory printed after `Capture directory`.
 
-See [authentication and local accounts](docs/authentication.md) for setup and [session artifacts](docs/session-artifacts.md) for the files created during capture.
+Run `accounts` to check the selected Microsoft account and `use NAME` to switch it. See [authentication and local accounts](docs/authentication.md) for login and cache settings. The [command reference](docs/cli.md#proxy-options) covers capture paths, timeouts and memory limits.
 
 | When you need to | Add to `run` |
 | --- | --- |
@@ -44,7 +55,17 @@ See [authentication and local accounts](docs/authentication.md) for setup and [s
 | Continue across server transfers | `--follow-transfers` with a concrete listener address the client can reach. The proxy rewrites the transfer destination to that listener. |
 | Derive plaintext archives from supported encrypted packs | [`--decrypt-resource-packs`](docs/resource-packs.md). The proxy uses keys supplied on that connection and retains the originals. |
 
-For login and resource packs alone, run `run --upstream "<UPSTREAM>" --auth device --packs-only` without a listener. This mode closes before spawn. For a headless client that can join a world, use [Golem network](docs/golem-network.md).
+For login and resource packs alone, run `run --upstream "<UPSTREAM>" --auth device --packs-only` without a listener. This mode closes before spawn.
+
+### Connect without a game client
+
+[Golem network](docs/golem-network.md) completes login, pack exchange and spawn before reading a scenario. Run `login NAME` first so authentication prompts do not share the scenario input. Replace `<UPSTREAM>` and choose a new capture directory.
+
+```powershell
+'{"op":"quit"}' | .\bedrock-debug-proxy.exe golem network --server "<UPSTREAM>" --capture .\captures\join-test --follow-transfers=false
+```
+
+This scenario closes immediately after spawn. The network CLI normally follows transfers. The example keeps the session on the initial server. The proxy and MCP client both require explicit opt-in to follow transfers. Without `--capture`, the network CLI still returns JSON responses but saves no packet capture.
 
 ## Inspect a capture
 
@@ -53,8 +74,11 @@ Set `$capture` to the printed session directory. These commands work offline.
 ```powershell
 $capture = "<CAPTURE_DIRECTORY>"
 .\bedrock-debug-proxy.exe verify $capture
+.\bedrock-debug-proxy.exe explain $capture
 .\bedrock-debug-proxy.exe view $capture
 ```
+
+`verify` checks the stored evidence. **A failed connection can produce a valid capture.** Read `explain` for session milestones and limitations or use `analyze` for JSON. Check the exit code before processing results.
 
 Open **Exact filters** to narrow the stream by packet, direction, connection, hop or sequence. Use **Traffic** to jump from a peak to its first event. Bookmark two rows and open **Marked** to compare them. In **Blob Bytes**, select a supported field to highlight the bytes that encoded it. Use `view --live` while a capture is still open.
 
@@ -83,7 +107,20 @@ Count raw upstream packets in one-second intervals. Use the same [display filter
 | Can I open the traffic in Wireshark? | [`inspect --format pcapng`](docs/analysis-and-export.md#binary-output) exports selected payloads as Upper PDUs without inventing network headers. |
 | Which map pixels did the server send? | [`inspect --format maps`](docs/analysis-and-export.md#observed-map-textures) includes PNG tiles, coverage masks and source sequences. |
 
-Use `help inspect` for byte searches, JSON field filters, CSV and exact sequence selections. Keep binary output separate from diagnostics and discard partial output on failure.
+See the [12 output formats](docs/cli.md#inspect-formats) or run `help inspect` for byte searches, JSON field filters, CSV and exact sequence selections. Keep binary output separate from diagnostics and discard partial output on failure.
+
+## Keep or extract session data
+
+Keep `manifest.json`, `events.jsonl` and `blobs/` together. The [automatic folders](docs/session-artifacts.md) under `artifacts/` contain pack ZIPs, skin and cape images and categorized observations when available. Read `artifacts/status.json` for extraction errors and limits.
+
+| Goal | PowerShell command |
+| --- | --- |
+| Preserve the verified session in a [portable archive](docs/analysis-and-export.md#portable-export) | `.\bedrock-debug-proxy.exe export $capture .\session.bdpcap` |
+| Extract and index resource packs from a closed native session | `.\bedrock-pack-archive.exe archive --capture $capture --output .\out` |
+
+Choose private destinations outside the capture. The portable archive includes the original source of an imported session and excludes the convenience folders. Extract a trusted archive into a new directory and run `verify` there.
+
+For encrypted packs, [BedrockPackArchive](cmd/bedrock-pack-archive/README.md) needs the plaintext ZIP and contents manifest derived during the connection. Its separate `fetch` command starts new sessions for explicitly selected Experiences.
 
 ## Query a capture with an AI agent
 
@@ -103,7 +140,7 @@ Use `help inspect` for byte searches, JSON field filters, CSV and exact sequence
 This mode reads one capture and cannot start network sessions. Packet data requires explicit opt-in. Review the [tool permissions and privacy limits](docs/golem-mcp.md#query-tools-and-privacy) before granting a host access.
 
 1. Call `packet_info` and record `last_sequence` to bound the investigation.
-2. Use `packet_find` with a packet name and `through` set to that sequence. Pass `next_after` as `after` for the next page. Check `packet_failures` for gaps in decoding.
+2. Use `packet_find` with a packet name and `through` set to that sequence. While `limit_reached` is true and `next_after` is below `through`, pass `next_after` as `after` for the next page. Check `packet_failures` for gaps in decoding.
 3. Use `packet_get` for an exact sequence. In private findings, include the session, sequence, direction and hop. Follow explicit parent references. Adjacent raw and decoded events can belong to different packets.
 
 For scripts, `inspect` emits JSON Lines by default. Start with the [capture schema](docs/capture-format.md) and [Go event types](internal/capture/schema.go). Check the manifest's completion status and limitations even when integrity verification succeeds. Preserve unknown packets and distinguish observed bytes from derived interpretations.
@@ -137,9 +174,10 @@ The [world save guide](docs/analysis-and-export.md#bedrock-world-save) explains 
 The [offline importer](docs/analysis-and-export.md#offline-import) accepts Cloudburst ProxyPass v1 JSON Lines and bedrocktool BTCP v4/v5 files. Choose a new destination under an existing private directory.
 
 ```powershell
-.\bedrock-debug-proxy.exe import proxypass input.jsonl .\converted-proxy
-.\bedrock-debug-proxy.exe import pcap2 input.pcap2 .\converted-btcp
-.\bedrock-debug-proxy.exe view .\converted-btcp
+New-Item -ItemType Directory -Force .\captures | Out-Null
+.\bedrock-debug-proxy.exe import proxypass input.jsonl .\captures\converted-proxy
+.\bedrock-debug-proxy.exe import pcap2 input.pcap2 .\captures\converted-btcp
+.\bedrock-debug-proxy.exe view .\captures\converted-btcp
 ```
 
 The new session embeds the complete original file. Import does not replay traffic. Imported sessions lack the native evidence required for world and map reconstruction.

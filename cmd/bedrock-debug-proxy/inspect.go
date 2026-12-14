@@ -42,7 +42,7 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 	f.SetOutput(w)
 	f.Usage = func() {
 		_, _ = fmt.Fprintln(w, "Usage - bedrock-debug-proxy inspect [filters] CAPTURE_DIRECTORY [MORE_CAPTURES...] (mcworld only, overlay in argument order)")
-		_, _ = fmt.Fprintln(w, "Combine filters with AND. Binary output requires a closed verified capture and a binary-safe pipe or redirect. Discard output on failure.")
+		_, _ = fmt.Fprintln(w, "Combine filters with AND. Binary output requires a verified capture with status closed or failed. Use a binary-safe pipe or redirect. Discard output on failure.")
 		f.PrintDefaults()
 	}
 	f.StringVar(&o.kind, "kind", "", "exact event kind")
@@ -354,7 +354,7 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...str
 	var buffer []byte
 	if binaryOutput || len(o.needle) > 0 || o.format == "maps" || o.format == "fields" || o.format == "world" || o.format == "frames" {
 		if len(verification.Issues) > 0 || (verification.Manifest.Status != "closed" && verification.Manifest.Status != "failed") {
-			return errors.New("blob search, fields, frames, maps, world and binary output require a closed verified capture")
+			return errors.New("blob search, fields, frames, maps, world and binary output require a verified capture with status closed or failed")
 		}
 		cursor, err = capture.OpenCursor(root)
 		if err != nil {
@@ -524,7 +524,7 @@ func (o inspectOptions) overlay(root string, w *bedrock.World) error {
 		return err
 	}
 	if len(check.Issues) != 0 || (check.Manifest.Status != "closed" && check.Manifest.Status != "failed") {
-		return errors.New("merge requires verified closed captures")
+		return errors.New("merge requires verified captures with status closed or failed")
 	}
 	if err := w.NextSource(check.Manifest); err != nil {
 		return err

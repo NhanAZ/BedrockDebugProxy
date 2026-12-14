@@ -37,6 +37,19 @@ and adds live capture queries. Its fixed server mode requires an explicit
 
 ## Command
 
+For a short spawn check, use [the one-line scenario](../README.md#connect-without-a-game-client). For a longer investigation, create a private scenario file and choose new output paths. The example below assumes a repository checkout and a stamped executable.
+
+| Option | Effect |
+| --- | --- |
+| `--server TARGET` | Required. `--upstream` is an alias. Use `--name` to change the offline name from `BDPGolem` on a controlled server. |
+| `--connect-timeout` | Defaults to `15m` per hop. Use a positive duration up to `30m`. |
+| `--follow-transfers=false` | Disables automatic transfer following. `--max-hops` counts the first connection and accepts 1 through 64, default 64. |
+| `--input FILE` | Reads a scenario from disk. The default `-` reads stdin. Authenticate separately before piping input. |
+| `--timeout` | Defaults to `30s` per operation. Use a positive duration up to `10m`. Allow more time than the requested wait or stability interval. |
+| `--capture DIR` | Saves the packet stream. Required for `--raknet-datagrams` and `--decrypt-resource-packs`. |
+| `--report FILE` | Saves a private summary with server text and forms. It cannot replace the capture. |
+| `--validation-report FILE` | Invokes the repository report generator. Requires `--capture` and `--server-label`. |
+
 ```powershell
 .\bin\bedrock-debug-proxy.exe golem network `
     --server "experience:Enchanted [Skyblock]" `
@@ -44,7 +57,8 @@ and adds live capture queries. Its fixed server mode requires an explicit
     --report .local\golem-network\enchanted.json `
     --capture .local\golem-network\enchanted-capture `
     --decrypt-resource-packs `
-    --validation-report validation\Enchanted.golem.json `
+    --timeout 90s `
+    --validation-report validation\local\Enchanted.golem.json `
     --server-label Enchanted `
     --validation-result incomplete `
     --input .local\golem-network\enchanted.jsonl
@@ -61,8 +75,11 @@ or paste its form data into a public issue without reviewing it first.
 
 ## Scenario JSON Lines
 
-The command writes one JSON response for the initial `connect` operation and
-one response for each scenario line. Blank lines are ignored. Unknown fields,
+After a successful connection the command writes a `connect` response,
+then opens the scenario input. Check the file path before starting the
+command. A missing input file can fail after login and spawn. Read the
+JSON responses for executed operations and check the process exit code.
+Blank lines are ignored. Unknown fields,
 oversized fields, invalid JSON, and unsupported operations fail before the
 operation is executed.
 
@@ -77,7 +94,7 @@ operation is executed.
 {"op":"quit"}
 ```
 
-Supported operations are:
+The client supports the following operations.
 
 - `wait_form` waits for the next server-sent form and returns its bounded
   metadata, selectable buttons, and raw JSON. It reads both `buttons` forms
@@ -112,7 +129,7 @@ spawn lifecycle evidence, bounded GameData, and resource-pack archives. Add
 the derived plaintext archive and `contents.json` evidence. The original
 encrypted archive remains the authoritative local evidence.
 
-`--validation-report` runs the repository's existing
+Run `--validation-report` from the repository root with `pwsh` on the path. It invokes
 `tools/create-validation-report.ps1` after the capture closes. The command
 automatically supplies `cli_session` and `authenticated_upstream` from
 observed evidence. It adds `post_spawn_stability=pass` only when the scenario
@@ -125,6 +142,8 @@ is read. The binary must be built with `tools/build.ps1` so the capture
 contains the exact Git revision required by the report generator.
 
 ## Enchanted workflow
+
+Use the following steps only for a separate authorized route investigation. For [release validation](validation.md), close at Hub spawn with `{"op":"quit"}`. Do not select a child or wait for a stability interval.
 
 The network client does not assume that Enchanted has a fixed child count or a
 fixed hop count. A scenario should inspect the form returned after Hub spawn,

@@ -6,6 +6,10 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ## [Unreleased]
 
+### Changed
+
+- Added a [command reference](docs/cli.md) and updated the workflow guides. CLI help now explains asynchronous disk writes and why a failed session can pass integrity checks and be exported.
+
 ## [0.8.0] - 2026-12-14
 
 Supports Minecraft Bedrock 1.26.70 (protocol 2259).

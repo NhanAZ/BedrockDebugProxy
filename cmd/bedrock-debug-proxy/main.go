@@ -422,7 +422,7 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 	authMode := flags.String("auth", "device", "upstream authentication mode - device (cached) or none")
 	allowUnauthenticated := flags.Bool("allow-unauthenticated-client", false, "disable Xbox authentication for the connecting client")
 	followTransfers := flags.Bool("follow-transfers", false, "rewrite server transfers to the local listener and follow subsequent hops")
-	syncEachEvent := flags.Bool("sync-each-event", false, "durably sync every blob and event before forwarding continues")
+	syncEachEvent := flags.Bool("sync-each-event", false, "sync new blobs and events on the asynchronous writer")
 	maxDecompressed := flags.Int("max-decompressed-bytes", 64<<20, "downstream decompressed batch limit")
 	binaryPreview := flags.Int("decoded-binary-preview", 32, "decoded binary preview bytes")
 	maxCollection := flags.Int("max-decoded-items", 0, "decoded items per collection - zero keeps all")
@@ -1000,6 +1000,7 @@ func printUsage(writer io.Writer) {
 	_, _ = fmt.Fprintln(writer, "  golem mcp --capture DIRECTORY | --server TARGET | --data DIRECTORY  Inspect packets or control Golem over MCP stdio")
 	_, _ = fmt.Fprintln(writer, "  golem network --server HOST:PORT|experience:NAME [options]  Join a Bedrock server with the Go network bot")
 	_, _ = fmt.Fprintln(writer, "    --raknet-datagrams                                  Capture private UDP payloads with run or golem network --capture")
+	_, _ = fmt.Fprintln(writer, "    --sync-each-event                                   Sync new blobs and events on the asynchronous writer during run")
 	_, _ = fmt.Fprintln(writer)
 	_, _ = fmt.Fprintln(writer, "Authentication accounts")
 	_, _ = fmt.Fprintln(writer, "  login [--max-age 7d] [ACCOUNT_NAME]                 Add or reauthenticate an account")
@@ -1012,7 +1013,7 @@ func printUsage(writer io.Writer) {
 	_, _ = fmt.Fprintln(writer, "Capture inspection")
 	_, _ = fmt.Fprintln(writer, "  import (proxypass|pcap2) INPUT NEW_DIRECTORY         Preserve a local packet file as a new private capture")
 	_, _ = fmt.Fprintln(writer, "  view [--live] [--no-open] CAPTURE_DIRECTORY         Open the web viewer")
-	_, _ = fmt.Fprintln(writer, "  verify CAPTURE_DIRECTORY                              Verify capture integrity")
+	_, _ = fmt.Fprintln(writer, "  verify CAPTURE_DIRECTORY                              Check file integrity independently of session success")
 	_, _ = fmt.Fprintln(writer, "  inspect [filters] CAPTURE_DIRECTORY [MORE_CAPTURES...]  Filter events, search blobs, export csv, raw, pcapng, stats, fields (including nested offsets), frames, world (blocks, entities, inventory, equipment, attributes, effects, links, transactions, custom blocks, biomes and NBT, optional --block-palette), mcworld (overlay captures in argument order) or maps. Check summary issues for frames and world.")
 	_, _ = fmt.Fprintln(writer, "    --display-filter EXPR                               Combine comparisons with and, or, not and parentheses")
 	_, _ = fmt.Fprintln(writer, "                                                        Select --sequences or hide --exclude-ids and --exclude-connection")
@@ -1044,13 +1045,14 @@ func printCommandHelp(writer io.Writer, command string) bool {
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy golem network --server HOST:PORT|experience:NAME [options]")
 		_, _ = fmt.Fprintln(writer, "Join a Bedrock server through the Go protocol client, complete resource packs and spawn, then execute a bounded JSON Lines scenario.")
 		_, _ = fmt.Fprintln(writer, "The network client records forms, text, transfers, packet counts, and bounded errors. --follow-transfers is enabled by default and preserves RakNet source identity when possible.")
-		_, _ = fmt.Fprintln(writer, "Use --capture with --decrypt-resource-packs to write canonical raw and decoded evidence. Add --validation-report and --server-label to generate a bedrockdebugproxy.validation.v1 report after the session.")
+		_, _ = fmt.Fprintln(writer, "Use --capture to record raw and decoded packets. Add --decrypt-resource-packs for supported plaintext pack artifacts. Add --validation-report and --server-label to generate a bedrockdebugproxy.validation.v1 report after the session.")
 		_, _ = fmt.Fprintln(writer, "For release validation, quit immediately after spawn. The network report is supplemental. The closed capture must pass all automatic and review checks.")
 		_, _ = fmt.Fprintln(writer, "Scenario operations are wait_form, current_form, select_form, submit_form, use_item, chat, wait, stability, observe, report, and quit. See docs/golem-network.md.")
 	case "run":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy run --upstream HOST:PORT|experience:NAME [options]")
 		_, _ = fmt.Fprintln(writer, "--raknet-datagrams retains private UDP socket traffic including pre-authentication bytes.")
 		_, _ = fmt.Fprintln(writer, "Run the observation proxy or capture upstream resource packs into a canonical capture.")
+		_, _ = fmt.Fprintln(writer, "--sync-each-event syncs new blobs and events on the asynchronous writer. Forwarding does not wait for each disk sync.")
 		_, _ = fmt.Fprintln(writer, "Common options - --listen ADDRESS, --auth device|none, --web-viewer, --follow-transfers, --packs-only")
 		_, _ = fmt.Fprintln(writer, "--packs-only completes the upstream resource-pack exchange, records the archives, and closes without a local listener or world spawn.")
 		_, _ = fmt.Fprintln(writer, "Do not combine --packs-only with --listen, --follow-transfers, or --allow-unauthenticated-client.")
@@ -1077,7 +1079,7 @@ func printCommandHelp(writer io.Writer, command string) bool {
 		_, _ = fmt.Fprintln(writer, "Open a capture in the local web viewer.")
 	case "verify":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy verify CAPTURE_DIRECTORY")
-		_, _ = fmt.Fprintln(writer, "Check capture files, hashes, event ordering, and completeness metadata.")
+		_, _ = fmt.Fprintln(writer, "Check capture files, hashes, and event ordering. A failed session can pass verification.")
 	case "inspect":
 		inspectFlags(writer, &inspectOptions{}).Usage()
 	case "import":
@@ -1093,7 +1095,7 @@ func printCommandHelp(writer io.Writer, command string) bool {
 		_, _ = fmt.Fprintln(writer, "Explain capture findings with confirmed, inferred, and unknown evidence.")
 	case "export":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy export CAPTURE_DIRECTORY OUTPUT.bdpcap")
-		_, _ = fmt.Fprintln(writer, "Create a portable archive from a verified capture.")
+		_, _ = fmt.Fprintln(writer, "Archive a verified capture after recording ends. Failed sessions are eligible.")
 		_, _ = fmt.Fprintln(writer, "An imported capture includes the complete private source file.")
 	case "version":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy version")

@@ -1,6 +1,6 @@
 # Automatic session folders
 
-Every `run` creates the folders below as relevant data arrives. No extraction command is needed. Keep the normal command and change only the upstream target. Add `--decrypt-resource-packs` if you also want supported plaintext pack ZIPs.
+`run`, `golem network --capture` and the MCP network client create the folders below as relevant data arrives. Offline imports and read-only queries do not generate these folders. To derive supported plaintext pack ZIPs, use `--decrypt-resource-packs` with `run` or `golem network --capture`.
 
 ```text
 captures/session-<UTC timestamp>/
@@ -29,13 +29,15 @@ captures/session-<UTC timestamp>/
 
 Folders without relevant observations are not created. An absent cape does not produce a blank placeholder PNG. File paths in indexes and copied events are relative to the capture root, not the index's directory.
 
+The files under `observations/` group source events by topic. For a reconstructed terrain and actor report, use [`inspect --format world`](analysis-and-export.md#observed-block-layers). For a partial save, use [`inspect --format mcworld`](analysis-and-export.md#bedrock-world-save). For indexed pack extraction, see [BedrockPackArchive](../cmd/bedrock-pack-archive/README.md).
+
 ## While playing
 
 A single background reader follows the already-written event stream. It does not queue network packets in memory or perform PNG and ZIP writes on the forwarding goroutines. Small JSONL writes are buffered and flushed approximately every second or when the reader catches up. Completed image and archive files are published by rename. The folders can lag behind network traffic, especially on a slow disk.
 
 Identical image pixels and dimensions reuse one PNG. A pack copy reuses its sanitized name and archive hash. ZIPs are streamed without decompressing or extracting pack entries. Copies are independent files, not hard links, so editing a convenience file cannot change its source blob. This costs extra disk space for ZIPs, images, and selected JSONL events. It also adds background CPU and disk work, so real-client performance still requires validation.
 
-When finished, press `Ctrl+C` and keep the terminal open until the shutdown stages complete. The console reports when forwarding stops, network connections close, the capture recorder closes, automatic artifacts finish, and capture verification completes. The reader finishes after the recorder closes and checks its last source sequence against the closed manifest. `status.json` is written at startup and completion. An `open` file after an interrupted process is not proof that the folders finished.
+For a proxy recording, press `Ctrl+C` and keep the terminal open until the shutdown stages complete. The console reports when forwarding stops, network connections close, the capture recorder closes, automatic artifacts finish, and capture verification completes. The reader finishes after the recorder closes and checks its last source sequence against the closed manifest. `status.json` is written at startup and completion. An `open` file after an interrupted process is not proof that the folders finished.
 
 ## Meaning and boundaries
 
@@ -59,6 +61,6 @@ Treat generated folders as read-only during a run. They have the same sensitive-
 
 ## Human validation
 
-On The Hive, accept the offered packs, spawn, walk through a populated area for two to three minutes, and interact with an inventory or entity. While connected, confirm that the relevant artifact files appear. Stop with `Ctrl+C`. The agent should check final status, source-sequence coverage, ZIP byte equality, PNG dimensions, and observation files. Report visible lag, incomplete chunks, frozen entities, or errors rather than accepting file existence as proof of a healthy session. A missing optional cape is not an error.
+For an optional client check on a controlled test server, accept the offered packs, spawn and interact with a test inventory or entity. While connected, confirm that the relevant artifact files appear. Stop with `Ctrl+C`. The agent should check final status, source-sequence coverage, ZIP byte equality, PNG dimensions, and observation files. Report visible lag, incomplete chunks, frozen entities, or errors rather than accepting file existence as proof of a healthy session. A missing optional cape is not an error.
 
-Use `--decrypt-resource-packs` to exercise the existing supported decryption flow and confirm that both original and plaintext ZIPs are present. Official releases still require the [six-server validation gate](validation.md).
+Use `--decrypt-resource-packs` to exercise the existing supported decryption flow and confirm that both original and plaintext ZIPs are present. The separate [six-server release gate](validation.md) uses the Go client and closes immediately after spawn.

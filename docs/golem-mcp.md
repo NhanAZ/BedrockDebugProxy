@@ -30,9 +30,13 @@ different names. Tool arguments cannot select a different directory or server.
 
 | Arguments after `golem mcp` | Tools and authority |
 | --- | --- |
-| `--capture DIRECTORY` | Read a single existing open or closed proxy or Golem capture. No network actions. |
+| `--capture DIRECTORY` | Read one existing live or finalized session, including [offline imports](analysis-and-export.md#offline-import). No network actions. |
 | `--server HOST:PORT` or `--server "experience:NAME"` | Connect the Go client once and query the resulting capture. A new session directory is generated under `--capture-root` (default `captures`). Use `--capture NEW_DIRECTORY` instead to choose an empty or missing destination. |
 | `--data DIRECTORY` | Only `simulate` is available. Use a disposable [GolemAgent](golem.md) mailbox. This grants administrative control over simulated players and plugin state. |
+
+The capture and network modes expose `packet_info`, `packet_find`, `packet_get`, `packet_failures` and `packet_wait`. Network mode adds `connect_server`, `report`, `wait_form`, `current_form`, `select_form`, `submit_form`, `use_item`, `send_chat`, `chat_log` and `quit`.
+
+Use the [network CLI](golem-network.md#command) when you need datagram recording, pack decryption, a custom hop limit or a validation report. MCP can query the packet events from that capture later.
 
 Use `--auth device` (default) with the default cached account. Complete
 `login ACCOUNT_NAME` separately first. Reserve `--auth none` and the offline
@@ -92,7 +96,11 @@ Use the normal proxy CLI for listener configuration and authentication.
 `packet_find`, `packet_wait` and `packet_failures` accept optional filters
 `after` (exclusive), `through` (inclusive), `id`, `name` (case insensitive),
 `direction`, `channel`, `hop`, `kind` and `limit` (default 25, maximum 100).
-Use `next_after` for the next page. To bracket an action use two
+For a fixed snapshot, set `through` to the last observed sequence. Skip the
+query if the range is empty. Pass `next_after` as `after` on the next page.
+The cursor tracks the scan and can advance past the last match. Stop when
+`limit_reached` is false or the cursor reaches `through`. A full page alone
+does not guarantee another match. To bracket an action use two
 `packet_info` observations as the lower and upper bounds. The writer is
 asynchronous. Wait for the relevant event before taking the second reading.
 Concurrent traffic in the interval can have other causes.
