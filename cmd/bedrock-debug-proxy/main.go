@@ -663,7 +663,7 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 	}
 	views, err := artifacts.Start(recorder.Root(), protocol.CurrentProtocol, func() {
 		_, _ = fmt.Fprintln(stderr, "Automatic artifact output encountered an error. The original capture is unchanged. See artifacts/status.json and artifacts/errors.jsonl.")
-		_ = recorder.AddLimitation("Automatic artifact output encountered an error; inspect artifacts/status.json and artifacts/errors.jsonl. Original capture evidence is retained")
+		_ = recorder.AddLimitation("Automatic artifact output encountered an error. Inspect artifacts/status.json and artifacts/errors.jsonl. Original capture evidence is retained.")
 	})
 	if err != nil {
 		_ = target.Close()
@@ -729,18 +729,18 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 
 func captureLimitations(followTransfers, decryptResourcePacks bool) []string {
 	limitations := []string{
-		"Upstream resource-pack offer metadata is preserved; URL entries are replaced with proxy-served archives and failed retrieval remains observable",
-		"Early transport payloads may not expose compression or encryption state before the connection object is available",
+		"Upstream resource-pack offer metadata is preserved. The proxy replaces URL entries with locally served archives and records retrieval failures.",
+		"Early transport payloads may not expose compression or encryption state before the connection object is available.",
 	}
 	if followTransfers {
-		limitations = append(limitations, "Transfer following is opt-in; server Transfer packets are rewritten to the local listener and each subsequent hop is captured in the same session")
+		limitations = append(limitations, "Transfer following is enabled. The proxy rewrites server Transfer packets to the local listener and captures each subsequent hop in the same session.")
 	} else {
-		limitations = append(limitations, "Transfer packets are recorded but automatic hop following is disabled")
+		limitations = append(limitations, "Transfer packets are recorded but automatic hop following is disabled.")
 	}
 	if decryptResourcePacks {
-		limitations = append(limitations, "Resource pack decryption supports only the documented AES-256-CFB8 contents format; unsupported variants are retained with a decrypt error")
+		limitations = append(limitations, "Resource pack decryption supports only the documented AES-256-CFB8 contents format. The capture retains unsupported variants and records the decryption error.")
 	} else {
-		limitations = append(limitations, "Encrypted resource pack archives and content keys are stored; decryption was not requested")
+		limitations = append(limitations, "Encrypted resource pack archives and content keys are stored. Decryption was not requested.")
 	}
 	return limitations
 }

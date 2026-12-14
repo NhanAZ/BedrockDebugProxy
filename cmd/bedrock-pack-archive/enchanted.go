@@ -129,23 +129,23 @@ func fetchEnchanted(binary, tempRoot, output, target string, connectTimeout time
 			continue
 		}
 		if outcome.NoFollowUp {
-			fmt.Printf("Classified Enchanted path %s: the selected entry produced no follow-up form or transfer\n", pathLabel)
+			fmt.Printf("The selected entry on Enchanted path %s produced no follow-up form or transfer\n", pathLabel)
 			continue
 		}
 		if outcome.Menu == nil {
-			failures = append(failures, fmt.Sprintf("path %s: no menu or child transfer was observed", pathLabel))
+			failures = append(failures, fmt.Sprintf("On path %s, no menu or child transfer was observed", pathLabel))
 			continue
 		}
 		if !strings.EqualFold(outcome.Menu.Type, "form") {
-			failures = append(failures, fmt.Sprintf("path %s: stopped at unsupported %q form", pathLabel, outcome.Menu.Type))
+			failures = append(failures, fmt.Sprintf("On path %s, traversal stopped at unsupported %q form", pathLabel, outcome.Menu.Type))
 			continue
 		}
 		if len(outcome.Menu.Buttons) > enchantedMaxButtons {
-			failures = append(failures, fmt.Sprintf("path %s: menu has %d buttons, above the %d-button safety limit", pathLabel, len(outcome.Menu.Buttons), enchantedMaxButtons))
+			failures = append(failures, fmt.Sprintf("On path %s, the menu has %d buttons, above the %d-button safety limit", pathLabel, len(outcome.Menu.Buttons), enchantedMaxButtons))
 			continue
 		}
 		if len(work.choices) >= enchantedMaxDepth {
-			failures = append(failures, fmt.Sprintf("path %s: menu depth reached the %d-level safety limit", pathLabel, enchantedMaxDepth))
+			failures = append(failures, fmt.Sprintf("On path %s, menu depth reached the %d-level safety limit", pathLabel, enchantedMaxDepth))
 			continue
 		}
 		if formSeenInPath(work.choices, outcome.Menu.NavigationFingerprint) {
@@ -176,7 +176,7 @@ func fetchEnchanted(binary, tempRoot, output, target string, connectTimeout time
 	}
 
 	if len(failures) > 0 {
-		return saved, fmt.Errorf("the Enchanted traversal incomplete: %s", strings.Join(failures, "; "))
+		return saved, fmt.Errorf("the Enchanted traversal is incomplete. %s", strings.Join(failures, " | "))
 	}
 	return saved, nil
 }
@@ -406,15 +406,15 @@ func driveEnchantedMenuClient(ctx context.Context, listenAddr string, choices []
 			}
 			choice := choices[choiceIndex]
 			if form.Fingerprint != choice.FormFingerprint {
-				return enchantedOutcome{}, fmt.Errorf("the Enchanted menu changed before choice %q; no response was sent", choice.Label)
+				return enchantedOutcome{}, fmt.Errorf("the Enchanted menu changed before choice %q. No response was sent", choice.Label)
 			}
 			buttonIndex, err := findEnchantedButton(form.Buttons, choice.ButtonFingerprint, choice.Label, choice.Index)
 			if err != nil {
-				return enchantedOutcome{}, fmt.Errorf("find Enchanted menu choice %q: %w; no response was sent", choice.Label, err)
+				return enchantedOutcome{}, fmt.Errorf("find Enchanted menu choice %q: %w. No response was sent", choice.Label, err)
 			}
 			button := form.Buttons[buttonIndex]
 			if !explorableEnchantedButton(button.Label) {
-				return enchantedOutcome{}, fmt.Errorf("the Enchanted menu button %q is not an eligible game choice; no response was sent", choice.Label)
+				return enchantedOutcome{}, fmt.Errorf("the Enchanted menu button %q is not an eligible game choice. No response was sent", choice.Label)
 			}
 			response := &packet.ModalFormResponse{
 				FormID:       pk.FormID,
@@ -426,7 +426,7 @@ func driveEnchantedMenuClient(ctx context.Context, listenAddr string, choices []
 			if err := conn.Flush(); err != nil {
 				return enchantedOutcome{}, fmt.Errorf("flush Enchanted menu response for %q: %w", button.Label, err)
 			}
-			fmt.Printf("Selected Enchanted menu option %d: %s\n", buttonIndex, button.Label)
+			fmt.Printf("Selected Enchanted menu option %d (%s)\n", buttonIndex, button.Label)
 			choiceIndex++
 		case *packet.Transfer:
 			if choiceIndex == 0 || choiceIndex != len(choices) {

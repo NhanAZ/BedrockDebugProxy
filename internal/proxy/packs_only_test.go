@@ -117,7 +117,7 @@ func TestRunPacksOnlyCapturesUpstreamWithoutListener(t *testing.T) {
 			case packetID := <-packets:
 				observed = append(observed, packetID)
 			default:
-				t.Fatalf("RunPacksOnly(): %v; upstream packet IDs: %v", err, observed)
+				t.Fatalf("RunPacksOnly(): %v\nUpstream packet IDs = %v", err, observed)
 			}
 		}
 	}

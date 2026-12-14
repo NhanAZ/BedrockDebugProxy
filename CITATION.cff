@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "Cite the release or commit you examined and link the relevant guide or source file."
+title: BedrockDebugProxy
+type: software
+authors:
+  - name: NhanAZ
+repository-code: "https://github.com/NhanAZ/BedrockDebugProxy"
+abstract: >-
+  BedrockDebugProxy records Minecraft Bedrock traffic as ordered events and
+  content-addressed blobs. It provides a local packet viewer, a command-line
+  analyzer, read-only capture queries over MCP and partial world reconstruction.
+license: GPL-3.0-or-later
+keywords:
+  - Minecraft Bedrock
+  - protocol analysis
+  - packet capture
+  - RakNet
+  - Model Context Protocol
+version: "0.8.0"
+date-released: "2026-12-14"

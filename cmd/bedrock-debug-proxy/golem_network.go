@@ -88,7 +88,7 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 	datagrams := flags.Bool("raknet-datagrams", false, "retain private UDP socket traffic including pre-authentication bytes, requires --capture")
 	decryptResourcePacks := flags.Bool("decrypt-resource-packs", false, "derive decrypted resource-pack archives in the canonical capture")
 	validationReport := flags.String("validation-report", "", "write a bedrockdebugproxy.validation.v1 report after the capture closes")
-	validationResult := flags.String("validation-result", "incomplete", "validation result: pass, fail, or incomplete")
+	validationResult := flags.String("validation-result", "incomplete", "record pass, fail, or incomplete as the validation result")
 	serverLabel := flags.String("server-label", "", "public release-report label, such as The Hive or Enchanted")
 	var validationChecks stringListFlag
 	flags.Var(&validationChecks, "validation-check", "additional release-report check in name=pass|fail|not_observed|not_applicable form")
@@ -586,7 +586,7 @@ func createGolemValidationReport(ctx context.Context, captureRoot, output, serve
 	}
 	args = append(args, "-Check", strings.Join(checks, ","))
 	args = append(args, "-Output", outputPath)
-	// #nosec G204 -- the executable and script path are fixed by the repository; user values are separate validated argv entries.
+	// #nosec G204 -- the executable and script path are fixed by the repository. User values are separate validated argv entries.
 	command := exec.CommandContext(ctx, "pwsh", args...)
 	command.Stdout = stderr
 	command.Stderr = stderr

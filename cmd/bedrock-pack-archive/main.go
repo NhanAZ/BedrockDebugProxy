@@ -288,7 +288,7 @@ func oneBlockRouteCoverageNotice(navigationPath string, packs []result) string {
 	if navigationPath != oneBlockAutomaticTransferPath || hasChildHopOffer(packs) {
 		return ""
 	}
-	return "OneBlockOnline: no child-hop pack archive was observed during the 60-second post-spawn window. This fetch contains only offers observed on the initial hop. Keep any prior child-route history."
+	return "No child-hop pack archive was observed for OneBlockOnline during the 60-second post-spawn window. This fetch contains only offers observed on the initial hop. Keep any prior child-route history."
 }
 
 func hasChildHopOffer(packs []result) bool {
@@ -310,7 +310,7 @@ func validateFetchConnectTimeout(timeout time.Duration) error {
 func printPackResult(p result) {
 	state := "plaintext pack"
 	if p.Encrypted {
-		state = fmt.Sprintf("decrypted; %d contents.json, %d per-file keys", len(p.Contents), p.Keys)
+		state = fmt.Sprintf("decrypted (%d contents.json files, %d per-file keys)", len(p.Contents), p.Keys)
 	}
 	fmt.Printf("%s | %s | %s | %s\n", p.Name, p.UUID, state, p.Directory)
 }
@@ -394,8 +394,8 @@ func checkVersionOutput(output string) error {
 	if len(m) != 4 {
 		return fmt.Errorf("unrecognized BedrockDebugProxy version: %s", output)
 	}
-	if m[1] != "0" || (m[2] != "3" && m[2] != "4" && m[2] != "5" && m[2] != "6" && m[2] != "7") {
-		return fmt.Errorf("unsupported BedrockDebugProxy version %s; update this adapter for 0.3.x, 0.4.x, 0.5.x, 0.6.x, or 0.7.x", m[0])
+	if m[1] != "0" || len(m[2]) != 1 || m[2] < "3" || m[2] > "8" {
+		return fmt.Errorf("unsupported BedrockDebugProxy version %s. Use a release from 0.3.x through 0.8.x or a stamped development build", m[0])
 	}
 	return nil
 }

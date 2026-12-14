@@ -157,7 +157,7 @@ func (r *liveReporter) Packet(direction capture.Direction, decoded packet.Packet
 			message = "hop following is enabled"
 		}
 		r.writeLocked(now, "TRANSFER", ansiMagenta, fmt.Sprintf(
-			"Transfer observed %s - target %s:%d; %s",
+			"Transfer observed %s - target %s:%d (%s)",
 			liveDirection(direction), transfer.Address, transfer.Port,
 			message,
 		))
@@ -183,7 +183,7 @@ func (r *liveReporter) LibraryLog(channel string, level slog.Level, message stri
 			return
 		}
 		r.hints[hint] = struct{}{}
-		r.writeLocked(now, "WARN", ansiYellow, "Downstream login rejected - the client used self-signed LAN authentication. On a trusted LAN, restart with --allow-unauthenticated-client; otherwise add the proxy in the Servers tab for Xbox-authenticated login")
+		r.writeLocked(now, "WARN", ansiYellow, "Downstream login rejected - the client used self-signed LAN authentication. On a trusted LAN, restart with --allow-unauthenticated-client. Otherwise, add the proxy in the Servers tab for Xbox-authenticated login.")
 		return
 	}
 	if r.shuttingDown.Load() && strings.Contains(strings.ToLower(message), "capture recorder is closed") {

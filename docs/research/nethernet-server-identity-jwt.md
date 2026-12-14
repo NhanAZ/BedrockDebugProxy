@@ -12,7 +12,7 @@ Research checked on 2026-09-25.
 
 ## Confirmed implementation behavior
 
-In `go-nethernet` v1.0.23, `claimPublicKey` validates standard JWT claims only when `selfSigned` is false. For server identity tokens, the library extracts `cpk`, verifies the JWT signature using that key, and does not apply temporal checks to `iat`, `nbf`, or `exp`. The upstream tests explicitly accept a server token with an expired `exp` and future `iat` and `nbf`; they continue to reject expired or future-issued client identity tokens.
+In `go-nethernet` v1.0.23, `claimPublicKey` validates standard JWT claims only when `selfSigned` is false. For server identity tokens, the library extracts `cpk`, verifies the JWT signature using that key, and does not apply temporal checks to `iat`, `nbf`, or `exp`. The upstream tests explicitly accept a server token with an expired `exp` and future `iat` and `nbf`. They continue to reject expired or future-issued client identity tokens.
 
 BedrockDebugProxy uses the default `go-nethernet` server-token path. `internal/experience/target.go` configures the client identity but does not install a custom `VerifyServerToken` callback, so it does not add stricter temporal checks of its own.
 

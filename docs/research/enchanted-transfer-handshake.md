@@ -43,9 +43,9 @@ confirms that hop 2 completes its separate resource-pack exchange.
 
 The fix preserves the state that can matter to a flow-hashed featured-experience edge without changing gameplay packets.
 
-1. The upstream RakNet local address and client GUID observed on the first hop are carried into the route probe and next-hop dial when the transport exposes them. After forwarding `Transfer`, the old upstream socket is closed immediately so the same local UDP address is free for the probe and next hop; ordinary connection closes retain their acknowledgement behavior.
+1. The upstream RakNet local address and client GUID observed on the first hop are carried into the route probe and next-hop dial when the transport exposes them. After forwarding `Transfer`, the old upstream socket is closed immediately so the same local UDP address is free for the probe and next hop. Ordinary connection closes retain their acknowledgement behavior.
 2. The probe runs before the client reconnects. The actual next-hop dial still performs a fresh bounded status ping so that a stale probe is not treated as proof that the later handshake will work.
-3. Transfer handshakes use a 1200-byte maximum MTU. This is a targeted interoperability bound for edges that drop fragmented 1492-byte discovery probes; it is not a general claim about the Internet path MTU.
+3. Transfer handshakes use a 1200-byte maximum MTU. This is a targeted interoperability bound for edges that drop fragmented 1492-byte discovery probes. It is not a general claim about the Internet path MTU.
 4. The local go-raknet adapter refreshes the security cookie when an edge returns a new `OpenConnectionReply1` and refreshes the cookie during repeated `Request2` attempts. The change keeps the existing RakNet state machine and does not disable authentication or encryption.
 
 The only intentional packet rewrite is the documented transfer-destination rewrite needed to keep the client on the local listener. The proxy remains read-only for gameplay traffic and does not inject, replay, or drop gameplay packets.
@@ -62,21 +62,21 @@ open, upstream connection, session negotiation, spawn, and closure. It had zero 
 truncated events, decode errors, or blocking error events. The final termination diagnostics were limited to the
 expected coordinated-shutdown context and closed-network errors.
 
-The capture-derived facts were:
+The capture established the following facts.
 
-- protocol `2169`, game version `1.26.45`, and the same protocol on both hops;
-- zero capture write errors, dropped events, truncated events, decode errors, or blocking error events;
-- traffic in both directions, decoded packets, connection metadata, and automatic artifact status complete;
-- one resource-pack archive on hop 1 and ten archives on hop 2;
-- a `Transfer` rewrite followed by `transfer.route_probe` with `client_guid_preserved: true`;
-- hop 2 transport open, upstream connected, session negotiated, session spawned, and session close.
+- Protocol `2169`, game version `1.26.45`, and the same protocol on both hops.
+- Zero capture write errors, dropped events, truncated events, decode errors, or blocking error events.
+- Traffic in both directions, decoded packets, connection metadata, and automatic artifact status complete.
+- One resource-pack archive on hop 1 and ten archives on hop 2.
+- A `Transfer` rewrite followed by `transfer.route_probe` with `client_guid_preserved: true`.
+- Hop 2 transport open, upstream connected, session negotiated, session spawned, and session close.
 
 The manual checks were `normal_session=pass`, `resource_pack_transfer=pass`, and `transfer_following=pass`. This is evidence that the previously observed Enchanted transfer and post-transfer resource-pack path completed on this revision. It is not evidence that every Enchanted backend, client version, or server configuration will follow the same route.
 
 ## Remaining uncertainty and next checks
 
 - The capture boundary does not include raw UDP datagrams, RakNet acknowledgements, fragmentation, retransmission, or loss details. A future transport diagnostic can add those observations without changing the canonical Bedrock event stream.
-- Two owner-controlled captures on 2026-09-25, [captures/session-20260925T022556Z](https://github.com/BedrockDebugProxy-Captures/session-20260925T022556Z/releases/tag/capture-archive) and [captures/session-20260925T023226Z](https://github.com/BedrockDebugProxy-Captures/session-20260925T023226Z/releases/tag/capture-archive), completed six and four hops respectively, including spawn and resource-pack artifacts, with no upstream dial or decode errors. They show that the earlier stall did not reproduce, but do not establish its cause. RakNet cancellation while waiting for `CONNECTION_REQUEST_ACCEPTED` now retains that stage in the dial error; the diagnostic branch was not exercised by these successful runs.
+- Two owner-controlled captures on 2026-09-25, [captures/session-20260925T022556Z](https://github.com/BedrockDebugProxy-Captures/session-20260925T022556Z/releases/tag/capture-archive) and [captures/session-20260925T023226Z](https://github.com/BedrockDebugProxy-Captures/session-20260925T023226Z/releases/tag/capture-archive), completed six and four hops respectively, including spawn and resource-pack artifacts, with no upstream dial or decode errors. They show that the earlier stall did not reproduce, but do not establish its cause. RakNet cancellation while waiting for `CONNECTION_REQUEST_ACCEPTED` now retains that stage in the dial error. The diagnostic branch was not exercised by these successful runs.
 - The successful run does not identify the private edge behavior that made the earlier handshake fail. The GUID, source-address, MTU, and cookie changes are a supported explanation that fits the before and after event order, not a server-side confirmation.
 - The earlier The Hive report for `d1929d4` is not interchangeable with the current `a600bbf` candidate. The exact-revision The Hive baseline remains the next required live check.
 - An official release still needs reports for Galaxite, Lifeboat, and Mineville Zeqa. The Enchanted and The Hive reports cover two members of the five-server release matrix.

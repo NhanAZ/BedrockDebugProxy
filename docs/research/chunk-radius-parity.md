@@ -38,16 +38,19 @@ without treating an untrusted malformed body as a reason to rewrite or suppress
 the packet. A failure to record this decode error now also stops the run through
 the same capture-failure path.
 
-## Classification
+## Confirmed findings
 
-- Confirmed: packet ID 69 and the two payloads above differ in the owner-controlled capture.
-- Confirmed: the current gophertunnel default is 16/16, and the listener can observe the downstream request before the bridge forwards ordinary gameplay packets.
-- Confirmed: a failed later forward is represented in the capture as a bridge write error instead of being ignored by the listener packet callback.
-- Confirmed: a malformed or trailing-byte later request is represented as a packet decode error with its raw packet still retained.
-- Confirmed: the decode-error event preserves the request header's sender and target sub-client values alongside the raw packet.
-- Confirmed: the deterministic FIX-0083 loopback test observes the upstream 16/16 initial request followed by the downstream client's 24/28 request.
-- Inferred: forwarding a later `RequestChunkRadius` is the safest generic parity improvement available without redesigning the login/resource-pack barrier. Bedrock servers may retain their previously approved radius when handling a later request.
-- Unknown: whether a particular public server uses the initial request, a later request, or an internal policy when selecting the approved radius. A public-server result requires a fresh stamped capture and must be reported separately from this local evidence.
+- Packet ID 69 and the two payloads above differ in the owner-controlled capture.
+- The current gophertunnel default is 16/16, and the listener can observe the downstream request before the bridge forwards ordinary gameplay packets.
+- A failed later forward is represented in the capture as a bridge write error instead of being ignored by the listener packet callback.
+- A malformed or trailing-byte later request is represented as a packet decode error with its raw packet still retained.
+- The decode-error event preserves the request header's sender and target sub-client values alongside the raw packet.
+- The deterministic FIX-0083 loopback test observes the upstream 16/16 initial request followed by the downstream client's 24/28 request.
+
+### Interpretation and open questions
+
+- We infer that forwarding a later `RequestChunkRadius` is the safest generic parity improvement available without redesigning the login/resource-pack barrier. Bedrock servers may retain their previously approved radius when handling a later request.
+- It remains unknown whether a particular public server uses the initial request, a later request, or an internal policy when selecting the approved radius. A public-server result requires a fresh stamped capture and must be reported separately from this local evidence.
 
 ## Validation boundary
 

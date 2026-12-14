@@ -8,7 +8,7 @@ The first post-limit-fix Galaxite capture reached the upstream RakNet connection
 - Capture ID: `1de1bf87-bc59-47fe-949d-6f0eee6ea9fc`
 - Runtime revision: `730e6b972dd16c21a94c3b9c2e2119d68e2ea7ea`
 - Event: `library.log` at sequence 23, `unexpected additional CONNECTION_REQUEST_ACCEPTED packet`
-- Result: the upstream login did not reach the Bedrock login or spawn phase
+- The upstream login did not reach the Bedrock login or spawn phase
 
 The same build's second Galaxite attempt ([captures/session-20260922T142754Z](https://github.com/BedrockDebugProxy-Captures/session-20260922T142754Z/releases/tag/capture-archive)) failed earlier with `POST https://multiplayer.minecraft.net/authentication: unexpected EOF`. That is a separate authentication-service boundary and is not evidence about the RakNet acceptance path.
 

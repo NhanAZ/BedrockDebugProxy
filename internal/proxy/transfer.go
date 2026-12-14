@@ -54,7 +54,7 @@ func validateProxyTransferAddress(address string) error {
 	host, _, _ := net.SplitHostPort(address)
 	host = strings.TrimSpace(strings.Trim(host, "[]"))
 	if host == "" || host == "0.0.0.0" || host == "::" || host == "::0" {
-		return fmt.Errorf("proxy listener address %q is not reachable by the Minecraft client; use a concrete LAN address with --listen", address)
+		return fmt.Errorf("proxy listener address %q is not reachable by the Minecraft client. Use a concrete LAN address with --listen", address)
 	}
 	return nil
 }

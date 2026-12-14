@@ -608,7 +608,7 @@ func (r *Runner) Run(ctx context.Context) error {
 				return err
 			}
 			close(nextHop.transferReady)
-			live.Info("Following transfer to %s; waiting for the client to reconnect", followed.target)
+			live.Info("Following transfer to %s. Waiting for the client to reconnect", followed.target)
 			select {
 			case <-clientConn.Context().Done():
 			case <-time.After(transferGracePeriod):
@@ -730,11 +730,11 @@ func (r *Runner) RunPacksOnly(ctx context.Context) (runErr error) {
 		return fmt.Errorf("capture hook failed during resource-pack exchange: %w", err)
 	}
 	if err := r.recordStructuredViewAtHop("session.connection_metadata", newConnectionMetadata("upstream", conn), capture.DirectionInternal, connectionID, "upstream", "decoded_login_state", 1,
-		[]string{"Exact Login packet bytes remain in packet.raw; binary fields in this structured view use size, SHA-256, and preview metadata"}); err != nil {
+		[]string{"Exact Login packet bytes remain in packet.raw. This view shows the size, SHA-256 and preview of each binary field."}); err != nil {
 		return err
 	}
 	if err := r.recordStructuredViewAtHop("session.game_data", conn.GameData(), capture.DirectionServerToClient, connectionID, "upstream", "decoded_upstream_game_data", 1,
-		[]string{"This is a bounded GameData view exposed by gophertunnel; collections may be truncated and exact startup packets remain in packet.raw"}); err != nil {
+		[]string{"Gophertunnel provides a bounded GameData view. Collections may be truncated and exact startup packets remain in packet.raw."}); err != nil {
 		return err
 	}
 	if err := r.recordAtHop("resource_pack.fetch_complete", capture.SeverityInfo, map[string]any{
@@ -749,7 +749,7 @@ func (r *Runner) RunPacksOnly(ctx context.Context) (runErr error) {
 	if err := failures.Err(); err != nil {
 		return fmt.Errorf("capture hook failed after resource-pack exchange: %w", err)
 	}
-	live.Info("Resource-pack exchange complete - %d archives retained; no world spawn was requested", len(packs))
+	live.Info("Resource-pack exchange complete - %d archives retained. No world spawn was requested.", len(packs))
 	return nil
 }
 
@@ -801,16 +801,16 @@ func (r *Runner) runHop(runCtx context.Context, localAddress string, state *hopS
 	}
 	live.Info("Session negotiated - downstream protocol %d, upstream protocol %d, %d resource packs (hop %d)", clientConn.Proto().ID(), serverConn.Proto().ID(), len(serverConn.ResourcePacks()), state.hop)
 	if err := r.recordStructuredViewAtHop("session.connection_metadata", newConnectionMetadata("downstream", clientConn), capture.DirectionInternal, state.downstreamID, "downstream", "decoded_login_state", state.hop,
-		[]string{"Exact Login packet bytes remain in packet.raw; binary fields in this structured view use size, SHA-256, and preview metadata"}); err != nil {
+		[]string{"Exact Login packet bytes remain in packet.raw. This view shows the size, SHA-256 and preview of each binary field."}); err != nil {
 		return err
 	}
 	if err := r.recordStructuredViewAtHop("session.connection_metadata", newConnectionMetadata("upstream", serverConn), capture.DirectionInternal, state.upstreamID, "upstream", "decoded_login_state", state.hop,
-		[]string{"Exact Login packet bytes remain in packet.raw; binary fields in this structured view use size, SHA-256, and preview metadata"}); err != nil {
+		[]string{"Exact Login packet bytes remain in packet.raw. This view shows the size, SHA-256 and preview of each binary field."}); err != nil {
 		return err
 	}
 	gameData := serverConn.GameData()
 	if err := r.recordStructuredViewAtHop("session.game_data", gameData, capture.DirectionServerToClient, state.upstreamID, "upstream", "decoded_upstream_game_data", state.hop,
-		[]string{"This is a bounded GameData view exposed by gophertunnel; collections may be truncated and the exact StartGame packet remains in packet.raw"}); err != nil {
+		[]string{"Gophertunnel provides a bounded GameData view. Collections may be truncated and the exact StartGame packet remains in packet.raw."}); err != nil {
 		return err
 	}
 	if err := startGame(clientConn, serverConn, gameData); err != nil {
@@ -884,7 +884,7 @@ func (r *Runner) runHop(runCtx context.Context, localAddress string, state *hopS
 	}, state.hop); err != nil {
 		return err
 	}
-	live.Info("Session ended - first loop: %s; second loop: %s (hop %d)", errorString(bridgeErr), errorString(secondErr), state.hop)
+	live.Info("Session ended on hop %d (first loop error=%q, second loop error=%q)", state.hop, errorString(bridgeErr), errorString(secondErr))
 	return nil
 }
 
@@ -1038,11 +1038,11 @@ func (r *Runner) connectUpstream(ctx context.Context, target string, network bed
 		return nil, nil, closeAfterUpstreamError(conn, err)
 	}
 	if count := len(resourcePacks); count != 0 {
-		derivation := "disabled; encrypted originals remain available"
+		derivation := "disabled. Encrypted originals remain available"
 		if r.config.DecryptResourcePacks {
 			derivation = "enabled for supported encrypted archives"
 		}
-		live.Info("Resource packs retained - %d archives in %s; plaintext derivation %s", count, r.config.Recorder.Root(), derivation)
+		live.Info("Resource packs retained - %d archives in %s. Plaintext derivation is %s.", count, r.config.Recorder.Root(), derivation)
 	}
 	deliveryPacks := resourcePacks
 	if prepareDownstream {
@@ -1487,7 +1487,7 @@ func (r *Runner) recordForwardTiming(decodedEvent capture.Event, direction captu
 		WriteMode:                 writeMode,
 		FlushMode:                 flushMode,
 		FlushDurationNano:         flushDuration.Nanoseconds(),
-		Measurement:               "bridge read, capture submission, and write durations; capture submission includes queue backpressure but not writer commit; automatic flush completion is represented by subsequent transport.payload events",
+		Measurement:               "bridge read, capture submission, and write durations. Capture submission includes queue backpressure but not writer commit. Automatic flush completion is represented by subsequent transport.payload events.",
 	})
 	if err != nil {
 		return fmt.Errorf("encode forward timing for %s: %w", name, err)
@@ -1527,7 +1527,7 @@ func (r *Runner) recordTransferRewrite(original, rewritten *packet.Transfer, tar
 		Direction: capture.DirectionServerToClient, Channel: "bridge", Stage: "pre_forward_mutation",
 		Packet:      &capture.PacketInfo{ID: rewritten.ID(), Name: "Transfer", GoType: reflect.TypeOf(rewritten).String(), DecodeStatus: "decoded"},
 		Data:        data,
-		Annotations: []string{"The original Transfer remains in packet.raw; this opt-in rewrite routes the client back to the local listener"},
+		Annotations: []string{"The original Transfer remains in packet.raw. This opt-in rewrite routes the client back to the local listener."},
 	}})
 	return err
 }

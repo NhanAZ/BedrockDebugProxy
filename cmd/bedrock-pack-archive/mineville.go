@@ -195,7 +195,7 @@ func driveMinevilleWalk(ctx context.Context, conn *minecraft.Conn, addr string, 
 				}
 				corrections++
 				if corrections > 8 {
-					return enchantedOutcome{}, fmt.Errorf("repeated prediction divergence; stop to investigate")
+					return enchantedOutcome{}, fmt.Errorf("prediction diverged repeatedly. Stop to investigate")
 				}
 				state = walkingState{Position: p.Position, Velocity: p.Delta}
 				for n := p.Tick + 1; n <= tick; n++ {

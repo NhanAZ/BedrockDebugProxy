@@ -130,7 +130,7 @@ func Open(root string, options Options) (*Viewer, error) {
 		return nil, fmt.Errorf("verify capture: %w", err)
 	}
 	if len(verification.Issues) != 0 {
-		return nil, fmt.Errorf("capture verification found %d issue(s): %s", len(verification.Issues), strings.Join(verification.Issues, "; "))
+		return nil, fmt.Errorf("capture verification found %d issue(s): %s", len(verification.Issues), strings.Join(verification.Issues, " | "))
 	}
 	if verification.Manifest.Status == "open" || verification.Manifest.EndedAt == "" {
 		return nil, errors.New("capture is still open")

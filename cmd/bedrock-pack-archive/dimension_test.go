@@ -38,7 +38,7 @@ func TestDimensionChoiceRejectsUnreviewedAndTutorialForms(t *testing.T) {
 		}
 	}
 	_, _, err := dimensionChoice(syntheticDimensionForm(t, "dc_menus:tutorial_prompt"))
-	if !strings.Contains(err.Error(), "complete it in Minecraft") {
+	if err == nil || !strings.Contains(err.Error(), "Complete it in Minecraft") {
 		t.Fatal(err)
 	}
 	_, _, err = dimensionChoice([]byte(`{"type":"form","title":"dc_menus:mode_picker","elements":[]}`))

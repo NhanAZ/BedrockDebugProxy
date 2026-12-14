@@ -97,12 +97,12 @@ func (g *golemCapture) onConnection(conn *minecraft.Conn, hop int) {
 		Stage:        "transport_connected",
 		Source:       golemEndpoint(conn.LocalAddr()),
 		Destination:  golemEndpoint(conn.RemoteAddr()),
-		Annotations:  []string{"Direct Golem connection; no retail client is involved"},
+		Annotations:  []string{"Golem connects directly without a retail client."},
 	}, nil, "", ""); err != nil {
 		return
 	}
 	if err := g.recordStructured(context.Background(), "session.connection_metadata", connectionMetadata("upstream", conn), capture.DirectionInternal, hop, "decoded_login_state", []string{
-		"Exact Login packet bytes remain in packet.raw; binary fields in this structured view use size, SHA-256, and preview metadata",
+		"Exact Login packet bytes remain in packet.raw. This view shows the size, SHA-256 and preview of each binary field.",
 	}); err != nil {
 		return
 	}
@@ -215,7 +215,7 @@ func (g *golemCapture) onSpawn(ctx context.Context, conn *minecraft.Conn, hop in
 		return err
 	}
 	if err := g.recordStructured(ctx, "session.game_data", conn.GameData(), capture.DirectionServerToClient, hop, "decoded_upstream_game_data", []string{
-		"This is a bounded GameData view exposed by gophertunnel; exact startup packets remain in packet.raw",
+		"Gophertunnel provides a bounded GameData view. Exact startup packets remain in packet.raw.",
 	}); err != nil {
 		return err
 	}

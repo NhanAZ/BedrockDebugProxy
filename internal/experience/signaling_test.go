@@ -63,7 +63,7 @@ func TestSignalingClosePublishesCauseBeforeWakingCredentials(t *testing.T) {
 			mu.Unlock()
 			<-closeResult
 			if got != nil || !errors.Is(credentialsErr, net.ErrClosed) {
-				t.Fatalf("Credentials() after close = %v, %v; want nil, net.ErrClosed", got, credentialsErr)
+				t.Fatalf("Credentials() after close = %v, %v, want nil, net.ErrClosed", got, credentialsErr)
 			}
 		})
 	}

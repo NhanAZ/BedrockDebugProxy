@@ -27,18 +27,18 @@ adapter to return more than one latest-protocol packet for one input packet.
 the connection has already decoded a packet during its login state machine or
 has queued an additional packet produced by protocol conversion. Such a packet
 cannot be reconstructed as raw bytes at that later bridge read. This does not
-erase the canonical evidence: the gophertunnel packet hook runs after the packet
+erase the canonical evidence. The gophertunnel packet hook runs after the packet
 header is read and before decode, so BedrockDebugProxy has already recorded the
 original raw packet when the hook was available. The bridge forwards the typed
 value in this case and the capture keeps the decoded view separate from the raw
 event.
 
-Confirmed for the current tree: protocol 2193 does not currently produce
-additional packets through conversion. Confirmed as an API boundary: a future
-version adapter may produce them, and the dependency associates the original raw
-packet only with the first converted value. Unknown: whether any supported
+The reviewed protocol 2193 implementation does not produce
+additional packets through conversion. The API allows a future
+version adapter to produce them, and the dependency associates the original raw
+packet only with the first converted value. It remains unknown whether any supported
 future protocol will use that multi-packet conversion path. The project must not
-fabricate raw bytes for a typed additional packet; a future implementation that
+fabricate raw bytes for a typed additional packet. A future implementation that
 uses this path should add an explicit derived-view annotation and regression
 fixture before changing forwarding behavior.
 
@@ -62,11 +62,11 @@ promise that every raw event is immediately adjacent to its later decoded view.
 The raw blob and decoded event remain separately authoritative for their
 respective boundaries.
 
-Confirmed for this capture: raw hook arrival preceded bridge consumption for
-the deferred login packets. Inferred: the ID 312 raw event before
+In this capture, raw hook arrival preceded bridge consumption for
+the deferred login packets. We infer that the ID 312 raw event before
 `session.spawned` is the source of the later decoded ID 312 event, based on
 packet identity, connection, direction, and the gophertunnel deferred queue.
-Unknown: whether a future protocol conversion or server ordering will produce
+It remains unknown whether a future protocol conversion or server ordering will produce
 the same separation for other packet families. Analysis must not pair raw and
 decoded events solely by adjacent sequence numbers or fabricate a new raw
 event at the decode boundary.
@@ -79,7 +79,7 @@ BedrockDebugProxy retains the raw packet payload for every packet visible throug
 
 ## Forward-path timing
 
-The bridge now records `bridge.forward_timing` for packets that can affect world collision and spawn state: `LevelChunk`, block updates, `NetworkChunkPublisherUpdate`, `ChunkRadiusUpdated`, `MovePlayer`, `SetActorMotion`, and `Transfer`. Each timing event references its decoded packet with `parent_sequence` and measures the raw or typed read, decoded-view capture submission, and write calls. Capture submission includes queue backpressure but not the later writer commit. Its `write_mode` identifies whether the bridge used the byte-preserving raw path or typed serialization. A same-protocol packet normally uses the raw path so the exact packet header and payload are preserved; a transfer uses the typed path only when `--follow-transfers` must rewrite its address. A transfer also measures its explicit flush. The normal gophertunnel flush runs asynchronously at the configured flush rate, so its completion is represented by the subsequent `transport.payload` event rather than by forcing a per-packet flush that would change the wire behavior under investigation.
+The bridge now records `bridge.forward_timing` for packets that can affect world collision and spawn state: `LevelChunk`, block updates, `NetworkChunkPublisherUpdate`, `ChunkRadiusUpdated`, `MovePlayer`, `SetActorMotion`, and `Transfer`. Each timing event references its decoded packet with `parent_sequence` and measures the raw or typed read, decoded-view capture submission, and write calls. Capture submission includes queue backpressure but not the later writer commit. Its `write_mode` identifies whether the bridge used the byte-preserving raw path or typed serialization. A same-protocol packet normally uses the raw path so the exact packet header and payload are preserved. A transfer uses the typed path only when `--follow-transfers` must rewrite its address. A transfer also measures its explicit flush. The normal gophertunnel flush runs asynchronously at the configured flush rate, so its completion is represented by the subsequent `transport.payload` event rather than by forcing a per-packet flush that would change the wire behavior under investigation.
 
 These timings distinguish proxy-side read, capture submission, and forwarding delay from client-side chunk application. Closed-capture manifest values expose the writer queue peak, and the event stream remains the source of truth for commit order. They do not expose raw UDP datagrams, RakNet acknowledgements, or a client acknowledgement that collision data was applied. A suspected missing cage or void spawn still requires comparison with a direct-client capture and inspection of the corresponding `LevelChunk` and block-update payloads.
 
@@ -93,7 +93,7 @@ The observing transport wrapper preserves error provenance at the read and write
 
 The same rule applies when a connection-open event cannot be recorded. The wrapper still closes the newly opened transport and joins any close error with the recorder failure, so a capture failure does not hide a lower-layer shutdown problem.
 
-Transfer rewrite failures follow the same error-preservation rule. The bridge releases a retained raw packet only when one exists, records `bridge.transfer_rewrite_error`, and returns the wrapped rewrite failure. Typed forwarding and raw reads that already exposed a decoded packet have no retained `PacketRead`; they now terminate through the same captured error path without a nil dereference.
+Transfer rewrite failures follow the same error-preservation rule. The bridge releases a retained raw packet only when one exists, records `bridge.transfer_rewrite_error`, and returns the wrapped rewrite failure. Typed forwarding and raw reads that already exposed a decoded packet have no retained `PacketRead`. They now terminate through the same captured error path without a nil dereference.
 
 The same conditional cleanup applies when recording the derived `packet.transfer_rewrite` view fails before the typed Transfer write. A closed or failing recorder must not turn that capture failure into a secondary nil dereference when the forwarding path has no retained raw packet.
 
@@ -106,10 +106,10 @@ old flow. The observer now records connection ID and hop at transport-open
 time and selects the matching physical flow for each packet callback. This
 preserves provenance without changing packet bytes or transfer behavior.
 
-Confirmed: the loopback packet is attributed to `downstream-1` while the new
+The loopback packet is attributed to `downstream-1` while the new
 flow is already pending, and the overlapping-flow unit test preserves both
-identities. Inferred: a real featured-experience client may emit packets in the
-same overlap window. Unknown: whether any server relies on or reacts to the
+identities. We infer that a real featured-experience client may emit packets in the
+same overlap window. It remains unknown whether any server relies on or reacts to the
 timing of those final old-flow packets.
 
 Listener callbacks that cannot return errors also forward recorder failures to the run's `FailureSink`. The `RequestChunkRadius` decode and typed-forwarding hooks therefore stop the session when their error event cannot be persisted, rather than continuing with an incomplete canonical capture.
@@ -124,7 +124,7 @@ The loopback regression test `TestRunnerForwardsBidirectionalPacketsAndCapturesS
 
 | Observable data | Current preservation |
 | --- | --- |
-| Skin and cape | Login client metadata and `PlayerSkin` are captured. Binary fields in the structured view have size, SHA-256, and preview metadata; the complete encoded packet remains in the raw payload blob. |
+| Skin and cape | Login client metadata and `PlayerSkin` are captured. Binary fields in the structured view have size, SHA-256, and preview metadata. The complete encoded packet remains in the raw payload blob. |
 | Entities | Entity spawn and movement packets are retained as raw payloads and decoded views, including metadata exposed by the active protocol model. |
 | Chunks and world data | `LevelChunk` and sub-chunk request traffic is retained, including the complete chunk payload bytes. The view does not reconstruct a semantic world model. |
 | Block updates | `UpdateBlock` and related packet traffic use the same raw plus decoded capture path. |
@@ -134,7 +134,7 @@ This coverage does not add specialized commands or a second capture subsystem. I
 
 ## Remaining limits
 
-- Transfer packets are retained. Automatic hop following is opt-in through `--follow-transfers`; the original transfer remains authoritative and each followed hop is captured with its own hop and connection identifiers.
+- Transfer packets are retained. Automatic hop following is opt-in through `--follow-transfers`. The original transfer remains authoritative and each followed hop is captured with its own hop and connection identifiers.
 - Raw UDP and RakNet recovery evidence requires a lower observation boundary.
 - The first transport payload can legitimately report `not_negotiated` before a NetworkSettings packet has been processed. The event still does not expose raw UDP or RakNet framing.
 - Decoded snapshots reflect gophertunnel's active protocol model. Future analysis must prefer raw packet blobs when checking a changed or disputed definition.

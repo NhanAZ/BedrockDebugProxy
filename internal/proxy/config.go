@@ -52,9 +52,9 @@ func (c *Config) normalize() error {
 			return fmt.Errorf("invalid upstream address: %w", err)
 		}
 	} else if strings.TrimSpace(c.UpstreamAddress) == "" {
-		return errors.New("invalid upstream address: address is empty")
+		return errors.New("upstream address is empty")
 	} else if strings.ContainsAny(c.UpstreamAddress, "\r\n") {
-		return errors.New("invalid upstream address: address contains a line break")
+		return errors.New("upstream address contains a line break")
 	}
 	if c.Output == nil {
 		c.Output = io.Discard

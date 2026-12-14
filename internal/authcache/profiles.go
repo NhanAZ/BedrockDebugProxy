@@ -177,7 +177,7 @@ func (s *AccountStore) Use(name string) (Account, error) {
 	}
 	record, ok := registry.Accounts[key]
 	if !ok {
-		return Account{}, fmt.Errorf("account %q was not found; run bedrock-debug-proxy login %s first", name, name)
+		return Account{}, fmt.Errorf("account %q was not found. Run bedrock-debug-proxy login %s first", name, name)
 	}
 	registry.Default = key
 	if err := s.save(registry); err != nil {
@@ -474,13 +474,13 @@ func ParseMaxCacheAge(value string) (time.Duration, error) {
 		days, err := strconv.ParseInt(number, 10, 64)
 		maxDays := int64((1<<63 - 1) / int64(24*time.Hour))
 		if err != nil || days <= 0 || days > maxDays {
-			return 0, fmt.Errorf("invalid cache age %q; use a duration such as 7d or 168h", value)
+			return 0, fmt.Errorf("invalid cache age %q. Use a duration such as 7d or 168h", value)
 		}
 		return time.Duration(days) * 24 * time.Hour, nil
 	}
 	duration, err := time.ParseDuration(value)
 	if err != nil || duration <= 0 {
-		return 0, fmt.Errorf("invalid cache age %q; use a duration such as 7d or 168h", value)
+		return 0, fmt.Errorf("invalid cache age %q. Use a duration such as 7d or 168h", value)
 	}
 	if duration%time.Second != 0 {
 		return 0, errors.New("local cache age must use whole seconds")

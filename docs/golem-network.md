@@ -118,7 +118,7 @@ automatically supplies `cli_session` and `authenticated_upstream` from
 observed evidence. It adds `post_spawn_stability=pass` only when the scenario
 explicitly completes the stability operation. Use repeated
 `--validation-check` options for other review facts. The default result is
-`incomplete`; `--validation-result pass` is rejected unless every required
+`incomplete`. `--validation-result pass` is rejected unless every required
 automatic and manual gate passes. The release scenario can contain only
 `{"op":"quit"}` because login, packs, and spawn finish before scenario input
 is read. The binary must be built with `tools/build.ps1` so the capture

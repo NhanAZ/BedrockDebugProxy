@@ -1723,11 +1723,11 @@ func TestRunnerPreservesMixedResourcePackOfferOrder(t *testing.T) {
 		proxyOutput := output.String()
 		select {
 		case serverErr := <-serverErrors:
-			t.Fatalf("%v; upstream error: %v; proxy output: %s; capture: %s", err, serverErr, proxyOutput, root)
+			t.Fatalf("%v\nUpstream error = %v\nProxy output = %s\nCapture = %s", err, serverErr, proxyOutput, root)
 		case runnerErr := <-runnerErrors:
-			t.Fatalf("%v; proxy error: %v; proxy output: %s; capture: %s", err, runnerErr, proxyOutput, root)
+			t.Fatalf("%v\nProxy error = %v\nProxy output = %s\nCapture = %s", err, runnerErr, proxyOutput, root)
 		case <-time.After(time.Second):
-			t.Fatalf("%v; proxy output: %s; capture: %s", err, proxyOutput, root)
+			t.Fatalf("%v\nProxy output = %s\nCapture = %s", err, proxyOutput, root)
 		}
 	}
 	defer func() { _ = client.Close() }()

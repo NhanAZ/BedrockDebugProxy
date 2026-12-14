@@ -16,9 +16,9 @@ In the pinned gophertunnel source, `packet.NewDecoder` applies a default maximum
 
 ## Implementation boundary
 
-Keep 812 as the default for all existing decoder and listener users. Add an explicit positive per-listener override and set the proxy's client-facing listener to a finite 16,384 packets per batch. This caps the number of packet slice entries while leaving the existing payload/decompression limits and raw forwarding path unchanged. No packet is edited, skipped, or replayed. Values not explicitly set continue to use 812; upstream dialer behavior remains unchanged.
+Keep 812 as the default for all existing decoder and listener users. Add an explicit positive per-listener override and set the proxy's client-facing listener to a finite 16,384 packets per batch. This caps the number of packet slice entries while leaving the existing payload/decompression limits and raw forwarding path unchanged. No packet is edited, skipped, or replayed. Values not explicitly set continue to use 812. Upstream dialer behavior remains unchanged.
 
-The 16,384 value is an implementation safety ceiling, not a claimed Bedrock protocol maximum. The capture proves only that the previous 812 ceiling was insufficient for this client batch; it does not reveal the exact count.
+The 16,384 value is an implementation safety ceiling, not a claimed Bedrock protocol maximum. The capture proves only that the previous 812 ceiling was insufficient for this client batch. It does not reveal the exact count.
 
 ## Validation and follow-up
 

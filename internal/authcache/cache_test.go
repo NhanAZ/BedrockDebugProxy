@@ -197,7 +197,7 @@ func TestRewriteDeviceAuthPromptLeavesOtherOutputUnchanged(t *testing.T) {
 		"Authenticate at https://www.microsoft.com/link using the code .\n",
 	} {
 		if got, ok := rewriteDeviceAuthPrompt(input); ok || got != "" {
-			t.Fatalf("rewriteDeviceAuthPrompt(%q) = %q, %v; want no rewrite", input, got, ok)
+			t.Fatalf("rewriteDeviceAuthPrompt(%q) = %q, %v, want no rewrite", input, got, ok)
 		}
 	}
 }
@@ -433,7 +433,7 @@ func TestParseMaxCacheAge(t *testing.T) {
 	} {
 		got, err := ParseMaxCacheAge(test.value)
 		if err != nil || got != test.want {
-			t.Fatalf("ParseMaxCacheAge(%q) = %v, %v; want %v", test.value, got, err, test.want)
+			t.Fatalf("ParseMaxCacheAge(%q) = %v, %v, want %v", test.value, got, err, test.want)
 		}
 	}
 	for _, value := range []string{"not-a-duration", "7days", "999999999999999999999d", "500ms", "1500ms"} {

@@ -123,15 +123,15 @@ func fetchMinevilleForms(binary, tempRoot, output string, connectTimeout time.Du
 				continue
 			}
 			if len(form.Options) == 1 {
-				failures = append(failures, fmt.Sprintf("%s: form %q has one button and needs packet review before automation", pathLabel, form.Title))
+				failures = append(failures, fmt.Sprintf("At %s, form %q has one button and needs packet review before automation", pathLabel, form.Title))
 				continue
 			}
 			if len(form.Options) > minevilleMenuMaxOptions {
-				failures = append(failures, fmt.Sprintf("%s: form has %d buttons, above the %d-button safety limit", pathLabel, len(form.Options), minevilleMenuMaxOptions))
+				failures = append(failures, fmt.Sprintf("At %s, the form has %d buttons, above the %d-button safety limit", pathLabel, len(form.Options), minevilleMenuMaxOptions))
 				continue
 			}
 			if len(work.choices) >= minevilleMenuMaxDepth {
-				failures = append(failures, fmt.Sprintf("%s: form depth reached the %d-level safety limit", pathLabel, minevilleMenuMaxDepth))
+				failures = append(failures, fmt.Sprintf("At %s, form depth reached the %d-level safety limit", pathLabel, minevilleMenuMaxDepth))
 				continue
 			}
 			if minevilleFormSeenInPath(work.choices, form.Fingerprint) {
@@ -140,8 +140,8 @@ func fetchMinevilleForms(binary, tempRoot, output string, connectTimeout time.Du
 			}
 			for _, option := range form.Options {
 				if !minevilleSafeRouteOption(option.Label) {
-					fmt.Printf("Skipping non-route Mineville form option %d at %s: %s\n", option.Index, pathLabel, option.Label)
-					failures = append(failures, fmt.Sprintf("%s: skipped form option %d (%s) for safety review", pathLabel, option.Index, option.Label))
+					fmt.Printf("Skipping non-route Mineville form option %d at %s (%s)\n", option.Index, pathLabel, option.Label)
+					failures = append(failures, fmt.Sprintf("At %s, skipped form option %d (%s) for safety review", pathLabel, option.Index, option.Label))
 					continue
 				}
 				next := append([]minevilleMenuChoice(nil), work.choices...)
@@ -164,23 +164,23 @@ func fetchMinevilleForms(binary, tempRoot, output string, connectTimeout time.Du
 		}
 
 		if len(work.choices) == 0 {
-			failures = append(failures, "Hub: no automatic server-selection form or child transfer was observed; inspect current entity and inventory packets before adding another route")
+			failures = append(failures, "No automatic server-selection form or child transfer was observed at the Hub. Inspect current entity and inventory packets before adding another route")
 			continue
 		}
 		if outcome.ChildJoined {
 			fmt.Printf("Mineville child route reached after %s\n", pathLabel)
 		} else if outcome.RegionVisited {
-			fmt.Printf("Mineville observed a server teleport after %s; no additional form or Transfer was observed\n", pathLabel)
+			fmt.Printf("Mineville observed a server teleport after %s. No additional form or Transfer was observed\n", pathLabel)
 		} else if outcome.NoFollowUp {
-			failures = append(failures, fmt.Sprintf("%s: a form response was sent, but no server follow-up was observed in the bounded wait", pathLabel))
+			failures = append(failures, fmt.Sprintf("At %s, a form response was sent, but no server follow-up was observed in the bounded wait", pathLabel))
 		} else if outcome.ModeVisited {
-			fmt.Printf("Mineville submitted the current form response for %s; no later form or Transfer was observed\n", pathLabel)
+			fmt.Printf("Mineville submitted the current form response for %s. No later form or Transfer was observed\n", pathLabel)
 		} else {
-			failures = append(failures, fmt.Sprintf("%s: no form response, Transfer, or child spawn was observed", pathLabel))
+			failures = append(failures, fmt.Sprintf("At %s, no form response, Transfer, or child spawn was observed", pathLabel))
 		}
 	}
 	if len(failures) > 0 {
-		return saved, fmt.Errorf("the Mineville traversal incomplete: %s", strings.Join(failures, "; "))
+		return saved, fmt.Errorf("the Mineville traversal is incomplete. %s", strings.Join(failures, " | "))
 	}
 	return saved, nil
 }
@@ -464,11 +464,11 @@ func driveMinevilleFormConnection(ctx context.Context, address string, conn *min
 			}
 			choice := choices[choiceIndex]
 			if form.Type != choice.FormType || form.Title != choice.FormTitle || form.Fingerprint != choice.FormFingerprint {
-				return outcome, fmt.Errorf("the Mineville form changed before route %q; no response was sent", choice.Label)
+				return outcome, fmt.Errorf("the Mineville form changed before route %q. No response was sent", choice.Label)
 			}
 			optionIndex, findErr := findMinevilleMenuOption(form.Options, choice)
 			if findErr != nil {
-				return outcome, fmt.Errorf("find Mineville route %q: %w; no response was sent", choice.Label, findErr)
+				return outcome, fmt.Errorf("find Mineville route %q: %w. No response was sent", choice.Label, findErr)
 			}
 			response := &packet.ModalFormResponse{FormID: pending.FormID, ResponseData: protocol.Option([]byte(strconv.Itoa(form.Options[optionIndex].Index)))}
 			if err = conn.WritePacket(response); err != nil {
@@ -477,7 +477,7 @@ func driveMinevilleFormConnection(ctx context.Context, address string, conn *min
 			if err = conn.Flush(); err != nil {
 				return outcome, fmt.Errorf("flush Mineville form response for %q: %w", choice.Label, err)
 			}
-			fmt.Printf("Mineville selected current form option %d: %s\n", form.Options[optionIndex].Index, choice.Label)
+			fmt.Printf("Mineville selected current form option %d (%s)\n", form.Options[optionIndex].Index, choice.Label)
 			choiceIndex++
 			lastRespondedForm = form.Fingerprint
 			pending = nil

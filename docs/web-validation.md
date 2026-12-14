@@ -15,12 +15,12 @@ Run the project gate from a clean checkout or before committing:
 .\tools\quality.ps1
 ```
 
-The gate performs all of the following for the embedded viewer:
+The gate runs these checks for the embedded viewer.
 
-- serves and checks the HTML, CSS, JavaScript, and font routes through the viewer HTTP test;
-- verifies that the page links its required assets and filter controls;
-- checks the embedded JavaScript with `node --check internal/viewer/assets/app.js`;
-- runs the complete Go test, build, static-analysis, vulnerability, license, artifact, and whitespace checks.
+- It serves and checks the HTML, CSS, JavaScript, and font routes through the viewer HTTP test.
+- It verifies that the page links its required assets and filter controls.
+- It checks the embedded JavaScript with `node --check internal/viewer/assets/app.js`.
+- It runs the complete Go test, build, static-analysis, vulnerability, license, artifact, and whitespace checks.
 
 The quality workflow runs the same gate on GitHub Actions. A local pass is not a substitute for the required post-push CI result.
 

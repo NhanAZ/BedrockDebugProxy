@@ -10,7 +10,7 @@ The reported OneBlockOnline failure involved an archive with a nested placeholde
 
 ## Implementation and compatibility
 
-The vendored gophertunnel reader now checks for the exact archive-root path before falling back to the first nested basename match. `readManifest` uses this helper for `manifest.json`; the same helper also makes `level.dat` lookup prefer the archive root. The vendored code is MIT licensed and based on the revisions documented in `THIRD_PARTY_NOTICES.md`.
+The vendored gophertunnel reader now checks for the exact archive-root path before falling back to the first nested basename match. `readManifest` uses this helper for `manifest.json`. The same helper also makes `level.dat` lookup prefer the archive root. The vendored code is MIT licensed and based on the revisions documented in `THIRD_PARTY_NOTICES.md`.
 
 The BedrockDebugProxy capture schema, resource-pack events, and archive bytes do not change. The companion BedrockPackArchive importer therefore needed no runtime code change. Its compatibility update is commit `95c919474fb2dfa9549527a2c5f6389fdc8f165f` in `NhanAZ-Tools/BedrockPackArchive`. That commit adds a synthetic capture import test which verifies the original root and nested manifest bytes, decrypted archive hash, `contents.json`, per-file key count, and archive-index metadata.
 

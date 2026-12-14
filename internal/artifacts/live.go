@@ -130,7 +130,7 @@ func (w *Live) run() {
 		w.warn()
 	} else if w.status.Errors != 0 {
 		w.status.State = "complete_with_errors"
-		w.err = fmt.Errorf("%d automatic artifact derivation(s) failed; see artifacts/errors.jsonl", w.status.Errors)
+		w.err = fmt.Errorf("%d automatic artifact derivation(s) failed. See artifacts/errors.jsonl", w.status.Errors)
 	}
 	if err := w.writeStatus(); err != nil {
 		w.err = errors.Join(w.err, err)
@@ -151,7 +151,7 @@ func (w *Live) follow() error {
 	for {
 		part, readErr := reader.ReadSlice('\n')
 		if len(pending)+len(part) > maxEventBytes {
-			return errors.New("artifact event line exceeds the 64 MiB view limit; original capture is unchanged")
+			return errors.New("artifact event line exceeds the 64 MiB view limit. The original capture is unchanged")
 		}
 		if len(pending) != 0 || errors.Is(readErr, bufio.ErrBufferFull) || errors.Is(readErr, io.EOF) {
 			pending = append(pending, part...)

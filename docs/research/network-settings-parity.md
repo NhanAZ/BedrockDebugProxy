@@ -23,13 +23,16 @@ The listener sends its `NetworkSettings` response as soon as it handles the down
 
 Each gophertunnel connection now retains the decoded `NetworkSettings` exchanged during login. BedrockDebugProxy adds bounded structured copies for both sides to the `session.negotiated` event, including an explicit `network_settings_match` boolean. The existing raw `packet.raw` events remain authoritative for exact bytes, and this change does not alter compression, batching, forwarding, or packet contents.
 
-## Evidence classification
+## Confirmed findings
 
-- Confirmed: the packet fields and the local capture values above.
-- Confirmed: the current capture now records both structured settings when both login paths complete negotiation.
-- Inferred: a threshold difference can affect later compression and transport payload boundaries because the packet encoder applies the threshold to batches.
-- Unknown: whether any public server treats a particular threshold or batching profile as a policy signal, and whether matching it would improve compatibility.
-- Unknown: a safe generic way to select the upstream threshold before the downstream client receives `NetworkSettings`; the current handshake requires that response before the client sends its `Login` metadata.
+- The local capture confirms the packet fields and values listed above.
+- The current capture now records both structured settings when both login paths complete negotiation.
+
+### Interpretation and open questions
+
+- We infer that a threshold difference can affect later compression and transport payload boundaries because the packet encoder applies the threshold to batches.
+- It remains unknown whether any public server treats a particular threshold or batching profile as a policy signal, and whether matching it would improve compatibility.
+- We have not established a safe generic way to select the upstream threshold before the downstream client receives `NetworkSettings`. The current handshake requires that response before the client sends its `Login` metadata.
 
 ## Validation
 

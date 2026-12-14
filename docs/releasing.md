@@ -22,7 +22,8 @@ The remaining sections retain the complete manual procedure so another developer
 1. Decide the semantic version, such as `0.1.0`, and set it for the commands below.
 2. Confirm the intended release commit is on `main`, all required pull requests are merged, and the working tree is clean.
 3. Review user-visible changes, protocol support, known limitations, license notices, and documentation. Do not mix a last-minute refactor or protocol update into release preparation.
-4. Review [`CHANGELOG.md`](../CHANGELOG.md). Confirm that `Unreleased` covers every user-visible change since the latest release, then move those entries into a dated version section for the candidate. Keep every version in this one root file. Do not create a separate changelog file for each release. Leave a new empty `Unreleased` section for subsequent work. Audit records provide detailed evidence but are not a substitute for this summary.
+4. Review [`CHANGELOG.md`](../CHANGELOG.md). Confirm that `Unreleased` covers every user-visible change since the latest release, then move those entries into a dated version section for the candidate. Keep every version in this one root file. Do not create a separate changelog file for each release. Leave a new empty `Unreleased` section for subsequent work. Use commit audits to verify the summary.
+5. Match the version and release date in [CITATION.cff](../CITATION.cff) to the new changelog entry. Check the README compatibility line and verify the archive companion accepts the new producer version.
 
 ```powershell
 $version = "0.1.0"
@@ -280,7 +281,7 @@ Use explicit paths and inspect the resolved targets before deletion:
 $projectRoot = (Resolve-Path .).Path
 $captureRoot = (Resolve-Path (Join-Path $projectRoot "captures")).Path
 if ([IO.Path]::GetFullPath($captureRoot) -ne [IO.Path]::Combine($projectRoot, "captures")) {
-    throw "Refusing to clean an unexpected capture path: $captureRoot"
+    throw "Refusing to clean the unexpected capture path $captureRoot."
 }
 Remove-Item -LiteralPath $captureRoot -Recurse -Force
 

@@ -48,7 +48,7 @@ func dimensionChoice(data []byte) (dimensionForm, int, error) {
 		return form, -1, fmt.Errorf("decode Dimension Clash form: %w", err)
 	}
 	if strings.HasPrefix(form.Title, "dc_menus:tutorial_") {
-		return form, -1, errors.New("the Dimension Clash route requires the account's interactive tutorial; complete it in Minecraft with this account before fetching again")
+		return form, -1, errors.New("the Dimension Clash route requires the account's interactive tutorial. Complete it in Minecraft with this account before fetching again")
 	}
 	if form.Type != "form" {
 		return form, -1, fmt.Errorf("unsupported Dimension Clash form type %q", form.Type)

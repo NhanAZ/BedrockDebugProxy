@@ -101,7 +101,7 @@ func TestGolemNetworkScenarioAllowsAutomaticOneBlockTransfer(t *testing.T) {
 }
 
 func TestOneBlockRouteCoverageNoticeKeepsInitialHopAndPriorHistory(t *testing.T) {
-	if got, want := oneBlockRouteCoverageNotice(oneBlockAutomaticTransferPath, []result{{Hop: 1}}), "OneBlockOnline: no child-hop pack archive was observed during the 60-second post-spawn window. This fetch contains only offers observed on the initial hop. Keep any prior child-route history."; got != want {
+	if got, want := oneBlockRouteCoverageNotice(oneBlockAutomaticTransferPath, []result{{Hop: 1}}), "No child-hop pack archive was observed for OneBlockOnline during the 60-second post-spawn window. This fetch contains only offers observed on the initial hop. Keep any prior child-route history."; got != want {
 		t.Fatalf("initial-hop-only notice = %q, want %q", got, want)
 	}
 	if got := oneBlockRouteCoverageNotice(oneBlockAutomaticTransferPath, []result{{Hop: 1}, {Hop: 2}}); got != "" {
@@ -136,7 +136,11 @@ func TestCheckProducerVersion(t *testing.T) {
 		{version: "0.6.1", accept: true},
 		{version: "0.6.1-dev", accept: true},
 		{version: "0.7.0", accept: true},
-		{version: "0.8.0"},
+		{version: "0.8.0", accept: true},
+		{version: "0.8.1", accept: true},
+		{version: "0.9.0"},
+		{version: "0.10.0"},
+		{version: "0.08.0"},
 		{version: "1.4.0"},
 		{version: "dev"},
 	} {
@@ -364,6 +368,10 @@ func testImportCapturePreservesPackMetadata(t *testing.T, hop int, language []by
 	offerSequence := archiveSequence
 	archiveSequence++
 
+	producerVersion := "0.6.1"
+	if gameVersion == protocol.CurrentVersion {
+		producerVersion = "0.8.0"
+	}
 	manifest := map[string]any{
 		"schema":      schema,
 		"capture_id":  captureID,
@@ -371,7 +379,7 @@ func testImportCapturePreservesPackMetadata(t *testing.T, hop int, language []by
 		"status":      "closed",
 		"events_path": "events.jsonl",
 		"blob_root":   "blobs/sha256",
-		"generator":   map[string]any{"name": generator, "version": "0.6.1", "commit": "synthetic"},
+		"generator":   map[string]any{"name": generator, "version": producerVersion, "commit": "synthetic"},
 		"options": map[string]any{"values": map[string]any{
 			"upstream_name":          "Synthetic Server",
 			"upstream_selector":      "experience:Synthetic Server",
@@ -634,7 +642,7 @@ func testImportCapturePreservesPackMetadata(t *testing.T, hop int, language []by
 	if index.CaptureID != captureID || index.TargetName != "Synthetic Server" || index.TargetSelector != "experience:Synthetic Server" ||
 		index.PackName != "pack.name" || index.PackUUID != packUUID || index.PackVersion != "1.0.0" ||
 		index.ArchiveSHA256 != archiveRef.SHA256 || index.OutputDirectory != "Root Pack" || index.KeyCount != 4 || index.SourceSequence != archiveSequence || index.Hop != hop || index.ExperiencePath != wantPath ||
-		index.GeneratorVersion != "0.6.1" || index.NavigationPath != "Synthetic child" || !slices.Equal(index.ContentsJSON, []string{"contents.json"}) {
+		index.GeneratorVersion != producerVersion || index.NavigationPath != "Synthetic child" || !slices.Equal(index.ContentsJSON, []string{"contents.json"}) {
 		t.Fatalf("archive index = %+v", index)
 	}
 	if bytes.Contains(indexData, []byte(fileKey)) {

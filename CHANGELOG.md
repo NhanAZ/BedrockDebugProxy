@@ -6,31 +6,25 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-14
+
+Supports Minecraft Bedrock 1.26.70 (protocol 2259).
+
 ### Added
 
 - Reconstruct actor metadata, owners, passengers and effects. Save supported links and persistent attribute modifiers. Correlate inventory transactions with server responses and apply confirmed stack counts.
 - Track actors, inventories, equipment, attributes and item pickups in world reports. Save supported entity slots and remaining drops.
 - Derive supported custom block permutations and traits from StartGame with a standard local palette, or verify a supplied combined palette.
 - Overlay up to 32 compatible captures in argument order with `inspect --format mcworld`. Page terrain and cached blobs through private temporary storage.
-
 - Export a Bedrock `.mcworld` archive with `inspect --format mcworld --block-palette FILE`. Save block layers, biomes and positioned block entities with a report of missing evidence.
-
 - Resolve indexed and hashed block states with `inspect --format world --block-palette FILE`. Inspect block entities from chunks and updates as JSON and typed little-endian NBT.
-
 - Explain empty frame and world selections on stderr while keeping the JSON Lines stream machine-readable.
-
 - Decode inline and cached biome columns in `inspect --format world` for the Overworld, Nether and End. Resolve cached block sections even when a separate payload accompanies the hash.
-
 - Follow indexed block changes, cache blobs, map pixels and optional field presence to original bytes in the viewer and `inspect --format fields`.
-
 - Reassemble captured RakNet reliable ordered messages with `inspect --format frames`. Inspect original fragment offsets, incomplete groups and conflicting duplicates.
-
 - Reconstruct observed block layers with `inspect --format world`. Trace each run to a source event and distinguish unknown positions from explicit air.
-
 - Link measured packet fields and RakNet frame headers to byte ranges in Blob Bytes and `inspect --format fields`.
-
 - Capture RakNet UDP observations with `--raknet-datagrams` on run or Golem network sessions. Inspect data sequences and ACK or NACK ranges, chart traffic and export datagram payloads to PCAPNG.
-
 - Use boolean display filters in the viewer, traffic charts and `inspect --display-filter`. Combine packet, direction, failure, size and connection conditions with parentheses.
 - Reconstruct observed map tiles with `inspect --format maps` from native protocol 2259 sessions. Each PNG includes a separate coverage mask and source sequences. The limited reader now accepts full 16384-pixel updates.
 - Mark events across pages, compare two sets of fields and byte previews, export original marked JSON Lines and reuse the selection with `inspect --sequences`. The viewer and CLI can also hide noisy packet IDs or a connection.
@@ -42,12 +36,14 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Changed
 
-- Standardize GitHub release descriptions and clarify how sanitized validation reports omit sensitive capture details.
+- Follow the new README to trace a block update, query a capture over MCP and cite a release. The viewer screenshot uses synthetic data.
+- Clarify CLI messages, logs and validation guidance. Standardize GitHub release descriptions and explain why sanitized reports omit sensitive capture details.
+- BedrockPackArchive now accepts 0.8.x producers alongside the previously supported versions.
+- Update the WebSocket signaling dependency to coder/websocket v1.8.16.
 
 ### Fixed
 
 - Recognize empty LevelChunk borders so world reports and saves no longer flag them as unknown bytes.
-
 - Size viewer filters to the resizable event-stream panel so narrow desktop splits keep the Channel control readable.
 - Use the shared styled select menu for wire-field highlighting instead of the browser-native dropdown.
 - Keep Follow live on the newest matching event when a capture closes between viewer refreshes.
@@ -56,7 +52,7 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ## [0.7.0] - 2026-12-12
 
-Supported Bedrock version: 1.26.70 (protocol 2259).
+Supports Minecraft Bedrock 1.26.70 (protocol 2259).
 
 ### Added
 
@@ -80,7 +76,7 @@ Supported Bedrock version: 1.26.70 (protocol 2259).
 
 ## [0.6.2] - 2026-11-21
 
-Supported Bedrock version: 1.26.62 (protocol 2225).
+Supports Minecraft Bedrock 1.26.62 (protocol 2225).
 
 [All changes since v0.6.1](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.6.1...v0.6.2)
 
@@ -95,7 +91,7 @@ Supported Bedrock version: 1.26.62 (protocol 2225).
 
 ## [0.6.1] - 2026-11-21
 
-Supported Bedrock version: 1.26.62 (protocol 2225).
+Supports Minecraft Bedrock 1.26.62 (protocol 2225).
 
 [Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.6.1) | [All changes since v0.6.0](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.6.0...v0.6.1)
 
@@ -105,13 +101,13 @@ Supported Bedrock version: 1.26.62 (protocol 2225).
 
 ## [0.6.0] - 2026-11-21
 
-Supported Bedrock version: 1.26.62 (protocol 2225).
+Supports Minecraft Bedrock 1.26.62 (protocol 2225).
 
 [Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.6.0) | [All changes since v0.5.0](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.5.0...v0.6.0)
 
 ### Changed
 
-- Simplified the official release baseline to authenticated Golem sessions that complete offered packs, reach lobby spawn, and close immediately. Post-spawn stability and Enchanted child-route traversal are no longer release requirements; encrypted pack decryption and capture integrity remain required.
+- Simplified the official release baseline to authenticated Golem sessions that complete offered packs, reach lobby spawn, and close immediately. Post-spawn stability and Enchanted child-route traversal are no longer release requirements. Encrypted pack decryption and capture integrity remain required.
 - Use the current exact `Enchanted [Skyblock]` Experience selector for release and Golem examples while retaining `Enchanted` as the report label.
 
 ### Fixed
@@ -120,7 +116,7 @@ Supported Bedrock version: 1.26.62 (protocol 2225).
 - Derive release-report readiness from the finalized capture instead of mutable observer state after close. Capture integrity and decode failures remain blocking.
 - Record failed best-effort HTTPS NetherNet transfer-route probes before the existing RakNet fallback. The fallback decision and capture schema are unchanged.
 - Updated the Go toolchain to 1.27.4 to remediate GO-2026-6859 in `net/http`.
-- Updated the selected Bedrock client metadata to 1.26.62 while retaining protocol 2225 and the reviewed 1.26.60 packet codec. The official stable schema was cross-checked against the local codec; preview-only packet additions remain excluded.
+- Updated the selected Bedrock client metadata to 1.26.62 while retaining protocol 2225 and the reviewed 1.26.60 packet codec. The official stable schema was cross-checked against the local codec. Preview-only packet additions remain excluded.
 - Updated the vendored gophertunnel module manifest and checksums to the
   security-fixed `github.com/go-jose/go-jose/v4` `v4.1.6`, closing the nested
   manifest gap left after the root dependency update.
@@ -166,7 +162,7 @@ Supported Bedrock version: 1.26.62 (protocol 2225).
 
 ## [0.5.0] - 2026-11-02
 
-Supported Bedrock version: 1.26.61 (protocol 2225).
+Supports Minecraft Bedrock 1.26.61 (protocol 2225).
 
 [Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.5.0) | [All changes since v0.4.2](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.4.2...v0.5.0)
 
@@ -175,7 +171,7 @@ Supported Bedrock version: 1.26.61 (protocol 2225).
 - Updated the selected Bedrock codec to protocol 2225 using the reviewed 1.26.60 packet definitions and 1.26.61 stable metadata. Added the new matchmaking, stonecutter, passenger-of-block, cursor-drag, and signed-audio packet registrations.
 - Accepted both the legacy two-port and 1.26.60 single-port NetherNet URL forms in login metadata validation.
 - Corrected 1.26.60 camera spline, player video capture, and structure block packet layouts, with focused binary and round-trip regression coverage.
-- Updated the release workflow so agents use Golem CLI for applicable disposable local server/plugin checks and an agent-controlled protocol client for the public six-server matrix; opening a retail Minecraft client is not required.
+- Updated the release workflow so agents use Golem CLI for applicable disposable local server/plugin checks and an agent-controlled protocol client for the public six-server matrix. Opening a retail Minecraft client is not required.
 - Release validation now always enables resource-pack decryption, requires every encrypted offered pack to produce a decrypted archive without errors, and no longer adds a separate repeated CubeCraft risk-acknowledgement gate.
 - Release stewardship now requires the agent to read the private maintainer handoff after publishing, synchronize the recovery mirror, and remove local captures and derived decrypted pack artifacts afterward.
 - Protocol updates now include a paired protocol-baseline and compatibility update in the private BedrockPackArchive repository before the update is complete.
@@ -189,7 +185,7 @@ Supported Bedrock version: 1.26.61 (protocol 2225).
 
 ## [0.4.2] - 2026-10-23
 
-Supported Bedrock version: 1.26.52 (protocol 2193).
+Supports Minecraft Bedrock 1.26.52 (protocol 2193).
 
 [Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.4.2) | [All changes since v0.4.1](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.4.1...v0.4.2)
 
@@ -210,7 +206,7 @@ Supported Bedrock version: 1.26.52 (protocol 2193).
 
 ## [0.4.1] - 2026-10-19
 
-Supported Bedrock version: 1.26.52 (protocol 2193).
+Supports Minecraft Bedrock 1.26.52 (protocol 2193).
 
 [Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.4.1) | [All changes since v0.4.0](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.4.0...v0.4.1)
 
@@ -230,7 +226,7 @@ Supported Bedrock version: 1.26.52 (protocol 2193).
 
 ## [0.4.0] - 2026-10-15
 
-Supported Bedrock version: 1.26.52 (protocol 2193).
+Supports Minecraft Bedrock 1.26.52 (protocol 2193).
 
 [Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.4.0) | [All changes since v0.3.0](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.3.0...v0.4.0)
 
@@ -260,7 +256,7 @@ Supported Bedrock version: 1.26.52 (protocol 2193).
 
 ## [0.3.0] - 2026-09-25
 
-Supported Bedrock version: 1.26.51 (protocol 2193).
+Supports Minecraft Bedrock 1.26.51 (protocol 2193).
 
 [Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.3.0) | [All changes since v0.2.1](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.2.1...v0.3.0)
 
@@ -387,7 +383,7 @@ Supported Bedrock version: 1.26.51 (protocol 2193).
 
 ## [0.2.1] - 2026-09-17
 
-Supported Bedrock version: 1.26.50 (protocol 2193).
+Supports Minecraft Bedrock 1.26.50 (protocol 2193).
 
 [Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.2.1) | [All changes since v0.2.0](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.2.0...v0.2.1)
 
@@ -412,7 +408,7 @@ Supported Bedrock version: 1.26.50 (protocol 2193).
 
 ## [0.2.0] - 2026-09-16
 
-Supported Bedrock version: 1.26.50 (protocol 2193).
+Supports Minecraft Bedrock 1.26.50 (protocol 2193).
 
 [Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.2.0) | [All changes since v0.1.0](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.1.0...v0.2.0)
 

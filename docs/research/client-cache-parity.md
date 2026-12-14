@@ -62,7 +62,7 @@ status.
 The owner-controlled PocketMine source shows the same dependency in the local
 fixture. `NetworkSession::onServerLoginSuccess()` sends
 `PlayStatus(LoginSuccess)` and installs `ResourcePacksPacketHandler`, whose
-`setUp()` then sends `ResourcePacksInfo`; the handler can only observe the
+`setUp()` then sends `ResourcePacksInfo`. The handler can only observe the
 client response afterward. This local source review matches the captured
 downstream order and does not establish a universal server order.
 
@@ -75,31 +75,34 @@ and resource-pack callbacks. The upstream Dialer receives that exact boolean
 through `EnableClientCache`. Listeners that do not opt into this deferred offer
 mode retain their existing ordering.
 
-## Evidence classification
+## Confirmed findings
 
-- Confirmed historical evidence: the pre-FIX-0091 Windows capture sends
+- Historical evidence confirms that the pre-FIX-0091 Windows capture sends
   downstream `ClientCacheStatus=true` while the old upstream Dialer sends
   `false`.
-- Confirmed: the current proxy preserves both raw packets and records both
+- The current proxy preserves both raw packets and records both
   connection values in the closed capture.
-- Confirmed: the current owner-controlled loopback integration passes the
+- The current owner-controlled loopback integration passes the
   observed capability to the upstream Dialer and records matching cache
   metadata on both sides.
-- Confirmed: the Mojang 1.26.50 protocol reference defines packet 129 as a
+- The Mojang 1.26.50 protocol reference defines packet 129 as a
   client-reported capability and does not provide a platform default.
-- Confirmed: the owner-controlled PocketMine login path sends its resource-pack
+- The owner-controlled PocketMine login path sends its resource-pack
   offer before it can observe the client's cache status.
-- Confirmed: the owner-controlled loopback integration now sends a cache-enabled
+- The owner-controlled loopback integration now sends a cache-enabled
   client through the deferred offer path and observes `true` on both the
   downstream and upstream connection metadata.
-- Confirmed: the same loopback integration sends a cache-enabled `LevelChunk`,
+- The same loopback integration sends a cache-enabled `LevelChunk`,
   forwards `ClientCacheBlobStatus`, and returns `ClientCacheMissResponse` with
   the expected hash and payload on the downstream connection. The raw packet
   hashes remain present on both bridge channels.
-- Inferred: when an upstream server honours the capability, the mismatch can
+
+### Interpretation and open questions
+
+- We infer that when an upstream server honours the capability, the mismatch can
   change `LevelChunk.CacheEnabled`, blob-cache packets, and later transport
   payload boundaries.
-- Unknown: whether a particular server uses the cache capability for any policy
+- It remains unknown whether a particular server uses the cache capability for any policy
   decision, and whether matching it improves compatibility for all supported
   client platforms.
 

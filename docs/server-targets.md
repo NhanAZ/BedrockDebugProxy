@@ -41,7 +41,7 @@ For release validation, follow [`validation.md`](validation.md) and [`releasing.
 
 Enchanted sends a form automatically when the player joins. For the release baseline, capture the form, complete Hub packs, reach spawn, and close immediately without submitting a choice. When acquiring child packs, treat the form as runtime data and inventory its current entries instead of assuming fixed names or order. Classify each entry as an available child, a maintenance or unavailable item, a navigation item, or an informational/status item.
 
-For every actionable top-level child, start from a fresh Hub session, select the current form entry, and classify the result. If the server sends `Transfer`, follow the transfer through the next hop, complete every offered pack exchange, reach child spawn, and close the connection. If the server sends another form, treat it as a nested menu and select one currently available child from that form; repeat the same classification if another form appears. If the server sends no `Transfer`, inspect whether the selection produced a direct spawn, a status or maintenance response, a navigation action, or an unchanged Hub session. Do not mark the route failed merely because it has no hop 2.
+For every actionable top-level child, start from a fresh Hub session, select the current form entry, and classify the result. If the server sends `Transfer`, follow the transfer through the next hop, complete every offered pack exchange, reach child spawn, and close the connection. If the server sends another form, treat it as a nested menu and select one currently available child from that form. Repeat the same classification if another form appears. If the server sends no `Transfer`, inspect whether the selection produced a direct spawn, a status or maintenance response, a navigation action, or an unchanged Hub session. Do not mark the route failed merely because it has no hop 2.
 
 For pack acquisition, return to the Hub before testing the next top-level child. Follow observed transfers and nested forms, complete each offered pack exchange, and retain a route history so unchanged pack-bearing routes can be refreshed without probing every child again. This route survey is separate from release validation.
 
@@ -76,7 +76,7 @@ These entries are useful for exploratory research but are not release gates.
 | MegaSMP | `experience:MegaSMP` | By InPvP, `play.megasmp.gg:19132` |
 | SurvivalOnline Beta | `experience:SurvivalOnline Beta` | Provider and endpoint not recorded |
 
-The `experience:` selector is the common Minecraft services lookup for both Featured Experiences and Creator Experiences. The category column describes the server listing, not which selector form it accepts. CubeCraft is a Featured server and its release selector is `experience:CubeCraft`; its endpoint is listed as a reference only. Provider and endpoint references in this document came from the maintainer's test catalog and must be rechecked if a service changes its routing.
+The `experience:` selector is the common Minecraft services lookup for both Featured Experiences and Creator Experiences. The category column describes the server listing, not which selector form it accepts. CubeCraft is a Featured server and its release selector is `experience:CubeCraft`. Its endpoint is listed as a reference only. Provider and endpoint references in this document came from the maintainer's test catalog and must be rechecked if a service changes its routing.
 
 ## CubeCraft policy boundary
 

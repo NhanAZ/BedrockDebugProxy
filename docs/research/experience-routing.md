@@ -37,7 +37,7 @@ No long-lived Microsoft, Xbox, PlayFab, Minecraft service, or signaling token is
 
 The HTTP response model, JSON-RPC signaling path, cancellation behavior, and early-signal buffering are project-owner code implemented for BedrockDebugProxy and cross-checked against the cited public sources. The legacy signaling portions of `internal/experience/signaling.go` are substantially adapted from the cited original bedrocktool repository and are recorded in `THIRD_PARTY_NOTICES.md`. The original bedrocktool repository is distributed under GNU GPL version 3. The direct transport and authentication libraries retain their ISC or MIT licenses as listed in `THIRD_PARTY_NOTICES.md`.
 
-During the `v0.1.0` release validation on 2026-08-30, The Hive returned `networkProtocol` value `Default` without a usable IPv4 or NetherNet destination in the join response, while its authenticated discovery item supplied the static endpoint. The initial resolver rejected that valid combination. The focused correction reuses only that discovery endpoint for `DEFAULT`; it does not invent an address or alter NetherNet routing.
+During the `v0.1.0` release validation on 2026-08-30, The Hive returned `networkProtocol` value `Default` without a usable IPv4 or NetherNet destination in the join response, while its authenticated discovery item supplied the static endpoint. The initial resolver rejected that valid combination. The focused correction reuses only that discovery endpoint for `DEFAULT`. It does not invent an address or alter NetherNet routing.
 
 ## Verification boundary
 

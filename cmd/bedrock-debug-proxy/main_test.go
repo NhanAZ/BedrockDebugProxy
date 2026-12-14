@@ -112,7 +112,7 @@ func TestPromptAccountNameRequiresFirstAccountLabel(t *testing.T) {
 	reader := bufio.NewReader(strings.NewReader("\n"))
 	var output bytes.Buffer
 	if name, err := promptAccountName(reader, &output, true); err == nil || name != "" {
-		t.Fatalf("promptAccountName() = %q, %v; want required-name error", name, err)
+		t.Fatalf("promptAccountName() = %q, %v, want required-name error", name, err)
 	}
 	if !strings.Contains(output.String(), "required") {
 		t.Fatalf("required prompt = %q", output.String())
@@ -188,7 +188,7 @@ func TestRunPacksOnlyRejectsListenerOnlyOptions(t *testing.T) {
 		args := append([]string{"run", "--upstream", "127.0.0.1:19132", "--packs-only"}, extra...)
 		var stdout, stderr bytes.Buffer
 		if code := run(args, &stdout, &stderr); code != 2 {
-			t.Fatalf("run(%v) code = %d, want 2; stdout=%s stderr=%s", args, code, stdout.String(), stderr.String())
+			t.Fatalf("run(%v) code = %d, want 2, stdout=%s stderr=%s", args, code, stdout.String(), stderr.String())
 		}
 		if !strings.Contains(stderr.String(), "--packs-only cannot be combined") {
 			t.Fatalf("run(%v) stderr = %s", args, stderr.String())
@@ -256,6 +256,15 @@ func TestRunRejectsExperienceWithoutDeviceAuthentication(t *testing.T) {
 }
 
 func TestCaptureLimitationsDescribeTransportStateBoundary(t *testing.T) {
+	for _, follow := range []bool{false, true} {
+		for _, decrypt := range []bool{false, true} {
+			for _, line := range captureLimitations(follow, decrypt) {
+				if strings.ContainsAny(line, ";\u2013\u2014") || !strings.HasSuffix(line, ".") {
+					t.Errorf("expected complete sentences in capture limitation %q", line)
+				}
+			}
+		}
+	}
 	limitations := strings.Join(captureLimitations(false, false), "\n")
 	if strings.Contains(limitations, "cannot mirror an upstream optional-pack policy") {
 		t.Fatalf("stale resource-pack limitation = %s", limitations)

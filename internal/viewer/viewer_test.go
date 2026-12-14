@@ -41,7 +41,7 @@ func TestDocumentStyleNonce(t *testing.T) {
 
 func TestViewerRendersBlobPreviews(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
-		t.Skip("Node.js is unavailable; tools/quality.ps1 requires it")
+		t.Skip("Node.js is unavailable. The quality gate requires Node.js.")
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()

@@ -109,8 +109,8 @@ $sourceCommit = Resolve-ReleaseCommit $latestTag
 
 $versionChanged = $latestVersion -ne $baselineVersion
 $protocolChanged = $latestProtocol -ne "unknown" -and $latestProtocol -ne $baselineProtocol
-Write-Host "Mojang release: $latestTag (version $latestVersion, protocol $latestProtocol)"
-Write-Host "Project baseline: version $baselineVersion, protocol $baselineProtocol"
+Write-Host "Mojang released $latestTag (version $latestVersion, protocol $latestProtocol)"
+Write-Host "The project targets version $baselineVersion, protocol $baselineProtocol"
 if (-not $versionChanged -and -not $protocolChanged) {
     Write-Host "No protocol release newer than the project baseline was detected."
     exit 0
@@ -119,7 +119,7 @@ if (-not $versionChanged -and -not $protocolChanged) {
 $issueTitle = "[Protocol update] Mojang $latestTag (protocol $latestProtocol)"
 if (-not $CreateIssue) {
     Write-Host "Protocol update detected, but issue creation was not requested."
-    Write-Host "Would open: $issueTitle"
+    Write-Host "The proposed issue title is $issueTitle"
     exit 0
 }
 
@@ -150,9 +150,9 @@ The scheduled protocol watcher found a Mojang Bedrock protocol release that diff
 | Release commit | n/a | ``$sourceCommit`` |
 | Published | n/a | ``$published`` |
 
-Source: [$latestTag]($releaseUrl)
+See the [Mojang release for $latestTag]($releaseUrl).
 
-Process guide: [protocol update workflow](https://github.com/$Repository/blob/main/docs/protocol-updates.md)
+Follow the [protocol update workflow](https://github.com/$Repository/blob/main/docs/protocol-updates.md).
 
 ## Required next step
 
@@ -193,7 +193,7 @@ $existing = @($openIssues | Where-Object {
         [string]$title.Value -eq $issueTitle
     })
 if ($existing.Count -ne 0) {
-    Write-Host "An issue for $latestTag already exists: #$(($existing[0]).number) $($existing[0].html_url)"
+    Write-Host "An issue for $latestTag already exists (#$(($existing[0]).number) at $($existing[0].html_url))."
     exit 0
 }
 
@@ -201,4 +201,4 @@ $created = Invoke-GitHubJson "https://api.github.com/repos/$Repository/issues" -
     title = $issueTitle
     body = $issueBody
 }
-Write-Host "Opened protocol update issue #$(($created).number): $($created.html_url)"
+Write-Host "Opened protocol update issue #$(($created).number) at $($created.html_url)"

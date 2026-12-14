@@ -201,7 +201,7 @@ func recordDecryptedResourcePack(ctx context.Context, recorder *capture.Recorder
 		ParentSequence: &parent,
 		Data:           data,
 		Annotations: []string{
-			"Derived AES-256-CFB8 plaintext archive; the original archive remains the authoritative captured evidence",
+			"This plaintext archive was derived using AES-256-CFB8. The original archive remains the authoritative captured evidence.",
 			"AES-CFB8 does not authenticate plaintext, so successful decryption is not an integrity proof",
 		},
 	}, temporary, archiveInfo.Size(), "application/zip", "minecraft_resource_pack_decrypted_archive"); err != nil {
@@ -211,7 +211,7 @@ func recordDecryptedResourcePack(ctx context.Context, recorder *capture.Recorder
 }
 
 func recordResourcePackDecryptFailure(ctx context.Context, recorder *capture.Recorder, sessionID, connectionID string, hop int, source, destination net.Addr, pack *resource.Pack, parentSequence uint64, decryptErr error) error {
-	limitation := fmt.Sprintf("Encrypted resource pack %s could not be decrypted; its original archive was retained", pack.UUID())
+	limitation := fmt.Sprintf("Encrypted resource pack %s could not be decrypted. The original archive was retained.", pack.UUID())
 	if err := recorder.AddLimitation(limitation); err != nil {
 		return fmt.Errorf("record resource pack decryption limitation: %w", err)
 	}
@@ -239,7 +239,7 @@ func recordResourcePackDecryptFailure(ctx context.Context, recorder *capture.Rec
 			Type:      fmt.Sprintf("%T", decryptErr),
 		},
 		Annotations: []string{
-			"Decryption is derived and optional; failure does not discard or modify the original archive",
+			"Decryption is optional. Failure leaves the original archive intact.",
 			"No undocumented encryption variant or compatibility fallback was attempted",
 		},
 	}}); err != nil {

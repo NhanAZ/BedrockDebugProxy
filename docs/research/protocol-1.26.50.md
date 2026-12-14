@@ -35,7 +35,7 @@ PrismarineJS minecraft-data and axolotl-pm BedrockProtocol still advertised 1.26
 
 ## Follow-up correction from The Hive capture
 
-The released Mojang schemas define `Item Use Transaction` as a packed legacy wrapper around an item-use transaction. The [`ItemUseInventoryTransaction` schema](https://github.com/Mojang/bedrock-protocol-docs/blob/v1.26.50/json/ItemUseInventoryTransaction.json) requires `Hand` and places it after `Slot` and before `Item`; the [`PackedItemUseLegacyInventoryTransaction schema`](https://github.com/Mojang/bedrock-protocol-docs/blob/v1.26.50/json/PackedItemUseLegacyInventoryTransaction.json) embeds that structure in `PlayerAuthInput`.
+The released Mojang schemas define `Item Use Transaction` as a packed legacy wrapper around an item-use transaction. The [`ItemUseInventoryTransaction` schema](https://github.com/Mojang/bedrock-protocol-docs/blob/v1.26.50/json/ItemUseInventoryTransaction.json) requires `Hand` and places it after `Slot` and before `Item`. The [`PackedItemUseLegacyInventoryTransaction schema`](https://github.com/Mojang/bedrock-protocol-docs/blob/v1.26.50/json/PackedItemUseLegacyInventoryTransaction.json) embeds that structure in `PlayerAuthInput`.
 
 The first composite update added `Hand` to `UseItemTransactionData.Marshal`, but its separate packed `PlayerInventoryAction` reader and writer still went directly from `HotBarSlot` to `HeldItem`. The exact-revision The Hive capture [session-20260916T002518Z](https://github.com/BedrockDebugProxy-Captures/session-20260916T002518Z/releases/tag/capture-archive) exposed the mismatch: the client-to-server `PlayerAuthInput` item interaction had a hand byte, decoded position values became implausible, and four zero bytes remained after the packet body. Adding the missing byte to both packed paths restores the observed position, block-action, vehicle, and trailing vector boundaries while preserving the raw capture.
 
@@ -61,4 +61,4 @@ Cloudburst, PrismarineJS, Endstone, axolotl-pm, Altay, and BetterAltay were comp
 - Focused tests verify protocol 2193, game version 1.26.50, packet IDs, direction-specific packet pools, exact new-packet bodies, and row-preserving subchunk height-map encoding and decoding.
 - The full project quality gate and nested gophertunnel test suite pass on the prepared source tree.
 - A stamped exact-revision The Hive report is required before this runtime change is complete.
-- Follow-up correction: the stamped binary from the hand-alignment fix must be rechecked on The Hive before the protocol update is considered complete.
+- The stamped binary from the hand-alignment fix must be rechecked on The Hive before the protocol update is considered complete.

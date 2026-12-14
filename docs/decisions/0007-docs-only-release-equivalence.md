@@ -21,7 +21,7 @@ generated, or other non-documentation change requires a fresh exact-revision mat
 limited to this evidence-selection policy and remains subject to automated fail-closed tests.
 
 The release notes must identify both revisions and state that live evidence was inherited from the validated
-runtime revision. The candidate binary still carries its own candidate revision; the equivalence does not claim
+runtime revision. The candidate binary still carries its own candidate revision. The equivalence does not claim
 that the older binary was rebuilt from the candidate commit.
 
 ## Consequences

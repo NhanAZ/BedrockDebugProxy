@@ -72,7 +72,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Root cause: the advisory covers inefficient trailer deduplication in Go's HTTP/2 implementation and `golang.org/x/net/http2` before their fixed releases.
 - Implementation: pin Go 1.27.5, update `golang.org/x/net` to v0.64.0, and accept the compatible `x/crypto`, `x/sys`, `x/term`, and `x/text` module graph updates selected by Go.
 - Evidence and validation: [AUDIT-0280](audits/AUDIT-0280-go-1.27.5-net-http-vulnerability.md) records the upstream fix versions, clean quality gate, and module review.
-- Status: remediated in the repository baseline; no packet definitions or capture contracts changed.
+- Status: remediated in the repository baseline. No packet definitions or capture contracts changed.
 
 ### FIX-0186 - Update stable Bedrock 1.26.70 protocol support
 
@@ -80,7 +80,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Classification: stable protocol update. The report is not evidence of one server-specific failure.
 - Root cause: the stable release adds packets, removes the volume-entity packets, and changes existing fields including the `NetworkSettings` trailer, text queue, editor-pack flags, transfer UI options, managed chat, audio enums, and DataStore records.
 - Implementation: select game version `1.26.70` / protocol `2259`, port the reviewed released codec, retain local raw packet and VoxelShapes hooks, and keep capture schema `bedrockdebugproxy.capture.v1`. The paired archive import contract remains unchanged.
-- Evidence and validation: [the 1.26.70 protocol review](research/protocol-1.26.70.md) records official schema evidence, independent codec checks, known source disagreements, and the source/license decision. [AUDIT-0281](audits/AUDIT-0281-protocol-1.26.70.md) records producer checks; [AUDIT-0282](audits/AUDIT-0282-paired-protocol-1.26.70-validation.md) records the matched BedrockPackArchive revision and exact stamped fixture.
+- Evidence and validation: [the 1.26.70 protocol review](research/protocol-1.26.70.md) records official schema evidence, independent codec checks, known source disagreements, and the source/license decision. [AUDIT-0281](audits/AUDIT-0281-protocol-1.26.70.md) records producer checks. [AUDIT-0282](audits/AUDIT-0282-paired-protocol-1.26.70-validation.md) records the matched BedrockPackArchive revision and exact stamped fixture.
 - Status: automated protocol tests and the paired synthetic producer-to-consumer fixture passed. Live client/server interoperability remains pending the focused smoke plan.
 
 ### FIX-0184 - Update the stable metadata baseline to Bedrock 1.26.66
@@ -128,7 +128,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Implementation: apply `ConnectTimeout` to each Golem transfer dial, spawn, and resource-pack observer. Add bounded `run --connect-timeout` and `fetch --connect-timeout` options. BedrockPackArchive defaults each upstream hop to 3 minutes, permits up to 15 minutes for slower pack offers, and adds a one-minute local shutdown margin for Enchanted and Mineville child reconnects. Timeout wording names the expired proxy deadline instead of asserting that the remote server did not respond. Capture schema and importer contracts are unchanged.
 - Evidence and validation: deterministic `TestClientTransferDialHonorsConnectTimeout` blocks the transfer route probe until its context ends and checks the configured deadline and transfer report. Synthetic BedrockPackArchive importer coverage includes a decoded `Transfer` event and a resource pack at hop 2. The Go Golem Enchanted route observation is not used as permanent evidence because its local capture included derived decrypted pack content. See [the paired compatibility audit](audits/AUDIT-0273-transfer-hop-timeouts.md).
 - Status: implementation is locally validated. Fresh exact-revision live validation remains required for the applicable release gate. For a focused live check, run one Enchanted child route with the stamped build and `--connect-timeout 3m`, confirm the observed `Transfer`, next-hop resource-pack exchange, and capture closure, then inspect the retained capture if it fails. Do not infer server unavailability from the timeout alone.
-- Related history: [FIX-0133](#fix-0133-allow-slow-active-resource-pack-exchanges-to-finish) documents a prior Galaxite offer with active chunk progress beyond five minutes. That evidence is why the timeout remains configurable up to 15 minutes; it does not justify waiting that long on a route without a demonstrated need.
+- Related history: [FIX-0133](#fix-0133-allow-slow-active-resource-pack-exchanges-to-finish) documents a prior Galaxite offer with active chunk progress beyond five minutes. That evidence is why the timeout remains configurable up to 15 minutes. It does not justify waiting that long on a route without a demonstrated need.
 
 ### FIX-0179 - Skip unsupported NetherNet status pings
 
@@ -234,8 +234,8 @@ Chrome reported two blocked style elements when opening a direction filter. This
 
 - Symptom: the disposable Axolotl-PM 5.51.1 fixture sent an `ItemRegistry` with 2,081 entries, a `CreativeContent` table with 1,722 items, and a `CraftingData` vector with 1,425 recipes. The generic 1,024-entry decoder bound produced blocking decode errors. Before that boundary, the Go Golem also filled its scenario queue with ordinary packet telemetry and failed with `golem network event buffer is full`. A completed session could not generate its validation report because PowerShell received repeated `-Check` parameters.
 - Classification: new local compatibility defects exposed by the current Axolotl-PM startup flow and the first real Go Golem disposable-server run. The packet limits are field-specific integration limits, not a global protocol bound relaxation.
-- Implementation: allow up to 16,384 entries for `ItemRegistry`, `CreativeContent.Groups`, `CreativeContent.Items`, and the `CraftingData` recipe vectors; retain generic slices at 1,024. Keep generic packet telemetry in bounded history and reserve the scenario queue for actionable events. Roll history at its cap, use a Bedrock-valid default offline name, and pass all validation checks as one comma-delimited PowerShell array argument that the report script expands.
-- Evidence and validation: focused protocol round-trip tests cover 2,081 item entries, 1,722 creative items, and 1,425 crafting recipes. The Golem regression covers more than the combined history and notification limits without failure. The disposable Axolotl-PM 5.51.1 runtime reached spawn and completed a 30-second stationary-input window after the fixes; the exact stamped validation-report run and complete capture inspection are recorded in [AUDIT-0257](audits/AUDIT-0257-golem-axolotl-e2e-compatibility.md).
+- Implementation: allow up to 16,384 entries for `ItemRegistry`, `CreativeContent.Groups`, `CreativeContent.Items`, and the `CraftingData` recipe vectors. Retain generic slices at 1,024. Keep generic packet telemetry in bounded history and reserve the scenario queue for actionable events. Roll history at its cap, use a Bedrock-valid default offline name, and pass all validation checks as one comma-delimited PowerShell array argument that the report script expands.
+- Evidence and validation: focused protocol round-trip tests cover 2,081 item entries, 1,722 creative items, and 1,425 crafting recipes. The Golem regression covers more than the combined history and notification limits without failure. The disposable Axolotl-PM 5.51.1 runtime reached spawn and completed a 30-second stationary-input window after the fixes. The exact stamped validation-report run and complete capture inspection are recorded in [AUDIT-0257](audits/AUDIT-0257-golem-axolotl-e2e-compatibility.md).
 - Status: implemented for the observed startup tables and local Go Golem workflow. The disposable server uses `xbox-auth=off`, so its report is supplemental and cannot replace authenticated public-server release validation.
 
 ### FIX-0167 - Reject cache ages that cannot be persisted
@@ -387,7 +387,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Symptom: default or named experience destinations could resolve to the wrong address or fail to select the intended featured experience.
 - Root cause: destination resolution and the default experience path did not share one explicit selector boundary.
 - Implementation: `42ae317`, `68b9795`.
-- Evidence and validation: [`docs/research/experience-routing.md`](research/experience-routing.md); local experience routing tests.
+- Evidence and validation: [`docs/research/experience-routing.md`](research/experience-routing.md) and local experience routing tests.
 - Status: fixed. Recheck the resolver when adding or renaming an Experience.
 
 ### FIX-0002 - Device authentication reuse and logout
@@ -412,7 +412,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Root cause: coordinated shutdown did not cancel all upstream work at the same connection boundary, and recorder-close races were logged at error level.
 - Implementation: `3f32962`, `813e19f`, `5f553fa`.
 - Evidence and validation: loopback shutdown tests and closed-capture verification.
-- Status: fixed. The final recorder warning is expected when a read finishes after the recorder closes; it is not a capture-integrity failure by itself.
+- Status: fixed. The final recorder warning is expected when a read finishes after the recorder closes. It is not a capture-integrity failure by itself.
 
 ### FIX-0005 - Featured-experience transfer following
 
@@ -444,7 +444,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Root cause: the bridge used the typed read/write path even when both sides negotiated the same protocol.
 - Implementation: `7691681`, `96d8a01`.
 - Evidence and validation: [`docs/decisions/0004-same-protocol-raw-forwarding.md`](decisions/0004-same-protocol-raw-forwarding.md), packet-preservation tests, and raw forwarding timing evidence.
-- Status: fixed. Typed decoding remains a derived observation; raw packet bytes remain authoritative.
+- Status: fixed. Typed decoding remains a derived observation. Raw packet bytes remain authoritative.
 
 ### FIX-0009 - Console and shutdown observability
 
@@ -456,7 +456,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 
 ### FIX-0010 - Deferred login packets across valid server orderings
 
-- Symptom: Enchanted hop 2 sent `ResourcePacksInfo` before `PlayStatus`; the offer was deferred and the client stayed on the resource-pack loading screen until the upstream wait expired.
+- Symptom: Enchanted hop 2 sent `ResourcePacksInfo` before `PlayStatus`. The offer was deferred and the client stayed on the resource-pack loading screen until the upstream wait expired.
 - Root cause: changing the login state did not re-check packets already received for a later state. A later-phase packet could also sit ahead of the packet that advances the current state.
 - Implementation: `a600bbf`, `7d94229`, `7a64a0d`.
 - Evidence and validation: failed capture [captures/session-20260914T105050Z](https://github.com/BedrockDebugProxy-Captures/session-20260914T105050Z/releases/tag/capture-archive), successful older Enchanted capture [captures/session-20260914T124716Z](https://github.com/BedrockDebugProxy-Captures/session-20260914T124716Z/releases/tag/capture-archive), [`docs/decisions/0005-deferred-login-packet-drain.md`](decisions/0005-deferred-login-packet-drain.md), and login-order permutation tests.
@@ -466,7 +466,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 
 - Symptom: a client or server running Bedrock 1.26.50 could use packet IDs and layouts that the 1.26.45 protocol model did not represent correctly.
 - Root cause: the latest stable gophertunnel release predates Bedrock 1.26.50, while its 1.26.50 feature branch diverges before later stable fixes and cannot safely replace the selected tree wholesale.
-- Implementation: this coherent protocol-update commit; see [`AUDIT-0008`](audits/AUDIT-0008-protocol-1.26.50.md) and Git history.
+- Implementation: see [`AUDIT-0008`](audits/AUDIT-0008-protocol-1.26.50.md) and Git history.
 - Evidence and validation: [`docs/research/protocol-1.26.50.md`](research/protocol-1.26.50.md), Mojang's released schemas, reviewed gophertunnel revisions, and focused metadata, packet-pool, and binary-body tests.
 - Status: implemented with the full project quality gate and nested gophertunnel tests passing. A stamped exact-revision The Hive report remains required before the runtime change is complete.
 
@@ -484,7 +484,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Root cause: each forwarding loop waited for `runHop` to mark coordinated shutdown after receiving the first error. The read and write loops could therefore classify the same connection close before the marker was visible to either loop.
 - Implementation: the first terminal forwarding error now atomically claims shutdown before classification. Read-side close evidence remains recorded, while first or subsequent write-side `context.Canceled` and `net.ErrClosed` results are retained in `session.close` diagnostics without creating a blocking bridge error.
 - Evidence and validation: Mineville Zeqa capture [captures/session-20260916T025636Z](https://github.com/BedrockDebugProxy-Captures/session-20260916T025636Z/releases/tag/capture-archive) at revision `9a7859c351b55b66a89cfa7e3448b809f5a48584` showed `bridge.write_error` racing a downstream context-cancelled termination. New shutdown race tests cover read-first and write-first ordering. A fresh stamped live report is required after this fix.
-- Status: fix implemented; exact-revision live validation pending.
+- Status: fix implemented. Exact-revision live validation pending.
 
 ### FIX-0014 - Per-hop pre-spawn console summaries
 
@@ -492,15 +492,15 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Root cause: the live reporter used one process-wide spawned flag. Once hop 1 reached gameplay, raw packet summaries were suppressed for every later transfer hop, including its pre-spawn exchange.
 - Implementation: live output now tracks spawned state per hop, flushes the previous bucket when a new hop becomes active, and keeps the existing three-second summary cadence and capture path unchanged.
 - Evidence and validation: Enchanted capture [captures/session-20260916T044421Z](https://github.com/BedrockDebugProxy-Captures/session-20260916T044421Z/releases/tag/capture-archive) recorded hop 2 resource-pack exchange and spawn while the operator reported missing terminal summaries. The regression test verifies pre-spawn summaries for two hops and continues to suppress post-spawn raw packets within each hop.
-- Status: implemented; a fresh stamped The Hive baseline and the five-server release matrix are required because observable runtime logging changed.
+- Status: implemented. A fresh stamped The Hive baseline and the five-server release matrix are required because observable runtime logging changed.
 
 ### FIX-0015 - Concurrent URL resource-pack prefetch
 
 - Symptom: after an Enchanted transfer, a backend with several URL-advertised resource packs could keep the upstream login exchange open long enough for the backend to kick the proxy client for `Timed out`, even though hop 2 eventually reached spawn.
 - Root cause: the URL resource-pack adapter downloaded and parsed each advertised archive serially inside the upstream packet reader. The downstream listener could not receive the pack offer until every preceding URL download completed, extending the upstream-first buffering window.
 - Implementation: URL pack downloads now use a bounded worker pool and commit successful results in the original `ResourcePacksInfo` order. Duplicate-offer suppression, UUID/version/size validation, URL removal from downstream copies, and the sequential downstream listener path are unchanged.
-- Evidence and validation: Enchanted capture [captures/session-20260916T053620Z](https://github.com/BedrockDebugProxy-Captures/session-20260916T053620Z/releases/tag/capture-archive) selected `factions-spawn.factions.connect.enchanted.gg:19132`; hop 2 recorded seven URL pack archives, reached `session.spawned`, and then received the upstream `You were kicked: Timed out` message. The capture had zero dropped, truncated, decode, or write errors. The concurrency regression test uses a barrier-backed HTTP fixture to prove overlapping downloads and stable offer order.
-- Status: implemented with focused automated tests; a new stamped live Enchanted transfer and The Hive baseline are required before release approval.
+- Evidence and validation: Enchanted capture [captures/session-20260916T053620Z](https://github.com/BedrockDebugProxy-Captures/session-20260916T053620Z/releases/tag/capture-archive) selected `factions-spawn.factions.connect.enchanted.gg:19132`. Hop 2 recorded seven URL pack archives, reached `session.spawned`, and then received the upstream `You were kicked: Timed out` message. The capture had zero dropped, truncated, decode, or write errors. The concurrency regression test uses a barrier-backed HTTP fixture to prove overlapping downloads and stable offer order.
+- Status: implemented with focused automated tests. A new stamped live Enchanted transfer and The Hive baseline are required before release approval.
 
 ### FIX-0016 - Asynchronous bounded capture writer
 
@@ -508,7 +508,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Root cause: every capture event held the recorder ordering lock through blob hashing, temporary-file publication, JSON encoding, and event-stream writes. High-volume server-to-client traffic therefore blocked unrelated client-to-server forwarding callbacks behind disk I/O.
 - Implementation: capture events now receive their sequence at submission and enter one bounded ordered writer queue. The queue has blocking backpressure, a configurable record and byte budget, and a `never_drop` loss policy. `RecordReader` drains queued events before streaming a barrier-sensitive blob, `Close` drains accepted jobs before publishing the final manifest, and writer failures are exposed through `Recorder.Err` and the forwarding loop.
 - Evidence and validation: Galaxite capture [captures/session-20260916T060203Z](https://github.com/BedrockDebugProxy-Captures/session-20260916T060203Z/releases/tag/capture-archive) at revision `320478f65db244c8b4d8be05e756e2c7774289db` retained 489,910 events and 93,790 blobs with no drops, but recorded 40,259 `UpdateBlock` packets and rare 596 to 738 ms capture/write stalls before the `You moved too slow` bridge write failure. The burst-order regression test verifies sequence continuity, blob integrity, manifest queue metadata, and closed-capture verification.
-- Status: implemented with automated tests; a new stamped Galaxite run and the five-server release matrix are required before release approval.
+- Status: implemented with automated tests. A new stamped Galaxite run and the five-server release matrix are required before release approval.
 
 ### FIX-0017 - Bedrock 1.26.50 sub-chunk height-map rows
 
@@ -516,7 +516,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Root cause: the local 1.26.50 composite retained the pre-`v1.62.0` flat decoder instead of the released upstream `HeightMap` structure.
 - Implementation: `fix: align 1.26.50 subchunk height maps` adds the 16 by 16 `[z][x]int8` type, validates each varuint32 row length, and uses it for both optional sub-chunk height maps. Raw same-protocol forwarding remains unchanged.
 - Evidence and validation: Mojang `bedrock-protocol-docs` `v1.26.50` at `475bd72ed89036af4eb18426774ef3b953de7603`, gophertunnel `v1.62.0` at `7a556a07335b663744b50d38062636ad8283f314`, and upstream correction `709768d`. `TestSubChunkHeightMapRoundTripUsesRows` verifies wire row prefixes and value preservation. A fresh stamped The Hive baseline remains required.
-- Status: implemented with focused automated coverage; exact-revision live validation pending.
+- Status: implemented with focused automated coverage. Exact-revision live validation pending.
 
 ### FIX-0018 - Square capture viewer surfaces
 
@@ -812,7 +812,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Root cause: the listener exposed the downstream `ClientData` to the asynchronous upstream dial callback, but the callback discarded the accompanying `login.IdentityData`. The upstream `minecraft.Dialer` therefore generated default identity data when no token source was configured.
 - Implementation: pass the callback identity through `connectUpstream` and set `minecraft.Dialer.IdentityData`. Authenticated dials still replace this value with the identity obtained from the Xbox authentication chain.
 - Evidence and validation: [`docs/research/local-identity-parity.md`](research/local-identity-parity.md), the upstream identity regression assertion in `internal/proxy/proxy_test.go`, and a local PocketMine direct-versus-proxy loopback run.
-- Status: fixed for the unauthenticated local path. The authenticated path still requires a real vanilla-client validation; this change does not infer public-server anti-cheat behavior.
+- Status: fixed for the unauthenticated local path. The authenticated path still requires a real vanilla-client validation. This change does not infer public-server anti-cheat behavior.
 
 ### FIX-0056 - Distinguish protocol and ClientData versions in negotiation evidence
 
@@ -832,7 +832,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 
 ### FIX-0058 - Remove authenticated PlayFab identity from offline upstream logins
 
-- Symptom: a 1.26.51 vanilla client connected through an unauthenticated local upstream produced a self-signed token with a `mid` claim copied from the downstream identity while its `ClientData.PlayFabId` remained the client value. The local ProxyFingerprint report flagged `auth_client_playfab_mismatch`; a direct vanilla login did not include `mid`.
+- Symptom: a 1.26.51 vanilla client connected through an unauthenticated local upstream produced a self-signed token with a `mid` claim copied from the downstream identity while its `ClientData.PlayFabId` remained the client value. The local ProxyFingerprint report flagged `auth_client_playfab_mismatch`. A direct vanilla login did not include `mid`.
 - Root cause: the offline gophertunnel dial path cleared XUID and legacy title ID but retained the PlayFab identity fields introduced by the downstream authenticated login.
 - Implementation: clear `IdentityData.PlayFabID` and `IdentityData.PlayFabTitleID` together with XUID and legacy title ID before calling `EncodeOffline`. The downstream display name, UUID, and ClientData remain available for the operator-controlled unauthenticated server.
 - Evidence and validation: the local 1.26.51 ProxyFingerprint report, the `EncodeOffline` and `tokenClaims` source path, `TestClearXBLIdentityDataRemovesAuthenticationBoundFields`, and the focused proxy integration test. This change is limited to unauthenticated upstream dials.
@@ -987,7 +987,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Symptom: `tools/create-validation-report.ps1` emitted capture `started_at` and `ended_at` using the host's locale after PowerShell parsed the analysis timestamps as `DateTime` values. The resulting report lost the original UTC suffix and fractional precision.
 - Root cause: the report converted typed timestamps with the culture-sensitive `[string]` cast instead of formatting them explicitly.
 - Implementation: add a timestamp formatter that emits invariant UTC ISO 8601 strings for `DateTime` and `DateTimeOffset` values, while preserving string inputs.
-- Evidence and validation: the report generated from [captures/session-20260921T122228Z](https://github.com/BedrockDebugProxy-Captures/session-20260921T122228Z/releases/tag/capture-archive) previously contained `09/21/2026 12:22:28`; after the fix it must retain `2026-09-21T12:22:28.3304852Z` and the corresponding end timestamp. PowerShell syntax, the low-memory quality gate, and `git diff --check` are required before commit.
+- Evidence and validation: the report generated from [captures/session-20260921T122228Z](https://github.com/BedrockDebugProxy-Captures/session-20260921T122228Z/releases/tag/capture-archive) previously contained `09/21/2026 12:22:28`. After the fix it must retain `2026-09-21T12:22:28.3304852Z` and the corresponding end timestamp. PowerShell syntax, the low-memory quality gate, and `git diff --check` are required before commit.
 - Status: implemented as a deterministic validation-artifact correction. Existing reports are not rewritten in place.
 
 ### FIX-0078 - Bound advertised URL resource-pack bodies
@@ -1019,7 +1019,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Symptom: completed Windows client captures consistently showed `ClientCacheStatus=true` downstream and `false` upstream.
 - Root cause: the listener learns the downstream cache value only after sending `ResourcePacksInfo`, while the upstream Dialer must send its value before receiving upstream `ResourcePacksInfo`. The proxy leaves `Dialer.EnableClientCache` at its false zero value.
 - Implementation: add [`docs/research/client-cache-parity.md`](research/client-cache-parity.md) with raw packet evidence, the gophertunnel source path, and the startup ordering boundary. No runtime behavior is changed.
-- Evidence and validation: [captures/session-20260921T122228Z](https://github.com/BedrockDebugProxy-Captures/session-20260921T122228Z/releases/tag/capture-archive) contains downstream ID 129 payload `01` and upstream ID 129 payload `00`; the closed session also records both booleans in `session.spawned`. This is a documentation-only research update.
+- Evidence and validation: [captures/session-20260921T122228Z](https://github.com/BedrockDebugProxy-Captures/session-20260921T122228Z/releases/tag/capture-archive) contains downstream ID 129 payload `01` and upstream ID 129 payload `00`. The closed session also records both booleans in `session.spawned`. This is a documentation-only research update.
 - Status: confirmed parity difference, intentionally left as an explicit architecture boundary until an owner-controlled cache-enabled loopback can validate a safe redesign.
 
 ### FIX-0082 - Add protocol and local-source evidence for client cache ordering
@@ -1051,7 +1051,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Symptom: the listener retained a raw downstream `RequestChunkRadius` body but silently returned when the strict typed forwarding decoder rejected truncation or trailing bytes.
 - Root cause: the forwarding callback treated its validation error as a local control-flow result and did not emit a capture decode event.
 - Implementation: record `packet.decode_error` with the packet ID, `RequestChunkRadius` type, operation, and underlying error before leaving the raw packet unchanged. The callback still does not mutate, suppress, or close the connection because of this observation-only failure.
-- Evidence and validation: strict decoder tests cover truncation and trailing bytes; a recorder regression test verifies packet context and the manifest decode-error counter. The behavior is derived from the existing raw observer and capture schema.
+- Evidence and validation: strict decoder tests cover truncation and trailing bytes. A recorder regression test verifies packet context and the manifest decode-error counter. The behavior is derived from the existing raw observer and capture schema.
 - Status: implemented with focused automated coverage. The initial upstream 16/16 request and later-request ordering limitation remain documented in [`docs/research/chunk-radius-parity.md`](research/chunk-radius-parity.md).
 
 ### FIX-0086 - Preserve chunk-radius decode header context
@@ -1091,14 +1091,14 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Symptom: the new raw `ResourcePackStack` path checked the listener's `GameData.RawProtocolID`, which is not populated by the listener callback before it sends the stack. A same-protocol connection therefore used typed re-encoding even when retained raw bytes were available.
 - Root cause: the raw stack's source protocol ID was stored in dedicated listener connection state but the send condition still referenced the upstream-oriented `GameData` field.
 - Implementation: select the raw path using `rawResourcePackStackProtocolID` and strengthen the regression fixture with an extra retained byte that typed serialization would not reproduce. Protocol mismatch and packet validation fallback behavior remain unchanged.
-- Evidence and validation: the focused gophertunnel test now proves the output includes the retained trailing byte, and the proxy loopback integration remains green. This is a local source and test correction; no live server was contacted.
+- Evidence and validation: the focused gophertunnel test now proves the output includes the retained trailing byte, and the proxy loopback integration remains green. This is a local source and test correction. No live server was contacted.
 - Status: implemented with automated coverage. Real-client mixed and encrypted resource-pack validation remains pending for the current stamped binary.
 
 ### FIX-0091 - Forward the observed client cache capability
 
 - Symptom: completed local vanilla-shaped captures advertised `ClientCacheStatus=true` downstream while the upstream Dialer sent `false`, even though both sessions used the same client capability boundary.
 - Root cause: BedrockDebugProxy started the upstream login from the listener's dynamic resource-pack callback before the listener had consumed the downstream cache-status packet. The Dialer therefore used its false zero value.
-- Implementation: add an opt-in listener mode that sends `PlayStatus(LoginSuccess)`, waits for `ClientCacheStatus`, and then runs the existing resource-pack callbacks. BedrockDebugProxy passes the observed boolean to `Dialer.EnableClientCache`; listeners without the mode retain the previous ordering.
+- Implementation: add an opt-in listener mode that sends `PlayStatus(LoginSuccess)`, waits for `ClientCacheStatus`, and then runs the existing resource-pack callbacks. BedrockDebugProxy passes the observed boolean to `Dialer.EnableClientCache`. Listeners without the mode retain the previous ordering.
 - Evidence and validation: the client-cache parity capture and research note provide the confirmed wire difference and source ordering. The focused gophertunnel state-machine test covers both `ClientCacheStatus=false` and `true`, while the root loopback integration test enables the cache on its client, verifies the upstream connection reports it, and checks that `session.spawned` records parity on both sides.
 - Status: implemented with automated local coverage, including a controlled loopback cache-blob and miss-response exchange. Real-client cache storage and reuse remain pending. Public-server policy or enforcement conclusions are out of scope.
 
@@ -1130,7 +1130,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 
 - Symptom: the observing `net.Conn` wrapper preserved most optional transport methods but hid NetherNet's `PublicKey` capability from gophertunnel.
 - Root cause: `observedConn` exposed `BatchHeader`, encryption state, packet reads, context, latency, and client GUID explicitly, but had no forwarding method for the authenticated transport key. Gophertunnel therefore could not perform its optional transport-to-login public-key comparison through the wrapper.
-- Implementation: forward `PublicKey() *ecdsa.PublicKey` when the underlying transport provides it and return nil for transports without that capability. No packet bytes or authentication tokens are rewritten; gophertunnel's existing transport-to-login check is restored.
+- Implementation: forward `PublicKey() *ecdsa.PublicKey` when the underlying transport provides it and return nil for transports without that capability. No packet bytes or authentication tokens are rewritten. The gophertunnel library's existing transport-to-login check is restored.
 - Evidence and validation: the gophertunnel `publicKeyConn` boundary and go-nethernet `Conn.PublicKey` implementation establish the method contract. The bedrock network regression test now verifies pointer preservation through `observedConn`. No network or public server was contacted.
 - Status: implemented with deterministic local coverage. A live NetherNet capture remains unverified.
 
@@ -1147,23 +1147,23 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Symptom: the pre-reconnect transfer route probe called a RakNet transport directly, so its status-ping response bytes were discarded even though the later upstream dial used the observing `Network` boundary.
 - Root cause: `probeTransferRoute` recorded only the route-probe outcome and constructed its transport outside `bedrock.Network.PingContext`.
 - Implementation: route probes now use a `bedrock.Network` configured with the same local UDP address, client GUID, recorder, hop, and pending upstream connection identity. The existing `transfer.route_probe` lifecycle event remains, while the response and operation error are captured as `transport.ping` evidence.
-- Evidence and validation: the transfer path retains the source address and client GUID before probing; the route-probe regression test uses a deterministic network stub and verifies both lifecycle and raw ping evidence. No network or public server was contacted.
+- Evidence and validation: the transfer path retains the source address and client GUID before probing. The route-probe regression test uses a deterministic network stub and verifies both lifecycle and raw ping evidence. No network or public server was contacted.
 - Status: implemented with deterministic local coverage. Raw UDP request and RakNet datagram-level evidence remain outside the current boundary.
 
 ### FIX-0098 - Preserve RakNet client GUID metadata
 
 - Symptom: transport payload captures retained endpoints and Bedrock compression/encryption state but omitted the non-zero RakNet client GUID already exposed by the active connection.
 - Root cause: the proxy's `transportMetadata` helper classified only compression and encryption state, even though gophertunnel exposes `RakNetClientGUID` for the same connection and transfer following already consumes it.
-- Implementation: add optional `raknet_client_guid` metadata to transport payload events when the connection exposes a non-zero value. Other transports and early payloads omit the field; raw payload bytes and wire behavior remain unchanged.
-- Evidence and validation: gophertunnel's `Conn.RakNetClientGUID` delegates to the transport's optional `ClientGUID` method, and the proxy already preserves that value for transfer routing. The local integration test now verifies GUID metadata on the dialled upstream channel; the listener-side connection may legitimately omit it when its transport does not expose a non-zero client GUID. No network or public server was contacted.
-- Status: implemented as a capture-observability correction. The GUID is sensitive local transport identity metadata; raw UDP and RakNet recovery frames remain outside the current boundary.
+- Implementation: add optional `raknet_client_guid` metadata to transport payload events when the connection exposes a non-zero value. Other transports and early payloads omit the field. Raw payload bytes and wire behavior remain unchanged.
+- Evidence and validation: gophertunnel's `Conn.RakNetClientGUID` delegates to the transport's optional `ClientGUID` method, and the proxy already preserves that value for transfer routing. The local integration test now verifies GUID metadata on the dialled upstream channel. The listener-side connection may legitimately omit it when its transport does not expose a non-zero client GUID. No network or public server was contacted.
+- Status: implemented as a capture-observability correction. The GUID is sensitive local transport identity metadata. Raw UDP and RakNet recovery frames remain outside the current boundary.
 
 ### FIX-0099 - Record transport identity at connection boundaries
 
 - Symptom: connection-open and connection-close events retained endpoints but not the optional RakNet GUID or public-key capability already visible on the underlying transport.
 - Root cause: `Network.recordConnection` populated only generic lifecycle fields, while payload metadata was the first place to classify some connection state.
 - Implementation: add bounded `data` metadata for a non-zero RakNet client GUID and for the presence of the optional public-key method and value. The public key itself is never serialized, and transport errors retain their existing lifecycle semantics.
-- Evidence and validation: gophertunnel and the observing wrapper expose `ClientGUID` and `PublicKey` at the `net.Conn` boundary. The bedrock network regression test verifies both fields on `transport.connection_open`; no network or public server was contacted.
+- Evidence and validation: gophertunnel and the observing wrapper expose `ClientGUID` and `PublicKey` at the `net.Conn` boundary. The bedrock network regression test verifies both fields on `transport.connection_open`. No network or public server was contacted.
 - Status: implemented as a capture-observability correction. The fields describe capabilities, not a transport fingerprint or raw datagram behavior.
 
 ### FIX-0100 - Document typed additional-packet boundary
@@ -1171,7 +1171,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Symptom: the raw forwarding adapter's `PacketRead` API can return a typed packet without raw bytes after gophertunnel has consumed it during login or produced it as an additional packet during protocol conversion.
 - Root cause: the dependency's login queue and conversion interface intentionally expose typed values after the original read boundary. The current protocol 2193 implementation uses identity conversion, so no additional converted packet is currently observed in the supported tree.
 - Implementation: document the confirmed raw-observation boundary and the future multi-packet conversion limitation in [`docs/research/capture-observability.md`](research/capture-observability.md). No runtime behavior changes and no synthetic raw bytes are introduced.
-- Evidence and validation: the in-tree `minecraft/raw_packet.go`, `minecraft/packet.go`, `minecraft/conn.go`, and `minecraft/protocol.go` source paths were reviewed. The current identity conversion and the packet-hook ordering are confirmed; future adapter usage remains unknown.
+- Evidence and validation: the in-tree `minecraft/raw_packet.go`, `minecraft/packet.go`, `minecraft/conn.go`, and `minecraft/protocol.go` source paths were reviewed. The current identity conversion and the packet-hook ordering are confirmed. Future adapter usage remains unknown.
 - Status: documentation-only research clarification. No live or public-server validation was performed.
 
 ### FIX-0101 - Document independent spawn acknowledgements
@@ -1274,7 +1274,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 
 - Symptom: a local server reported `XUID does not match (possible impersonation attempt)` when an authenticated Bedrock client connected through a proxy started with `--auth none`.
 - Classification: confirmed local interoperability boundary, not a packet-forwarding defect. The offline upstream dial creates a new self-signed login and cannot carry the downstream Xbox identity into a server that verifies XUID.
-- Evidence: closed capture [captures/session-20260921T121717Z](https://github.com/BedrockDebugProxy-Captures/session-20260921T121717Z/releases/tag/capture-archive) from stamped revision `d272805fd571525cca6f7473b166fb1129bafd48`. The upstream dial failed before `session.negotiated`; the error was recorded as `upstream.dial_error` after 1 minute 29.872 seconds. The existing authenticated boundary research and offline identity tests establish why copying or re-signing the authenticated identity would be unsafe.
+- Evidence: closed capture [captures/session-20260921T121717Z](https://github.com/BedrockDebugProxy-Captures/session-20260921T121717Z/releases/tag/capture-archive) from stamped revision `d272805fd571525cca6f7473b166fb1129bafd48`. The upstream dial failed before `session.negotiated`. The error was recorded as `upstream.dial_error` after 1 minute 29.872 seconds. The existing authenticated boundary research and offline identity tests establish why copying or re-signing the authenticated identity would be unsafe.
 - Action: document the boundary and the correct local test mode. Do not clear or forge identity checks to make an `auth none` upstream appear authenticated.
 - Status: documentation-only clarification. No runtime behavior changed and no public-server validation was performed.
 
@@ -1470,7 +1470,7 @@ The transfer dial refreshes its route hint independently of the earlier probe. I
 - Root cause: the resource-pack capture path was only reachable through `Runner.Run`, which accepts a local client before dialing upstream. In the pinned gophertunnel fork, `DialContextNetwork` also waits for the full client login state, which is reached only after world startup. Skipping an explicit `Conn.DoSpawn` call alone therefore does not return at the resource-pack boundary.
 - Implementation: add `run --packs-only` and a runner path that uses the existing upstream dialer, packet observer, URL-pack adapter, archive recorder, and optional in-session decryption. Add an opt-in gophertunnel dial completion signal after the server `ResourcePackStack` is accepted and the final `PackResponseCompleted` is flushed. Packs-only closes at that boundary without starting the proxy's local listener or requesting world spawn. The capture explicitly records the mode and its lack of world-spawn evidence.
 - Evidence and provenance: local loopback regressions `TestRunPacksOnlyCapturesUpstreamWithoutListener` and `TestDialerResourcePackExchangeOnlyStopsBeforeWorldStartup` exercise the one-pack Bedrock exchange and a server `StartGame` immediately after the pack boundary. They verify the archive SHA-256, capture integrity, and absence of client world-spawn packets. The external references are gophertunnel `v1.61.0` at `283a5a97dfe65da94bcc0b401807f6aefa9e72ee`, bedrocktool revision `85d5cfe1545c8d853be2859144a8357539ffc0f2`, and the maintainer-authorized private EasySpecter revision `6939f8aa1ad70fc694d370e3b4b33e6d3e49482c`. No third-party source was copied. See [`docs/research/resource-pack-fetch-mode.md`](research/resource-pack-fetch-mode.md).
-- Status: the focused loopback test passes; the full project quality gate must be rerun after the final diff. No public-server session is implied by that test. A fresh stamped The Hive baseline and the complete release matrix are required before release approval.
+- Status: the focused loopback test passes. The full project quality gate must be rerun after the final diff. No public-server session is implied by that test. A fresh stamped The Hive baseline and the complete release matrix are required before release approval.
 
 ### FIX-0138 - Synchronize concurrent upstream resource-pack state
 
@@ -1485,16 +1485,16 @@ The transfer dial refreshes its route hint independently of the earlier probe. I
 - Symptom: the `0.3.0-rc.3` Galaxite capture sent 460 `ResourcePackChunkRequest` packets in about 10.5 seconds but recorded only 97 `ResourcePackChunkData` responses during the five-minute session. The dial ended with `context canceled`, not the configured timeout, and packet decoding reported no errors.
 - Root cause: the 100-request bound was local to each pack downloader. Multiple `ResourcePackDataInfo` packets start independent downloaders, so their windows could multiply across one connection and create a 460-request burst.
 - Implementation: add one connection-wide 100-slot request window. A downloader acquires a slot before writing a chunk request and releases it when the matching response is accepted or the write fails. Per-pack ordering, bounded reorder buffers, response validation, downstream sequential delivery, and pacing remain unchanged.
-- Evidence and provenance: captures [captures/session-20260923T044137Z](https://github.com/BedrockDebugProxy-Captures/session-20260923T044137Z/releases/tag/capture-archive) at revision `1ede568486768047acc5d52b721f595b50907fcc` and [captures/session-20260922T153826Z](https://github.com/BedrockDebugProxy-Captures/session-20260922T153826Z/releases/tag/capture-archive) at revision `29fbfd8e0664be20cb3929f5916f961e4e07b66c`; [`docs/research/resource-pack-pipeline.md`](research/resource-pack-pipeline.md); and the bounded client request window described by [gophertunnel PR #509](https://github.com/Sandertv/gophertunnel/pull/509). The request burst is confirmed. The server-side reason for its low response count remains inferred.
+- Evidence and provenance: captures [captures/session-20260923T044137Z](https://github.com/BedrockDebugProxy-Captures/session-20260923T044137Z/releases/tag/capture-archive) at revision `1ede568486768047acc5d52b721f595b50907fcc` and [captures/session-20260922T153826Z](https://github.com/BedrockDebugProxy-Captures/session-20260922T153826Z/releases/tag/capture-archive) at revision `29fbfd8e0664be20cb3929f5916f961e4e07b66c`, [`docs/research/resource-pack-pipeline.md`](research/resource-pack-pipeline.md), and the bounded client request window described by [gophertunnel PR #509](https://github.com/Sandertv/gophertunnel/pull/509). The request burst is confirmed. The server-side reason for its low response count remains inferred.
 - Status: focused tests verify that multiple packs share the cap and that accepted responses replenish it. Exact-revision The Hive and Galaxite live validation remain pending.
 
 ### FIX-0140 - Bound larger client packet batches
 
 - Symptom: the CubeCraft session reached spawn, then closed after the downstream listener reported `decode batch: number of packets exceeds max=812` for a client-originating batch.
 - Root cause: the vendored decoder's default 812-packet limit is enabled for listener connections. The proxy's client-facing listener inherited that server-oriented cap, so one accumulated client batch above 812 was rejected before normal forwarding.
-- Implementation: make the decoder's positive packet-count limit configurable and expose it through `minecraft.ListenConfig`. Keep 812 as the default and retain the listener's finite check. Set only the proxy's client-facing listener to 16,384 packets per batch; do not change dialer behavior or packet bytes.
+- Implementation: make the decoder's positive packet-count limit configurable and expose it through `minecraft.ListenConfig`. Keep 812 as the default and retain the listener's finite check. Set only the proxy's client-facing listener to 16,384 packets per batch. Do not change dialer behavior or packet bytes.
 - Evidence and provenance: local closed CubeCraft capture [captures/session-20260923T104518Z](https://github.com/BedrockDebugProxy-Captures/session-20260923T104518Z/releases/tag/capture-archive), tested revision `bfc19102a312cbe5b0a18c9432c37afcbb446b24`, and `docs/research/client-batch-packet-limit.md`. The local decoder rejection is confirmed. Why the client accumulated this batch is unknown, and the capture does not establish a server kick or ban.
-- Status: focused nested gophertunnel tests and the full low-memory project quality gate pass. Fresh stamped The Hive and CubeCraft sessions are required to establish live behavior; the six-server release matrix remains separate.
+- Status: focused nested gophertunnel tests and the full low-memory project quality gate pass. Fresh stamped The Hive and CubeCraft sessions are required to establish live behavior. The six-server release matrix remains separate.
 
 ### FIX-0141 - Release the RakNet source address before a transfer probe
 
@@ -1502,7 +1502,7 @@ The transfer dial refreshes its route hint independently of the earlier probe. I
 - Root cause: the normal RakNet close waits for the peer to acknowledge closure. Transfer following immediately probes and dials the next hop using that connection's source address, so the previous socket can still own the port.
 - Implementation: add an explicit immediate-close capability through go-raknet, gophertunnel, and the observing connection wrapper. Use it only after forwarding `Transfer`, and strengthen the loopback test to require a successful route probe.
 - Evidence and provenance: GitHub Actions run `35946284078` for commit `18e66b72daf1e01d9aa9a6ee0cfb43d68be31a52` showed `bind: address already in use` on Linux. The transfer decision and Enchanted handshake note already require reuse of the same local UDP address and client GUID. The focused loopback transfer test and go-raknet close test pass after the correction.
-- Status: Windows CI passed; the Linux quality job found an independent network-settings metadata race tracked by FIX-0142. The transfer fix awaits the next exact-revision CI run and live validation. Fresh stamped The Hive and the full six-server release matrix remain required.
+- Status: Windows CI passed. The Linux quality job found an independent network-settings metadata race tracked by FIX-0142. The transfer fix awaits the next exact-revision CI run and live validation. Fresh stamped The Hive and the full six-server release matrix remain required.
 
 ### FIX-0142 - Synchronize negotiated network settings metadata
 
@@ -1510,30 +1510,30 @@ The transfer dial refreshes its route hint independently of the earlier probe. I
 - Root cause: the dial-side handler assigned the settings pointer while the public getter read and copied it without synchronization.
 - Implementation: protect both dial-side and listener-side settings publication with a read-write mutex, and return a value copy under a read lock. Add a concurrent getter and negotiation regression test.
 - Evidence and provenance: GitHub Actions run `35947403349` for commit `d8724a45feed4889e92616fdb845ec9f2d2f50fa` reported the race in `TestRunnerForwardsBidirectionalPacketsAndCapturesSession` and `TestRunPacksOnlyCapturesUpstreamWithoutListener`. The write and read paths are `Conn.handleNetworkSettings` and `Conn.NetworkSettings` in the in-tree gophertunnel fork.
-- Status: the focused concurrency test and full local race-enabled quality gate pass. Exact-revision CI remains pending. The fix changes synchronization only; packet contents and negotiation order remain unchanged.
+- Status: the focused concurrency test and full local race-enabled quality gate pass. Exact-revision CI remains pending. The fix changes synchronization only. Packet contents and negotiation order remain unchanged.
 
 ### FIX-0143 - Classify remote disconnect writes as peer termination
 
 - Symptom: Enchanted captures recorded a server-to-client `Disconnect` packet and closed the upstream connection, then classified later writes to that closed connection as blocking `bridge.write_error` events.
 - Root cause: gophertunnel surfaces a received Bedrock `Disconnect` as a typed `minecraft.DisconnectError`. The bridge shutdown classifier handled context cancellation and closed sockets but not this explicit remote-close error. The downstream `RequestChunkRadius` callback also recorded the same typed close as a forwarding failure.
-- Implementation: recognize wrapped `minecraft.DisconnectError` as a peer-termination cause when classifying bridge shutdown and omit the downstream chunk-radius callback error when it is caused by that same remote close. Raw packet evidence and session-close diagnostics remain available; other write failures remain blocking.
+- Implementation: recognize wrapped `minecraft.DisconnectError` as a peer-termination cause when classifying bridge shutdown and omit the downstream chunk-radius callback error when it is caused by that same remote close. Raw packet evidence and session-close diagnostics remain available. Other write failures remain blocking.
 - Evidence and provenance: local captures [captures/session-20260924T152209Z](https://github.com/BedrockDebugProxy-Captures/session-20260924T152209Z/releases/tag/capture-archive) at revision `bfe0741fa4cc9fb74199bde0624ce38c16d4af76` and [captures/session-20260923T062327Z](https://github.com/BedrockDebugProxy-Captures/session-20260923T062327Z/releases/tag/capture-archive) at revision `bfc19102a312cbe5b0a18c9432c37afcbb446b24` each contain upstream packet ID 5 before connection closure and later bridge write errors. The packet message text was not inspected. The handling is based on the vendored gophertunnel `Conn.receive` and `Conn.closeErr` paths.
-- Status: focused regression tests cover wrapped remote-disconnect errors and first-write shutdown classification. Fresh stamped Enchanted and The Hive sessions are required; this does not prevent a server from disconnecting the session or make a failed manual normal-session check pass.
+- Status: focused regression tests cover wrapped remote-disconnect errors and first-write shutdown classification. Fresh stamped Enchanted and The Hive sessions are required. This does not prevent a server from disconnecting the session or make a failed manual normal-session check pass.
 
 ### FIX-0144 - Bound optional upstream RakNet pings
 
 - Symptom: an Enchanted validation capture stopped after `upstream.dial_start` without recording an upstream transport connection. The capture ended before a ping-completion event, so it does not independently prove which dial sub-step was pending.
 - Root cause: the upstream dialer left `PingTimeout` at zero for initial connections. The vendored gophertunnel dialer then reused the full 15-minute login and resource-pack context for its optional address-discovery ping. The vendored go-raknet documentation explicitly warns that `PingContext` can wait indefinitely without a deadline.
 - Implementation: bound initial upstream address-discovery pings to five seconds, matching go-raknet's `Ping` convenience method. Transfer-hop pings retain their existing 750 ms bound. A failed ping remains recorded and gophertunnel continues to the original address as before.
-- Evidence and provenance: capture [captures/session-20260924T161139Z](https://github.com/BedrockDebugProxy-Captures/session-20260924T161139Z/releases/tag/capture-archive) at revision `29795bbef1f266c9915d194e2d31410abfc5fbbb` ended after `upstream.dial_start` with no upstream transport connection. Source review of `third_party/gophertunnel/minecraft/dial.go` confirms a zero ping timeout inherits the caller deadline; `third_party/go-raknet/dial.go` documents the need for a bounded context and uses five seconds in `Ping`. This is a source-supported likely cause, not a claim that the capture isolated the ping stage.
-- Status: focused proxy regression coverage and the full low-memory quality gate pass. Fresh exact-revision live validation remains required; the interrupted Enchanted session is incomplete.
+- Evidence and provenance: capture [captures/session-20260924T161139Z](https://github.com/BedrockDebugProxy-Captures/session-20260924T161139Z/releases/tag/capture-archive) at revision `29795bbef1f266c9915d194e2d31410abfc5fbbb` ended after `upstream.dial_start` with no upstream transport connection. Source review of `third_party/gophertunnel/minecraft/dial.go` confirms a zero ping timeout inherits the caller deadline. `third_party/go-raknet/dial.go` documents the need for a bounded context and uses five seconds in `Ping`. This is a source-supported likely cause, not a claim that the capture isolated the ping stage.
+- Status: focused proxy regression coverage and the full low-memory quality gate pass. Fresh exact-revision live validation remains required. The interrupted Enchanted session is incomplete.
 
 ### FIX-0145 - Use the Experience selector for CubeCraft release validation
 
 - Symptom: the release matrix documented CubeCraft's endpoint as its upstream target, which made it appear that CubeCraft must bypass the Experience selector.
 - Root cause: the docs confused a target's Featured server category and endpoint reference with the selector supported by the proxy. The selector resolves the Minecraft services catalog, which contains both Featured and Creator Experiences.
 - Implementation: document `experience:CubeCraft` as the CubeCraft release selector, preserve `play.cubecraft.net:19132` as an endpoint reference, and state that `experience:` is shared by Featured and Creator Experiences. The CubeCraft risk gate and read-only validation requirements are unchanged.
-- Evidence and validation: `internal/experience/target.go` resolves names from the Minecraft services discovery catalog through the shared `experience:` path and reports failures as "list featured and creator experiences"; `internal/experience/target_test.go` accepts `EXPERIENCE:CubeCraft`. Documentation review and `git diff --check`; no runtime code or live connection changed.
+- Evidence and validation: `internal/experience/target.go` resolves names from the Minecraft services discovery catalog through the shared `experience:` path and reports failures as "list featured and creator experiences". `internal/experience/target_test.go` accepts `EXPERIENCE:CubeCraft`. Documentation review and `git diff --check`. No runtime code or live connection changed.
 - Status: documentation-only correction. Existing validation reports and their tested revisions remain unchanged.
 
 ### FIX-0146 - Name the RakNet acceptance wait on cancellation
@@ -1541,7 +1541,7 @@ The transfer dial refreshes its route hint independently of the earlier probe. I
 - Symptom: a canceled RakNet dial while waiting for `CONNECTION_REQUEST_ACCEPTED` reported only `context canceled`, hiding the handshake stage from the capture error.
 - Root cause: the dialer's acceptance-wait cancellation branch returned the context error without operation context.
 - Implementation: wrap that cancellation with `await connection request acceptance`. No packet, retry, timeout, or connection behavior changes.
-- Evidence and validation: source review of `third_party/go-raknet/dial.go` confirms that this branch runs after sending `CONNECTION_REQUEST` and waiting for the acceptance signal. The Enchanted capture [captures/session-20260925T013400Z](https://github.com/BedrockDebugProxy-Captures/session-20260925T013400Z/releases/tag/capture-archive) contains a canceled hop 3 dial without transport-open evidence, but does not prove that this specific branch produced the observed error. `tools/format.ps1` and `tools/quality.ps1 -LowMemory` passed. Enchanted captures [captures/session-20260925T022556Z](https://github.com/BedrockDebugProxy-Captures/session-20260925T022556Z/releases/tag/capture-archive) and [captures/session-20260925T023226Z](https://github.com/BedrockDebugProxy-Captures/session-20260925T023226Z/releases/tag/capture-archive) completed six and four hops; the new cancellation diagnostic was not exercised.
+- Evidence and validation: source review of `third_party/go-raknet/dial.go` confirms that this branch runs after sending `CONNECTION_REQUEST` and waiting for the acceptance signal. The Enchanted capture [captures/session-20260925T013400Z](https://github.com/BedrockDebugProxy-Captures/session-20260925T013400Z/releases/tag/capture-archive) contains a canceled hop 3 dial without transport-open evidence, but does not prove that this specific branch produced the observed error. `tools/format.ps1` and `tools/quality.ps1 -LowMemory` passed. Enchanted captures [captures/session-20260925T022556Z](https://github.com/BedrockDebugProxy-Captures/session-20260925T022556Z/releases/tag/capture-archive) and [captures/session-20260925T023226Z](https://github.com/BedrockDebugProxy-Captures/session-20260925T023226Z/releases/tag/capture-archive) completed six and four hops. The new cancellation diagnostic was not exercised.
 - Status: implemented as a diagnostic improvement. The underlying cause of the earlier Enchanted stall remains unconfirmed.
 
 ### FIX-0147 - Prefer root resource-pack manifests
@@ -1550,7 +1550,7 @@ The transfer dial refreshes its route hint independently of the earlier probe. I
 - Root cause: the archive contained a nested placeholder `manifest.json` before its root manifest. `packReader.find` returned the first basename match, so `resource.Read` parsed the placeholder identity instead of the root pack identity. The manifest's header UUID and version identify the pack, as described in the [official manifest reference](https://learn.microsoft.com/minecraft/creator/reference/content/addonsreference/packmanifest?view=minecraft-bedrock-stable).
 - Implementation: prefer an exact archive-root path before falling back to the first nested basename match. This also makes `level.dat` lookup prefer the archive root.
 - Evidence and validation: the original OneBlockOnline symptom was observed during a pack-only run, but its temporary capture was removed and is unavailable for independent review. A synthetic regression test now puts a valid nested placeholder before the root manifest and verifies that `resource.Read` selects the root identity. `tools/format.ps1` and `tools/quality.ps1 -LowMemory` passed. The paired BedrockPackArchive synthetic capture test confirms the unchanged capture contract preserves both manifests, the decrypted archive, `contents.json`, the key count, and index metadata. Earlier OneBlockOnline and The Hive pack-only runs completed, but were not stamped reports for this committed revision.
-- Status: automated checks pass. Exact-revision The Hive baseline and direct OneBlockOnline manifest-selection validation remain pending; the release matrix remains unverified.
+- Status: automated checks pass. Exact-revision The Hive baseline and direct OneBlockOnline manifest-selection validation remain pending. The release matrix remains unverified.
 
 ### FIX-0148 - Synchronize the shared RakNet handshake cache
 

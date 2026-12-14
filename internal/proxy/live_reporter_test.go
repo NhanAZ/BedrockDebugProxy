@@ -29,7 +29,7 @@ func TestLiveReporterSummarisesPacketsAndHighlightsTransfer(t *testing.T) {
 	for _, expected := range []string{
 		"C->S              2 packets | PlayerAuthInput x2",
 		"S->C              1 packets | LevelChunk x1",
-		"Transfer observed S->C - target next.example.org:19133",
+		"Transfer observed S->C - target next.example.org:19133 (automatic hop following is disabled)",
 	} {
 		if !strings.Contains(text, expected) {
 			t.Fatalf("output does not contain %q: %s", expected, text)
@@ -107,7 +107,7 @@ func TestLiveReporterExplainsSelfSignedLANLoginOnce(t *testing.T) {
 	reporter.LibraryLog("downstream", slog.LevelError, message)
 
 	text := output.String()
-	if strings.Count(text, "--allow-unauthenticated-client") != 1 {
+	if strings.Count(text, "--allow-unauthenticated-client") != 1 || strings.Contains(text, "; ") {
 		t.Fatalf("output = %s", text)
 	}
 }
