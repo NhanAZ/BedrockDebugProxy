@@ -170,7 +170,26 @@ func TestValidationReportRequiresCompleteArtifactFolders(t *testing.T) {
 			if !wantPass && !strings.Contains(string(output), "A passing report requires all automatic evidence") {
 				t.Fatalf("report failed for an unexpected reason: %s", output)
 			}
-			if !wantPass {
+			if wantPass {
+				data, err := os.ReadFile(report)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var published struct {
+					Limitations []string `json:"limitations"`
+				}
+				if err := json.Unmarshal(data, &published); err != nil {
+					t.Fatal(err)
+				}
+				if len(published.Limitations) == 0 || !strings.Contains(strings.Join(published.Limitations, " "), "Review the local capture before accepting the result.") {
+					t.Fatal("missing local review guidance")
+				}
+				for _, line := range published.Limitations {
+					if strings.ContainsAny(line, ";\u2013\u2014") || !strings.HasSuffix(line, ".") {
+						t.Errorf("unexpected report punctuation in %q", line)
+					}
+				}
+			} else {
 				if _, err := os.Stat(report); !os.IsNotExist(err) {
 					t.Fatal("failed validation unexpectedly produced a passing report")
 				}

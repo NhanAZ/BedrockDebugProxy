@@ -8,12 +8,12 @@ When the maintainer says "I want to release", the AI agent should drive this doc
 
 1. The agent audits the commits since the latest release, proposes or confirms the version, checks the working tree, documentation, licenses, provenance, known limitations, CI, and unresolved review findings.
 2. The agent runs the automated quality gate and builds the exact stamped candidate.
-3. The agent runs the live six-server matrix with the authenticated Go `golem network` client, the approved cached account, and `--decrypt-resource-packs` on every release session. The client completes the offered packs, reaches lobby spawn and closes immediately. It does not move, select lobby forms or items, or enter minigames. The PHP Golem CLI remains available for disposable PocketMine-MP or Axolotl-PM plugin scenarios. A retail Minecraft client is not required for release. CubeCraft is included in the matrix without a separate repeated confirmation step; this does not bypass technical gates or allow packet mutation, replay, or anti-cheat evasion.
+3. The agent runs the live six-server matrix with the authenticated Go `golem network` client, the approved cached account, and `--decrypt-resource-packs` on every release session. The client completes the offered packs, reaches lobby spawn and closes immediately. It does not move, select lobby forms or items, or enter minigames. The PHP Golem CLI remains available for disposable PocketMine-MP or Axolotl-PM plugin scenarios. A retail Minecraft client is not required for release. CubeCraft is included in the matrix without a separate repeated confirmation step. This does not bypass technical gates or allow packet mutation, replay, or anti-cheat evasion.
 4. The agent inspects each closed capture, verifies its exact revision, authentication, pack exchange, decryption of every encrypted offered pack, spawn, bidirectional decoded traffic, errors, and artifacts, then generates the sanitized report. The maintainer does not need to run report scripts.
-5. After all required sessions, the agent runs the release gate, prepares the checksum and release notes, and reports any exact blocker. A candidate that adds only allowed Markdown documentation after the matrix may use the documented docs-only equivalence with the original validated runtime revision; the reports themselves must not be edited.
+5. After all required sessions, the agent runs the release gate, prepares the checksum and release notes, and reports any exact blocker. A candidate that adds only allowed Markdown documentation after the matrix may use the documented docs-only equivalence with the original validated runtime revision. The reports themselves must not be edited.
 6. If the maintainer explicitly requested a release, the version is settled, every gate passes, and signing or GitHub access is available, the agent creates and pushes the tag, publishes the release assets, and verifies the result. It must not publish from an incomplete or mismatched validation set.
 7. After verifying the published release, the agent follows the [snapshot handoff](archive-handoff.md) and keeps operator inputs and evidence private.
-8. After the release and private handoff are complete, the agent removes local captures and derived decrypted resource-pack artifacts. Sanitized reports and release assets remain available; raw captures and decrypted third-party content do not.
+8. After the release and private handoff are complete, the agent removes local captures and derived decrypted resource-pack artifacts. Sanitized reports and release assets remain available. Raw captures and decrypted third-party content do not.
 
 The remaining sections retain the complete manual procedure so another developer can reproduce and audit what the agent performs.
 
@@ -101,7 +101,7 @@ For every server, confirm all of the following before recording `pass`.
 7. No unexplained decode, protocol, authentication, signaling, or connection error appears.
 8. Client closure lets the proxy finish its capture and artifacts, and the verifier succeeds.
 
-If a server cannot be tested, create an `incomplete` report. If an anomaly occurs, create a `fail` report and investigate. Neither result passes the release gate. When a release command encounters an error, the agent owns the diagnosis and fix-forward loop: inspect the earliest divergent event, patch the smallest justified cause, run focused tests, rebuild a new stamped binary, and rerun every affected report. Ask the maintainer only when the next action requires unavailable authority, an ambiguous product decision, or a human-only interaction.
+If a server cannot be tested, create an `incomplete` report. If an anomaly occurs, create a `fail` report and investigate. Neither result passes the release gate. When a release command encounters an error, the agent must diagnose and correct it. Inspect the earliest divergent event, patch the smallest justified cause, run focused tests, rebuild a new stamped binary, and rerun every affected report. Ask the maintainer only when the next action requires unavailable authority, an ambiguous product decision, or a human-only interaction.
 
 For every offered encrypted pack, the release capture must contain a successful derived decrypted archive and no decryption error. Add `resource_pack_decryption=pass` to the report checks whenever the server offers encrypted packs. A missing content key, unsupported encryption variant, or partial decryption is a release failure, not a reason to accept the encrypted archive as sufficient evidence. The original encrypted archive remains local evidence until cleanup.
 
@@ -123,7 +123,7 @@ Use the exact capture directory printed by the matching run. The following examp
     -Output ".\validation\local\$revision\the-hive.json"
 ```
 
-Use these exact `-Server` labels for the other reports: `Galaxite`, `Lifeboat`, `Mineville Zeqa`, `Enchanted`, and `CubeCraft`. Add `resource_pack_decryption=pass` when encrypted packs were offered. Add a focused manual check when a release specifically changes a flow. Never place raw captures, tokens, addresses, resource-pack keys, private discussions, or third-party assets in a report.
+For the other reports, set `-Server` to one of `Galaxite`, `Lifeboat`, `Mineville Zeqa`, `Enchanted`, and `CubeCraft`. Add `resource_pack_decryption=pass` when encrypted packs were offered. Add a focused manual check when a release specifically changes a flow. Never place raw captures, tokens, addresses, resource-pack keys, private discussions, or third-party assets in a report.
 
 Review each JSON file before using it. Then run the matrix gate.
 
@@ -131,23 +131,78 @@ Review each JSON file before using it. Then run the matrix gate.
 .\tools\check-release-readiness.ps1 -Revision $revision
 ```
 
-The command must print `pass` for all six servers. This gate verifies report structure, client mode, authentication, spawn and capture evidence, encrypted-pack decryption, and revision matching. It does not replace agent review of local captures. Retail reports use `normal_session=pass`; the required path uses `cli_session=pass` and `authenticated_upstream=pass`.
+The command must print `pass` for all six servers. This gate verifies report structure, client mode, authentication, spawn and capture evidence, encrypted-pack decryption, and revision matching. It does not replace agent review of local captures. Retail reports use `normal_session=pass`. The required path uses `cli_session=pass` and `authenticated_upstream=pass`.
 
 ## 5. Create the release
 
 Before tagging, confirm the candidate revision and validation mode. If product code, tools other than the release checker, workflows, configuration, generated files, or another non-approved path changed after testing, start again from step 2. For a docs-only delta, set `$runtimeRevision` to the exact revision whose binary produced the reports and run the equivalence gate. Review the allowlist output explicitly rather than assuming that a documentation commit is safe. Candidate reports live under the ignored `validation/local/` directory so they do not change the tested Git tree.
 
-Create `release-notes.md` from the reviewed version section in `CHANGELOG.md`. The release body must link back to the version section in the tagged `CHANGELOG.md` and to GitHub's compare view so users can inspect every commit included in the release. Use this shape and replace the placeholders with the actual version and GitHub heading anchor:
+### Release description template
 
-```markdown
+Use this format for every GitHub release. Draft the English body in `validation/local/release-notes.md` so it stays outside the tagged source. Use the reviewed version section of `CHANGELOG.md` and the evidence for this release. Follow the [project punctuation rules](../AGENTS.md#punctuation) in the description and generated validation prose.
+
+Replace every angle-bracket field with verified content. Keep the HTML details and summary tags. Use the actual GitHub heading anchor and the preceding published tag. Write a one-sentence overview and two to four short highlights about what users can do or what changed. Keep failures, retries and material limitations visible in Validation.
+
+````markdown
 # BedrockDebugProxy v<version>
 
-Please see the [changelog](https://github.com/NhanAZ/BedrockDebugProxy/blob/v<version>/CHANGELOG.md#<version-anchor>) for details.
+[Changelog](https://github.com/NhanAZ/BedrockDebugProxy/blob/v<version>/CHANGELOG.md#<version-anchor>) | [Changes since v<previous>](https://github.com/NhanAZ/BedrockDebugProxy/compare/v<previous>...v<version>)
 
-[View all commits in this release](https://github.com/NhanAZ/BedrockDebugProxy/compare/v<previous-version>...v<version>)
+**Minecraft Bedrock <bedrock-version>** · Protocol `<protocol-id>` · Windows x64
+
+<Overview sentence>
+
+## Highlights
+
+- <User-facing change>
+- <User-facing change>
+
+## Validation
+
+<Describe the client, server results, pack handling and session boundary.>
+
+<State limitations and any failed or repeated checks.>
+
+## Windows downloads
+
+- Proxy, viewer, and Golem MCP | [`bedrock-debug-proxy.exe`](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/bedrock-debug-proxy.exe) | [SHA-256](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/bedrock-debug-proxy.exe.sha256)
+- Pack import and collection | [`bedrock-pack-archive.exe`](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/bedrock-pack-archive.exe) | [SHA-256](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/bedrock-pack-archive.exe.sha256)
+
+The assets include six sanitized reports, the GPL-3.0-or-later license, and third-party notices. Keep captures, credentials, and extracted packs private.
+
+<details>
+<summary>Test coverage, build revisions, and SHA-256</summary>
+
+<Name the tested servers and distinguish protocol sessions from retail observations.>
+
+<Summarize automated checks, link the verified CI run and explain any inherited live evidence.>
+
+| Revision | Commit |
+| --- | --- |
+| Release tag | `<tag-commit>` |
+| Windows builds | `<build-commit>` |
+| Live tests | `<tested-revision>` |
+
+**bedrock-debug-proxy.exe**
+
+```text
+<proxy-sha256>
 ```
 
-Add the concise release summary, validation, scope, and asset notes below those links. When docs-only equivalence is used, identify both the candidate revision and the validated runtime revision. Keep the notes concise and exclude credentials, raw captures, private addresses, resource-pack keys, decrypted assets, and unsupported compatibility claims.
+**bedrock-pack-archive.exe**
+
+```text
+<archive-sha256>
+```
+
+</details>
+````
+
+Check the compatibility line against the stamped binary. Read each executable's build revision with `go version -m` and compare it with the tag commit and each report's `tested_revision`. Use full commit IDs. Combine rows only when the revisions match. Split the builds if they differ. For documentation-only equivalence, identify the tested runtime and explain why its reports apply.
+
+Use the exact asset filenames and one lowercase 64-digit SHA-256 per binary. Match each digest to its checksum file. Preview the rendered Markdown before publication. Check headings, links, the expanded table, the report count and the absence of template fields or private data. Never copy counts, revisions or compatibility claims from a previous release.
+
+### Tag and publish
 
 ```powershell
 $revision = (git rev-parse HEAD).Trim()
@@ -164,7 +219,7 @@ git push origin "v$version"
 
 Use a signed annotated tag when signing is configured. If it is not configured, stop and make an explicit maintainer decision before using an unsigned annotated tag.
 
-Build the companion from the same clean checkout with `go build -trimpath -o bin/bedrock-pack-archive.exe ./cmd/bedrock-pack-archive`. Run its [stamped producer checks](../cmd/bedrock-pack-archive/README.md#compatibility-checks). Include both Windows executables and a SHA-256 file per binary. Verify the dependency license inventory covers both. For the proxy, create a checksum and third-party license bundle, then create the GitHub release from that exact tag. In docs-only mode, the sanitized reports come from `$validationRevision` and the notes must state that live evidence was inherited from `$runtimeRevision`; do not describe the candidate binary as having been run in those sessions. Include concise release notes, the supported Bedrock and protocol version, important limitations, automated check status, the six-server validation result, the candidate binary and checksum, the project license and notices, the generated dependency license bundle, and the sanitized JSON reports as small release assets. Do not attach raw captures or captured third-party content.
+Build the companion from the same clean checkout with `go build -trimpath -o bin/bedrock-pack-archive.exe ./cmd/bedrock-pack-archive`. Run its [stamped producer checks](../cmd/bedrock-pack-archive/README.md#compatibility-checks). Include both Windows executables and a SHA-256 file per binary. Verify the dependency license inventory covers both. For the proxy, create a checksum and third-party license bundle, then create the GitHub release from that exact tag. In docs-only mode, the sanitized reports come from `$validationRevision` and the notes must state that live evidence was inherited from `$runtimeRevision`. Do not describe the candidate binary as having been run in those sessions. Include concise release notes, the supported Bedrock and protocol version, important limitations, automated check status, the six-server validation result, the candidate binary and checksum, the project license and notices, the generated dependency license bundle, and the sanitized JSON reports as small release assets. Do not attach raw captures or captured third-party content.
 
 ```powershell
 $binary = (Resolve-Path .\bin\bedrock-debug-proxy.exe).Path
@@ -193,7 +248,7 @@ gh release create "v$version" `
     @releaseAssets `
     --repo NhanAZ/BedrockDebugProxy `
     --title "BedrockDebugProxy v$version" `
-    --notes-file .\release-notes.md
+    --notes-file .\validation\local\release-notes.md
 ```
 
 The release notes file must be reviewed and must not contain credentials, server addresses that are meant to remain private, captured payloads, or claims that live validation proves universal compatibility.
@@ -202,9 +257,10 @@ The release notes file must be reviewed and must not contain credentials, server
 
 1. Confirm the GitHub release points to the intended tag and commit.
 2. Download the published binary or build from the tag and run `version`.
-3. Confirm checksums and attached validation reports are present.
-4. Confirm the README quick start matches the released CLI.
-5. Record any external outage, known limitation, or pending compatibility investigation in the release notes instead of silently omitting it.
+3. Compare the published body from `gh release view "v$version" --repo NhanAZ/BedrockDebugProxy --json body --jq .body` with the reviewed Markdown, allowing only line-ending differences. Inspect the rendered page and expand the technical details.
+4. Follow the changelog, comparison, CI and download links. Confirm both downloaded executables match the published SHA-256 values and checksum files. Verify the sanitized reports and license assets.
+5. Confirm the README quick start matches the released CLI.
+6. Record any external outage, known limitation, or pending compatibility investigation in the release notes instead of silently omitting it.
 
 A release is not complete until the published tag, binary metadata, reports, release notes, private handoff, and cleanup identify the candidate revision and, when docs-only equivalence is used, the separately stated validated runtime revision.
 

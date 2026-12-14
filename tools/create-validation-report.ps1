@@ -269,8 +269,8 @@ try {
         manual_checks_passed = $manualChecksPassed
         result = $Result
         limitations = @(
-            "This report contains derived counts and manual checks, not raw packet evidence"
-            "Capture limitation text is omitted because it may contain sensitive identifiers; review the local capture before accepting the result"
+            "This report summarizes counts and manual checks. It excludes raw packet data."
+            "This report omits the text of capture limitations because it may contain sensitive identifiers. Review the local capture before accepting the result."
         )
     }
 

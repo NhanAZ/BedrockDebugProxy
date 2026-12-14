@@ -40,6 +40,10 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 - Search viewer byte previews by hex, UTF-8 or offset, step through matches and inspect numeric values in either byte order.
 - Filter captured events by packet ID, connection, elapsed time, size, decoded field or blob content. Use `inspect` for interval statistics, compact summaries, text, CSV, exact blob bytes and Wireshark Upper PDU PCAPNG output.
 
+### Changed
+
+- Standardize GitHub release descriptions and clarify how sanitized validation reports omit sensitive capture details.
+
 ### Fixed
 
 - Recognize empty LevelChunk borders so world reports and saves no longer flag them as unknown bytes.

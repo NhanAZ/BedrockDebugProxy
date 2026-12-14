@@ -1,0 +1,5 @@
+# AUDIT-0324 - Standardize GitHub release descriptions and validation prose
+
+Use the published v0.7.0 layout for future releases. AGENTS.md defines punctuation defaults and links to the template in docs/releasing.md. The guide keeps the draft outside the tracked source and requires comparison with the rendered release, build revisions and checksums. Align docs/validation.md and the changelog. The report generator changes only two explanatory strings. The validation schema, acceptance checks, redaction and historical reports are unchanged.
+
+Compared the template headings, expandable section, revision table and four asset URLs with the published release. Checked punctuation and local anchors. The existing synthetic PowerShell report test now verifies complete limitation sentences and the reminder to review the local capture. Formatting, tools/quality.ps1 -Race and Git whitespace checks passed. No live session or new release was needed. Actual counts, hashes and revision equivalence require verification at each release.
