@@ -14,6 +14,12 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0194 - Account for an empty LevelChunk border
+
+The world report and embedded save report counted one unknown byte per complete column when the border count was zero and no block actor followed. The biome reader originally left every suffix opaque. The actor reader inherited that behavior for a marker by itself.
+
+Accept the standalone zero only at the known column boundary. Keep nonzero markers, unknown suffixes and malformed actor evidence visible. The [world save study](research/world-save.md) identifies Dragonfly's inline and cached writers. Both synthetic regression cases failed before the change and passed afterward. See [AUDIT-0319](audits/AUDIT-0319-empty-column-border.md). Raw capture bytes are unchanged.
+
 ### FIX-0192 - Size viewer filters to the stream panel
 
 - Symptom: on a wide desktop window, narrowing the resizable event stream panel clipped the Channel filter value at the panel edge.

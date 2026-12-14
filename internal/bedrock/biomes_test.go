@@ -70,12 +70,30 @@ func TestWorldCachedBiomesAndBlockEntityTail(t *testing.T) {
 	if err := w.Write(&out); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"biome_sections":8`, `"unparsed_tails":[{"sequence":2,"bytes":1},{"sequence":3,"bytes":3}]`, `"cache_sequence":5`, `"runs":[[0,4096,6,3]]`, `"kind":"world.biomes"`, `"section":[0,7,0],"sequence":2,"cache_sequence":4,"client_biome_update":false,"repeated":true,"runs":[[0,4096,7]]`} {
+	for _, want := range []string{`"biome_sections":8`, `"unparsed_tails":[{"sequence":3,"bytes":3}]`, `"cache_sequence":5`, `"runs":[[0,4096,6,3]]`, `"kind":"world.biomes"`, `"section":[0,7,0],"sequence":2,"cache_sequence":4,"client_biome_update":false,"repeated":true,"runs":[[0,4096,7]]`} {
 		if !strings.Contains(out.String(), want) {
 			t.Fatalf("missing %s in %s", want, out.String())
 		}
 	}
 }
+func TestWorldColumnBorderMarker(t *testing.T) {
+	for _, suffix := range [][]byte{{0}, {1}, {0, 7}} {
+		w := biomeTestWorld(t)
+		data := append([]byte{1, 14}, bytes.Repeat([]byte{255}, 7)...)
+		err := w.column(worldInput{sequence: 2}, &packet.LevelChunk{Dimension: 1, RawPayload: append(data, suffix...)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if bytes.Equal(suffix, []byte{0}) {
+			if len(w.tails) != 0 {
+				t.Fatalf("empty border reported as an unknown tail: %v", w.tails)
+			}
+		} else if len(w.tails) != 1 || w.tails[0].Bytes != len(suffix) {
+			t.Fatalf("lost unknown suffix %x: %v", suffix, w.tails)
+		}
+	}
+}
+
 func FuzzWorldBiomes(f *testing.F) {
 	f.Add([]byte{1, 8, 255, 255, 255, 255, 255, 255, 255})
 	f.Add([]byte{255})

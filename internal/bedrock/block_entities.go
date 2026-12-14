@@ -69,7 +69,10 @@ func (w *World) actorTail(r *bytes.Reader, in worldInput, dim int32, section *se
 	original := r.Len()
 	if column != nil {
 		marker, _ := r.ReadByte()
-		if marker != 0 || r.Len() == 0 {
+		if marker == 0 && r.Len() == 0 {
+			return
+		}
+		if marker != 0 {
 			w.tail(in, original)
 			return
 		}

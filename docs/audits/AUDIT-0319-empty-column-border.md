@@ -1,0 +1,7 @@
+# AUDIT-0319 - Recognize an empty LevelChunk border
+
+[FIX-0194](../fix-history.md#fix-0194---account-for-an-empty-levelchunk-border) corrects world.summary and the embedded MCWORLD report. The Bedrock actor reader recognizes a standalone zero border count after a complete inline biome column or in the separate payload of a cached column. The [reviewed Dragonfly implementation](../research/world-save.md) writes this byte even with no actors. Preserve other unknown suffixes and original capture bytes. No dependency, capture schema, viewer, importer or network change.
+
+Both inline and cache regressions failed before the fix. Focused tests, formatting, tools/quality.ps1 -Race and whitespace checks passed. FuzzWorldBiomes ran 172763 executions. The synthetic indexed Golem courtyard and its hashed equivalent produced identical LevelDB files and level metadata. The reports distinguish hash mode with no unexplained tails. Independent Dragonfly readback matched both layers, biomes and the named chest, including a column with inline actor NBT in the hashed case.
+
+Repeat the loopback export and compare both encodings with the stamped binary. A live controlled server check should include columns with and without block actors and compare the suffix counts to LevelChunk bodies. Retain anomalous data privately. Nonempty border content remains opaque. No retail import, public server, CI or release validation.
