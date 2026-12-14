@@ -49,7 +49,7 @@ func readBiome(r *bytes.Reader, previous *[sectionVolume]uint32) (*[sectionVolum
 func (w *World) columnBiomes(in worldInput, p *packet.LevelChunk, r *bytes.Reader) error {
 	var cache uint64
 	if p.CacheEnabled {
-		w.tail(in, r.Len())
+		w.actorTail(r, in, p.Dimension, nil, &p.Position)
 		var err error
 		r, cache, err = w.cached(in, p.BlobHashes[p.SubChunkCount])
 		if err != nil {
@@ -84,7 +84,11 @@ func (w *World) columnBiomes(in worldInput, p *packet.LevelChunk, r *bytes.Reade
 		layers = append(layers, biomeState{ids, in.sequence, cache, p.ClientBiomeUpdate, ids == last})
 		last = ids
 	}
-	w.tail(in, r.Len())
+	if cache == 0 {
+		w.actorTail(r, in, p.Dimension, nil, &p.Position)
+	} else {
+		w.tail(in, r.Len())
+	}
 	for y := low; y < low+count; y++ {
 		k := sectionKey{in.flow, p.Dimension, [3]int32{p.Position[0], y, p.Position[1]}}
 		if _, ok := w.biomes[k]; !ok {

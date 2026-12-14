@@ -19,6 +19,7 @@ import (
 )
 
 type inspectOptions struct {
+	palette                           string
 	kind, name, direction, channel    string
 	connection, stage, status, format string
 	excluded                          map[string]bool
@@ -146,6 +147,7 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		o.fields = append(o.fields, field)
 		return nil
 	})
+	f.StringVar(&o.palette, "block-palette", "", "local network NBT block states for --format world")
 	f.StringVar(&o.format, "format", "jsonl", "jsonl, summary, text, csv, stats, fields (direct and nested wire offsets), frames (RakNet message reassembly), world (observed block layers and biomes, check summary issues), maps (native server map updates with PNG coverage), raw (requires --sequence) or pcapng (requires --kind packet.raw, transport.payload or transport.datagram)")
 	f.Func("interval", "positive duration for stats time buckets, for example 1s", func(value string) error {
 		d, err := time.ParseDuration(value)
@@ -170,6 +172,9 @@ func (o inspectOptions) validate() error {
 	}
 	if o.interval != 0 && o.format != "stats" {
 		return errors.New("--interval requires --format stats")
+	}
+	if o.palette != "" && o.format != "world" {
+		return errors.New("--block-palette requires --format world")
 	}
 	switch o.format {
 	case "jsonl", "summary", "text", "csv", "stats", "maps", "fields", "frames", "world":
@@ -356,6 +361,19 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer) error {
 		output.world, err = bedrock.NewWorld(verification.Manifest)
 		if err != nil {
 			return err
+		}
+		if o.palette != "" {
+			file, err := os.Open(o.palette)
+			if err != nil {
+				return err
+			}
+			defer func() { _ = file.Close() }()
+			if info, err := file.Stat(); err != nil || !info.Mode().IsRegular() {
+				return errors.New("block palette must be a regular file")
+			}
+			if err := output.world.ReadBlockPalette(file); err != nil {
+				return err
+			}
 		}
 	}
 	if o.format == "maps" {

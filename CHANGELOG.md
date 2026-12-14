@@ -8,6 +8,8 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Added
 
+- Resolve indexed and hashed block states with `inspect --format world --block-palette FILE`. Inspect block entities from chunks and updates as JSON and typed little-endian NBT.
+
 - Explain empty frame and world selections on stderr while keeping the JSON Lines stream machine-readable.
 
 - Decode inline and cached biome columns in `inspect --format world` for the Overworld, Nether and End. Resolve cached block sections even when a separate payload accompanies the hash.

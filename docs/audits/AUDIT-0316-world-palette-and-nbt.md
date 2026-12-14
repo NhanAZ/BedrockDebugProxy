@@ -1,0 +1,7 @@
+# AUDIT-0316 - Resolve captured block states and preserve block entity NBT
+
+The [world save study](../research/world-save.md) explains the gap after the initial world view. Extend internal/bedrock and inspect world output with optional local network NBT palettes, per-flow StartGame modes, coordinate-checked actors, bounded typed conversion, CLI help, regression tests and documentation. No capture schema, transport, importer, viewer or dependency change. No copied code or bundled states.
+
+The section, actor lifecycle, help and palette tests, formatting, tools/quality.ps1 -Race and staged whitespace checks passed. The NBT fuzzer ran 393148 executions in 20 seconds. A separate Dragonfly 1.26.70 registry produced 25047 indexed and 25047 hashed expectations. Every name and property map matched. A local Golem session reached spawn and recorded 48 block sections, 48 biome sections and a chest updated by BlockActorData at a negative coordinate. TShark compared all 91 datagrams. No authenticated public server, retail rendering, CI or release check.
+
+For a controlled live check compare the named chest before and after a block replacement. Preserve the closed capture and palette digest privately if fields disagree. Indexed custom registries and ambiguous hashes are intentionally unresolved. The name mapping depends on the operator selecting a matching file. Command execution and game-side changes are outside this offline reader.
