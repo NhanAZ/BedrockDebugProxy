@@ -1,9 +1,9 @@
-# Go network-client Golem
+# Golem network client
 
-`golem network` is the Go network client for agent-controlled Bedrock server
-scenarios. It uses the pinned gophertunnel and go-raknet implementations already
-used by BedrockDebugProxy. It does not open Minecraft for Windows and it does
-not use the PHP GolemAgent plugin.
+`golem network` joins a Bedrock server directly. You can enter requests in a
+terminal, pipe JSON Lines from a program or run a scenario file. The client
+uses the same pinned gophertunnel and go-raknet implementations as the proxy.
+It runs without a game installation or server plugins.
 
 The client resolves a literal `HOST:PORT` or an `experience:NAME` selector,
 authenticates when requested, completes the upstream login and resource-pack
@@ -37,7 +37,13 @@ and adds live capture queries. Its fixed server mode requires an explicit
 
 ## Command
 
-For a short spawn check, use [the one-line scenario](../README.md#connect-without-a-game-client). For a longer investigation, create a private scenario file and choose new output paths. The example below assumes a repository checkout and a stamped executable.
+For an interactive session, choose an authorized `HOST:PORT` or `experience:NAME` and a new private capture directory. Use `login NAME` first for device authentication.
+
+```powershell
+.\bin\bedrock-debug-proxy.exe golem network --server "<TARGET>" --capture .\captures\interactive --follow-transfers=false
+```
+
+After the `connect` response, enter `{"op":"report"}` to inspect the session. Wait for the response before sending the next request. Finish with `{"op":"quit"}`. For a scripted spawn check, see [the one-line scenario](../README.md#connect-without-a-game-client).
 
 | Option | Effect |
 | --- | --- |
@@ -49,6 +55,8 @@ For a short spawn check, use [the one-line scenario](../README.md#connect-withou
 | `--capture DIR` | Saves the packet stream. Required for `--raknet-datagrams` and `--decrypt-resource-packs`. |
 | `--report FILE` | Saves a private summary with server text and forms. It cannot replace the capture. |
 | `--validation-report FILE` | Invokes the repository report generator. Requires `--capture` and `--server-label`. |
+
+For a file-based investigation, create a private scenario file and choose new output paths. This example uses Enchanted to illustrate a named Experience. The optional validation report requires a repository checkout and a stamped executable.
 
 ```powershell
 .\bin\bedrock-debug-proxy.exe golem network `
@@ -79,9 +87,12 @@ After a successful connection the command writes a `connect` response,
 then opens the scenario input. Check the file path before starting the
 command. A missing input file can fail after login and spawn. Read the
 JSON responses for executed operations and check the process exit code.
-Blank lines are ignored. Unknown fields,
-oversized fields, invalid JSON, and unsupported operations fail before the
-operation is executed.
+Blank lines are ignored. The client rejects unknown fields, oversized fields,
+invalid JSON and unsupported operations before executing the request.
+
+The example below assumes a test server that sends two successive forms.
+Check the actual form and button indexes on your server before running it.
+A session without forms can use `report` and `quit` alone.
 
 ```jsonl
 {"op":"wait_form","id":"hub"}
@@ -125,9 +136,11 @@ When `--capture` is provided, the command writes the canonical
 `bedrockdebugproxy.capture.v1` directory. It retains post-transport Bedrock
 packet payloads and decoded packet views in both directions, connection and
 spawn lifecycle evidence, bounded GameData, and resource-pack archives. Add
-`--decrypt-resource-packs` for release work so encrypted offers also produce
-the derived plaintext archive and `contents.json` evidence. The original
-encrypted archive remains the authoritative local evidence.
+`--decrypt-resource-packs` to derive a plaintext archive and `contents.json`
+from supported encrypted offers using keys supplied on that connection.
+The original encrypted archive remains the authoritative local evidence.
+[Release validation](validation.md) requires this option and successful
+decryption of every encrypted offer.
 
 Run `--validation-report` from the repository root with `pwsh` on the path. It invokes
 `tools/create-validation-report.ps1` after the capture closes. The command

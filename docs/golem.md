@@ -1,14 +1,21 @@
-# Golem CLI for plugin development
+# Golem CLI for server-side player simulation
 
-Use `golem --data` to drive server-side players through the Golem and GolemAgent plugins. This guide covers installation, operations, assertions and trusted PHP scripts. For a direct Bedrock connection use [Golem network](golem-network.md). For interactive packet queries, network actions or simulation from a trusted host use [Golem MCP](golem-mcp.md).
+Use `golem --data` to simulate one or more players on a disposable server. You can test gameplay rules, permissions, commands, forms, inventory transactions and interactions with the world. Tests can exercise built-in server behavior, plugins or both.
 
-The PHP player runs inside the server. Its journal records simulation results and cannot establish a successful network login or spawn. [Release validation](validation.md) uses the Go protocol client.
+- [Control players interactively](#interactive-agent-control) and choose actions from the observed state.
+- [Configure personalities and autonomy](#personalities-and-autonomy) to observe several players acting independently.
+- [Run repeatable scenarios](#scenarios-and-assertions) and check outcomes with `assert` or `waitFor`.
+- [Subscribe to events](#events-and-plugin-specific-tests) to see which actions reached the server and whether handlers cancelled them.
+
+Simulated players run inside the server. Their [journal](#evidence-and-limits) records actions and results. Use [Golem network](golem-network.md) to observe a Bedrock connection, login and spawn. [Release validation](validation.md) uses the Go protocol client.
 
 This is an administrative development tool. Use a disposable server and world. The companion can change player permissions, inventories, blocks and plugin state. Anyone who can write its data directory can control these simulated players and run trusted PHP tests with plugin-level authority. Keep that directory private. Normal proxy commands do not enable this facility.
 
-MCP simulation mode exposes `simulate` and excludes PHP script execution.
+[Golem MCP](golem-mcp.md) in simulation mode exposes `simulate` and excludes PHP script execution.
 
 ## Installation
+
+Choose a test server that can load both plugins. The instructions below describe the Golem runtime patch for PocketMine-MP and Axolotl-PM. Check the plugin versions and run `capabilities` before relying on a particular action.
 
 Use the PHP binary required by your server and install the standalone
 [GolemAgent plugin](https://github.com/NhanAZ-Plugins/GolemAgent) alongside the
@@ -52,11 +59,11 @@ Player names are case insensitive. Names belonging to online players, saved play
 bedrock-debug-proxy golem --data DIRECTORY [--request JSON | --input FILE] [--timeout 30s]
 ```
 
-Input defaults to stdin. `--request` supplies one JSON object. `--input` supplies a JSON Lines scenario. They are mutually exclusive. Blank lines are ignored. A scenario stops on the first failed response. Exit 0 means all submitted requests succeeded, exit 1 means a runtime, transport or assertion failure, and exit 2 means invalid CLI or JSON input. Successful action delivery alone does not establish plugin correctness. Use assertions on effects.
+Input defaults to stdin. `--request` supplies one JSON object. `--input` supplies a JSON Lines scenario. They are mutually exclusive. Blank lines are ignored. A scenario stops on the first failed response. Exit 0 means all submitted requests succeeded, exit 1 means a runtime, transport or assertion failure, and exit 2 means invalid CLI or JSON input. Check the resulting server state with assertions. A request can succeed even when a handler cancels the underlying interaction.
 
 Each request has `op`, optional `id`, optional `player`, and an `args` object. Unknown top-level fields and action arguments fail. `capabilities` returns the exact action and argument catalog from the running server. Numeric booleans and string numbers are not coerced into typed arguments.
 
-Each response contains schema `bedrockdebugproxy.golem.v1`, boot identity, transport request UUID, caller ID, `ok`, server `tick`, and either `result` or `error`. Stdout contains only these JSON responses. CLI diagnostics go to stderr. The optional ID is for caller correlation. Each transport request gets a separate generated UUID even when caller IDs repeat.
+Each response contains schema `bedrockdebugproxy.golem.v1`, boot identity, transport request UUID, caller ID, `ok`, server `tick`, and either `result` or `error`. Stdout contains only these JSON responses. CLI diagnostics go to stderr. Use the optional ID to correlate requests and responses. The CLI generates a fresh transport UUID for each request and uses it as the caller ID when none is supplied.
 
 The per-request wall-clock timeout defaults to 30 seconds and must be greater than zero and at most 10 minutes. Tick-based waits advance with the server scheduler and do not block the main thread. Requests are claimed once and never retried automatically. Expired, cancelled or previous-boot requests do not execute. An active timeout resets simulated players and cancels its coroutine. Effects already performed in the world or other plugins are not rolled back. A later completion cannot complete another request.
 
@@ -64,7 +71,7 @@ Only one request runs at a time. Multiple CLI processes may enqueue requests, bu
 
 ## Actions
 
-All player actions require `player`. `capabilities` lists optional argument names. Core families are:
+Use `args.name` to spawn a player and `player` to target an existing player. Session operations such as `list` and `reset` apply across the simulation. Check `capabilities` for the arguments of each action.
 
 | Family | Actions and arguments |
 | --- | --- |
@@ -138,10 +145,20 @@ The same profile, seed, trait overrides and sequence of observations produce the
 
 Scenarios are optional. Use [interactive control](#interactive-agent-control) to choose each action after observing the server.
 
-Save a scenario as `scenario.jsonl` and use `--input scenario.jsonl`. This example runs a plugin's menu command and confirms its observable reply. Adapt the command and expected text to your plugin.
+Save a scenario as `scenario.jsonl` and run it with `--input scenario.jsonl`. Start with a dedicated test session because `reset` disconnects all players owned by the companion.
 
-The companion repository includes `examples/basic.jsonl`, which uses only
-built-in server behavior and cleans up its two simulated players.
+This example inspects two players using built-in server operations. It requires no additional gameplay plugin. The companion repository also includes a two-player example in `examples/basic.jsonl`.
+
+```jsonl
+{"op":"spawn","args":{"name":"Scout"}}
+{"op":"spawn","args":{"name":"Builder"}}
+{"op":"list"}
+{"op":"position","player":"Scout"}
+{"op":"inventory","player":"Builder"}
+{"op":"reset"}
+```
+
+For a test with assertions, the following example opens a plugin menu and checks the response. Adapt the command, button and expected text to the installed plugin.
 
 ```jsonl
 {"id":"join","op":"spawn","args":{"name":"AgentOne"}}

@@ -37,7 +37,7 @@ These six targets are the required release matrix. Use the exact selector with t
 | Enchanted | `experience:Enchanted [Skyblock]` | `play.enchanted.gg:19132` | Creator Experience |
 | CubeCraft | `experience:CubeCraft` | `play.cubecraft.net:19132` | Featured server |
 
-For release validation, follow [`validation.md`](validation.md) and [`releasing.md`](releasing.md). Use Go `golem network` for the authenticated public-server protocol client, and use a concrete loopback address when testing the proxy listener's `--follow-transfers` behavior. A retail client is not required. Use the PHP Golem simulation only for disposable local server/plugin scenarios. Do not place raw addresses, credentials, or captures in sanitized reports.
+For release validation, follow [`validation.md`](validation.md) and [`releasing.md`](releasing.md). Use Go `golem network` for the authenticated public-server protocol client, and use a concrete loopback address when testing the proxy listener's `--follow-transfers` behavior. A retail client is not required. Run [player simulations](golem.md) only on disposable local servers. Do not place raw addresses, credentials, or captures in sanitized reports.
 
 Enchanted sends a form automatically when the player joins. For the release baseline, capture the form, complete Hub packs, reach spawn, and close immediately without submitting a choice. When acquiring child packs, treat the form as runtime data and inventory its current entries instead of assuming fixed names or order. Classify each entry as an available child, a maintenance or unavailable item, a navigation item, or an informational/status item.
 

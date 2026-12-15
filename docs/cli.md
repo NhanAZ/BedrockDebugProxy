@@ -2,20 +2,20 @@
 
 Run `bedrock-debug-proxy version` to identify the build and protocol. Use `help` for the command list, `help COMMAND` for a specific command and `help golem network` or `help golem mcp` for the nested clients. Put flags before positional paths. Quote selectors and paths containing spaces.
 
-## Choose a producer
+## Choose a connection or input
 
 | Command | Connection and input | Capture | Server transfers |
 | --- | --- | --- | --- |
 | `run --upstream TARGET` | A Bedrock client connects to the local listener. The proxy opens its own upstream connection. | Automatic | Off by default. `--follow-transfers` rewrites the destination to the reachable listener. |
 | `run --upstream TARGET --packs-only` | Direct login and pack exchange. Stops before spawn. | Automatic | Unsupported |
-| [`golem network --server TARGET`](golem-network.md) | Direct protocol client. Reads JSON Lines after spawn. | Only with `--capture DIR` | On by default. Use `--follow-transfers=false` to stay on the initial server. |
+| [`golem network --server TARGET`](golem-network.md) | Direct protocol client. Enter requests on stdin or use `--input FILE` after preparing a scenario. | Only with `--capture DIR` | On by default. Use `--follow-transfers=false` to stay on the initial server. |
 | [`golem mcp --server TARGET`](golem-mcp.md) | Direct client after the host calls `connect_server`. | Automatic | Off by default. `--follow-transfers` opts in. |
-| [`golem --data DIR`](golem.md) | Sends requests to a disposable server's PHP GolemAgent mailbox. Use `--request JSON` or `--input FILE`. | Plugin journal only | No network client |
+| [`golem --data DIR`](golem.md) | Control simulated players on a disposable server with Golem and GolemAgent. Use stdin, `--request JSON` or `--input FILE`. | Simulation journal | No network client |
 | [`import proxypass INPUT NEW_DIR` or `import pcap2 INPUT NEW_DIR`](analysis-and-export.md#offline-import) | Reads ProxyPass v1 JSON Lines or bedrocktool BTCP v4/v5 locally. The parent must exist. | New session including the entire source file | No connection |
 
 `TARGET` accepts `HOST:PORT` or `experience:<exact name>`. A followed transfer lets the server select a later destination. Check the server rules and keep captures private.
 
-For a read-only MCP host, use `golem mcp --capture DIR` without `--server`. With both flags, `DIR` is a **new output**. With `--data DIR`, the host can administer a simulation. See [MCP permissions](golem-mcp.md#query-tools-and-privacy) before granting access.
+For a read-only MCP host, use `golem mcp --capture DIR` without `--server`. With both flags, `DIR` is a **new output**. With `golem mcp --data DIR`, the host can control simulated players and inspect server state through `simulate`. Trusted PHP scripts require the local simulation CLI. See [MCP permissions](golem-mcp.md#query-tools-and-privacy) before granting access.
 
 ## Proxy options
 
@@ -41,7 +41,7 @@ For a read-only MCP host, use `golem mcp --capture DIR` without `--server`. With
 
 ### Accounts
 
-Use `login [--max-age 7d] [NAME]` to add or refresh a local account. Run `accounts` to see the current selection and `use NAME` to switch it. `rename OLD NEW` preserves the cache and its policy. `logout [NAME]` removes a local cache. Labels are operator supplied. See [authentication](authentication.md) for prompts, token storage and expiry.
+Use `login [--max-age 7d] [NAME]` to add or refresh a local account. Run `accounts` to see the current selection and `use NAME` to switch the default for `run`, `golem network` and `golem mcp --server` with `--auth device`. `rename OLD NEW` preserves the cache and its policy. `logout [NAME]` removes a local cache. Labels are operator supplied. See [authentication](authentication.md#local-cache-age) for the scope of the local cache age policy.
 
 ## Read a session
 

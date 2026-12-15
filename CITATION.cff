@@ -8,7 +8,9 @@ repository-code: "https://github.com/NhanAZ/BedrockDebugProxy"
 abstract: >-
   BedrockDebugProxy records Minecraft Bedrock traffic as ordered events and
   content-addressed blobs. It provides a local packet viewer, a command-line
-  analyzer, read-only capture queries over MCP and partial world reconstruction.
+  analyzer and partial world reconstruction. Golem supports direct network
+  sessions and server-side player simulation on compatible servers. MCP hosts
+  can query a capture, control a network client or drive a simulation.
 license: GPL-3.0-or-later
 keywords:
   - Minecraft Bedrock

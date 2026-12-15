@@ -22,9 +22,9 @@ const (
 
 var accountNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$`)
 
-// AccountStore manages the small local registry that selects the account used
-// by run. The legacy auth-token.json remains the default account so existing
-// installations continue to work without a migration prompt.
+// AccountStore manages the local account registry shared by the proxy and
+// Golem network clients. Existing installations can use the legacy
+// auth-token.json cache without a migration prompt.
 type AccountStore struct {
 	root         string
 	legacyPath   string
@@ -75,7 +75,7 @@ func newAccountStore(root string) *AccountStore {
 	}
 }
 
-// Default returns the account selected for ordinary proxy runs. When no
+// Default returns the account selected for device authentication. When no
 // registry exists, the legacy cache is treated as the default account.
 func (s *AccountStore) Default() (Account, error) {
 	registry, err := s.load()

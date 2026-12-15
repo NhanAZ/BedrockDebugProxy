@@ -996,16 +996,16 @@ func printUsage(writer io.Writer) {
 	_, _ = fmt.Fprintln(writer)
 	_, _ = fmt.Fprintln(writer, "Proxy")
 	_, _ = fmt.Fprintln(writer, "  run --upstream HOST:PORT|experience:NAME [options]  Start the observation proxy or capture packs only")
-	_, _ = fmt.Fprintln(writer, "  golem --data DIRECTORY [--request JSON | --input FILE]  Control optional server-side simulated players")
+	_, _ = fmt.Fprintln(writer, "  golem --data DIRECTORY [--request JSON | --input FILE]  Simulate players and automate server-side tests")
 	_, _ = fmt.Fprintln(writer, "  golem mcp --capture DIRECTORY | --server TARGET | --data DIRECTORY  Inspect packets or control Golem over MCP stdio")
-	_, _ = fmt.Fprintln(writer, "  golem network --server HOST:PORT|experience:NAME [options]  Join a Bedrock server with the Go network bot")
+	_, _ = fmt.Fprintln(writer, "  golem network --server HOST:PORT|experience:NAME [options]  Control a Bedrock client interactively or from a scenario file")
 	_, _ = fmt.Fprintln(writer, "    --raknet-datagrams                                  Capture private UDP payloads with run or golem network --capture")
 	_, _ = fmt.Fprintln(writer, "    --sync-each-event                                   Sync new blobs and events on the asynchronous writer during run")
 	_, _ = fmt.Fprintln(writer)
 	_, _ = fmt.Fprintln(writer, "Authentication accounts")
 	_, _ = fmt.Fprintln(writer, "  login [--max-age 7d] [ACCOUNT_NAME]                 Add or reauthenticate an account")
 	_, _ = fmt.Fprintln(writer, "  accounts                                             Show cached accounts and default")
-	_, _ = fmt.Fprintln(writer, "  use ACCOUNT_NAME                                     Select the default account")
+	_, _ = fmt.Fprintln(writer, "  use ACCOUNT_NAME                                     Select the default account for proxy and Golem connections")
 	_, _ = fmt.Fprintln(writer, "  rename OLD_ACCOUNT NEW_ACCOUNT                       Rename a local cache")
 	_, _ = fmt.Fprintln(writer, "  logout [ACCOUNT_NAME]                                Remove a local cache")
 	_, _ = fmt.Fprintln(writer, "  --max-age accepts whole seconds, such as 7d or 168h, or 0 for no local limit.")
@@ -1032,7 +1032,7 @@ func printCommandHelp(writer io.Writer, command string) bool {
 	switch command {
 	case "golem":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy golem --data DIRECTORY [--request JSON | --input FILE] [--timeout 30s]")
-		_, _ = fmt.Fprintln(writer, "Requires the optional Golem and GolemAgent plugins on a PocketMine-MP development server. DIRECTORY is GolemAgent's plugin data folder.")
+		_, _ = fmt.Fprintln(writer, "Simulate players and test server behavior on a disposable server that supports both Golem and GolemAgent. Set DIRECTORY to GolemAgent's plugin data folder.")
 		_, _ = fmt.Fprintln(writer, "Input defaults to JSON Lines on stdin. Output is one JSON response per request. Execution stops on the first failure. Exit codes are 0 success, 1 runtime/assertion failure, 2 invalid input.")
 		_, _ = fmt.Fprintln(writer, "Send {\"op\":\"capabilities\"} to discover actions. The timeout applies to each request and must be positive and at most 10m.")
 		_, _ = fmt.Fprintln(writer, "Keep stdin open to choose each next request after reading a response. move returns immediately, state observes progress, and stop cancels movement. Direct actions pause autonomy. personality and autonomy configure seeded behaviour.")
@@ -1043,7 +1043,7 @@ func printCommandHelp(writer io.Writer, command string) bool {
 	case "golem network", "golem-network":
 		_, _ = fmt.Fprintln(writer, "--raknet-datagrams requires --capture and retains private UDP socket traffic including pre-authentication bytes.")
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy golem network --server HOST:PORT|experience:NAME [options]")
-		_, _ = fmt.Fprintln(writer, "Join a Bedrock server through the Go protocol client, complete resource packs and spawn, then execute a bounded JSON Lines scenario.")
+		_, _ = fmt.Fprintln(writer, "Join a Bedrock server through the Go protocol client, complete resource packs and spawn, then read JSON Lines interactively from stdin or from a scenario file.")
 		_, _ = fmt.Fprintln(writer, "The network client records forms, text, transfers, packet counts, and bounded errors. --follow-transfers is enabled by default and preserves RakNet source identity when possible.")
 		_, _ = fmt.Fprintln(writer, "Use --capture to record raw and decoded packets. Add --decrypt-resource-packs for supported plaintext pack artifacts. Add --validation-report and --server-label to generate a bedrockdebugproxy.validation.v1 report after the session.")
 		_, _ = fmt.Fprintln(writer, "For release validation, quit immediately after spawn. The network report is supplemental. The closed capture must pass all automatic and review checks.")
@@ -1067,7 +1067,7 @@ func printCommandHelp(writer io.Writer, command string) bool {
 		_, _ = fmt.Fprintln(writer, "Show local account labels, cache state, token expiry, and the selected default.")
 	case "use":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy use ACCOUNT_NAME")
-		_, _ = fmt.Fprintln(writer, "Select an existing local account for future proxy runs.")
+		_, _ = fmt.Fprintln(writer, "Select the default account for --auth device in run, golem network and golem mcp --server.")
 	case "rename":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy rename OLD_ACCOUNT NEW_ACCOUNT")
 		_, _ = fmt.Fprintln(writer, "Move a local cache to a new label without reauthenticating or overwriting another cache.")

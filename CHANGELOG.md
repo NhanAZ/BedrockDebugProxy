@@ -8,6 +8,8 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Changed
 
+- Clarified how to simulate players, test server behavior and control Golem interactively. The guides and CLI help explain which clients share the default account.
+
 - Added a [command reference](docs/cli.md) and updated the workflow guides. CLI help now explains asynchronous disk writes and why a failed session can pass integrity checks and be exported.
 
 ## [0.8.0] - 2026-12-14

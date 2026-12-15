@@ -1,6 +1,8 @@
 # BedrockDebugProxy
 
-BedrockDebugProxy is a **Minecraft Bedrock packet capture and analysis tool** written in Go. Run it between a client and a server, connect headlessly with Golem, or import an existing packet file. Inspect the same session in a local web viewer, query it from an AI agent over MCP, or process ordered JSON Lines in a script.
+BedrockDebugProxy is a **Minecraft Bedrock packet capture and analysis tool** written in Go. Capture traffic through a proxy, connect directly with the Golem network client or import a packet file. Inspect a session in the local web viewer, query it over MCP or process ordered JSON Lines in a script.
+
+For server-side testing, use the optional [GolemAgent integration](#simulate-players-on-a-test-server) to control simulated players and check how the server responds.
 
 **Bedrock 1.26.70** · **Protocol 2259** · [Windows x64 downloads](https://github.com/NhanAZ/BedrockDebugProxy/releases/latest) · [Changelog](CHANGELOG.md) · [Build from source](#build-from-source)
 
@@ -16,14 +18,14 @@ BedrockDebugProxy is a **Minecraft Bedrock packet capture and analysis tool** wr
 | --- | --- |
 | Compare what a client and server exchange | [Run the proxy](#capture-traffic) and select a channel in the viewer. |
 | Check login and the offered resource packs | Use `run --packs-only`. It stops before spawn. |
-| Join a server from a script | [Golem network](#connect-without-a-game-client) reads JSON Lines after spawn. |
-| Let an agent inspect packets | [Golem MCP](#query-a-capture-with-an-ai-agent) can read an existing session or control a new network client. |
-| Test a PocketMine-MP plugin | [GolemAgent](docs/golem.md) simulates players on a disposable server through a private mailbox. |
+| Join a server without a game client | [Golem network](#connect-without-a-game-client) accepts interactive requests and scripted scenarios after spawn. |
+| Give an agent access over MCP | [Golem MCP](docs/golem-mcp.md) can [read a capture](#query-a-capture-with-an-ai-agent), control a network client or drive a server-side simulation. Choose one mode per process. |
+| Simulate players and automate server-side tests | [GolemAgent](#simulate-players-on-a-test-server) lets you test gameplay, permissions, inventories and plugin behavior on a compatible server. |
 | Work with files you already have | [Import ProxyPass or BTCP](#import-an-existing-packet-file), [inspect a session](#inspect-a-capture) or [index resource packs](#keep-or-extract-session-data). |
 
 ## Quick start
 
-Download `bedrock-debug-proxy.exe` and its `.sha256` file from the [same release](https://github.com/NhanAZ/BedrockDebugProxy/releases/latest). The executable includes the proxy, viewer and Golem. You only need `bedrock-pack-archive.exe` for the [pack archive workflows](cmd/bedrock-pack-archive/README.md).
+Download `bedrock-debug-proxy.exe` and its `.sha256` file from the [same release](https://github.com/NhanAZ/BedrockDebugProxy/releases/latest). The executable includes the proxy, viewer, Golem CLI and MCP server. Server-side simulation also requires two server plugins. You only need `bedrock-pack-archive.exe` for the [pack archive workflows](cmd/bedrock-pack-archive/README.md).
 
 Open PowerShell in the download directory. Compare the hash with the first value in the checksum file before running the binary. For a source build, open `bin` and run the version command only.
 
@@ -65,7 +67,20 @@ For login and resource packs alone, run `run --upstream "<UPSTREAM>" --auth devi
 '{"op":"quit"}' | .\bedrock-debug-proxy.exe golem network --server "<UPSTREAM>" --capture .\captures\join-test --follow-transfers=false
 ```
 
-This scenario closes immediately after spawn. The network CLI normally follows transfers. The example keeps the session on the initial server. The proxy and MCP client both require explicit opt-in to follow transfers. Without `--capture`, the network CLI still returns JSON responses but saves no packet capture.
+This scenario closes immediately after spawn. For [interactive control](docs/golem-network.md#command), start the command without piping in `quit` and enter one JSON request per line. For a saved scenario, use `--input FILE`.
+
+The network CLI normally follows transfers. The example keeps the session on the initial server. The proxy and MCP client both require explicit opt-in to follow transfers. Without `--capture`, the network CLI still returns JSON responses but saves no packet capture.
+
+### Simulate players on a test server
+
+Install [Golem and GolemAgent](docs/golem.md#installation) on a disposable server. Set `$data` to the private GolemAgent data directory and ask the running server which actions it supports.
+
+```powershell
+$data = "<GOLEMAGENT_DATA_DIRECTORY>"
+.\bedrock-debug-proxy.exe golem --data $data --request '{"op":"capabilities"}'
+```
+
+[Control players interactively](docs/golem.md#interactive-agent-control), configure [autonomous behavior](docs/golem.md#personalities-and-autonomy) or [run scenarios with assertions](docs/golem.md#scenarios-and-assertions). For example, you can compare what two players with different permissions can do and inspect the resulting events. The server records a simulation journal. Use the proxy or Golem network client when you need packet evidence.
 
 ## Inspect a capture
 
@@ -80,7 +95,7 @@ $capture = "<CAPTURE_DIRECTORY>"
 
 `verify` checks the stored evidence. **A failed connection can produce a valid capture.** Read `explain` for session milestones and limitations or use `analyze` for JSON. Check the exit code before processing results.
 
-Open **Exact filters** to narrow the stream by packet, direction, connection, hop or sequence. Use **Traffic** to jump from a peak to its first event. Bookmark two rows and open **Marked** to compare them. In **Blob Bytes**, select a supported field to highlight the bytes that encoded it. Use `view --live` while a capture is still open.
+Open **Exact filters** to narrow the stream by packet, direction, connection, hop or sequence. Use **Traffic** to jump from a peak to its first event. Bookmark two rows and open **Marked** to compare them. In **Blob Bytes**, select a supported field to highlight the bytes that encoded it. Use `view --live` to follow a proxy or Golem capture while it is being written.
 
 ### Which blocks changed?
 
@@ -201,7 +216,7 @@ Run `tools/format.ps1` and `tools/quality.ps1` before contributing. See [Contrib
 | Release compatibility | [Published builds and validation reports](https://github.com/NhanAZ/BedrockDebugProxy/releases), [validation scope](docs/validation.md) and [release workflow](docs/releasing.md) |
 | Protocol definitions | [Bedrock 1.26.70 evidence and known differences](docs/research/protocol-1.26.70.md) and [protocol update process](docs/protocol-updates.md) |
 | Capture storage and export | [Manifest, events and blobs](docs/capture-format.md), [analysis and export](docs/analysis-and-export.md) and [BedrockPackArchive](cmd/bedrock-pack-archive/README.md) |
-| Headless testing | [Network client](docs/golem-network.md), [Golem MCP](docs/golem-mcp.md) and [disposable plugin simulations](docs/golem.md) |
+| Automation and testing | [Network client](docs/golem-network.md), [Golem MCP](docs/golem-mcp.md) and [server-side player simulation](docs/golem.md) |
 
 To cite BedrockDebugProxy, use the [software citation](CITATION.cff) and link the release or commit you examined. For a claim about a field or command, link the relevant source file or guide at that revision. Protocol-client validation covers the tested connection and spawn flow. It does not establish retail rendering or gameplay.
 

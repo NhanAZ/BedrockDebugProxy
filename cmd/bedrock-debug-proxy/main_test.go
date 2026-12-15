@@ -135,7 +135,7 @@ func TestHelpGroupsCommands(t *testing.T) {
 		t.Fatalf("help code = %d, stderr = %s", code, stderr.String())
 	}
 	output := stdout.String()
-	for _, section := range []string{"Proxy", "Authentication accounts", "Capture inspection", "Information", "help [COMMAND]", "capture packs only", "--sync-each-event"} {
+	for _, section := range []string{"Proxy", "Authentication accounts", "Capture inspection", "Information", "help [COMMAND]", "capture packs only", "--sync-each-event", "Simulate players", "proxy and Golem"} {
 		if !strings.Contains(output, section) {
 			t.Fatalf("help output missing %q: %s", section, output)
 		}
@@ -157,6 +157,18 @@ func TestCommandHelpAndUnknownHelp(t *testing.T) {
 	}
 	if !strings.Contains(stderr.String(), "Unknown command") || !strings.Contains(stderr.String(), "Authentication accounts") {
 		t.Fatalf("unknown help stderr = %s", stderr.String())
+	}
+}
+
+func TestUseHelpListsDeviceAuthenticationClients(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"help", "use"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("use help code = %d, stderr = %s", code, stderr.String())
+	}
+	for _, expected := range []string{"--auth device", "run", "golem network", "golem mcp --server"} {
+		if !strings.Contains(stdout.String(), expected) {
+			t.Fatalf("use help missing %q: %s", expected, stdout.String())
+		}
 	}
 }
 

@@ -13,7 +13,7 @@ func TestGolemHelpAndInvalidInput(t *testing.T) {
 	if code := run([]string{"help", "golem"}, &out, &diagnostic); code != 0 {
 		t.Fatal(code)
 	}
-	for _, text := range []string{"--data", "--request", "--input", "--timeout", "stdin", "simulation", "capabilities", "move", "stop", "personality", "autonomy"} {
+	for _, text := range []string{"--data", "--request", "--input", "--timeout", "stdin", "simulation", "server behavior", "Golem and GolemAgent", "capabilities", "move", "stop", "personality", "autonomy"} {
 		if !strings.Contains(out.String(), text) {
 			t.Errorf("help lacks %q", text)
 		}
@@ -23,7 +23,7 @@ func TestGolemHelpAndInvalidInput(t *testing.T) {
 	if code := run([]string{"help", "golem-network"}, &out, &diagnostic); code != 0 {
 		t.Fatal(code)
 	}
-	for _, text := range []string{"--server", "--follow-transfers", "wait_form", "select_form", "stability", "supplemental"} {
+	for _, text := range []string{"--server", "--follow-transfers", "stdin", "scenario file", "wait_form", "select_form", "stability", "supplemental"} {
 		if !strings.Contains(out.String(), text) {
 			t.Errorf("network Golem help lacks %q", text)
 		}

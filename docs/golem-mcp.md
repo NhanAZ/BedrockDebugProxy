@@ -6,7 +6,7 @@ only. Local diagnostics, including paths and account names, go to stderr.
 
 ## Configure a host
 
-Build the CLI with `go build -o bin/bedrock-debug-proxy.exe ./cmd/bedrock-debug-proxy`.
+Use the [release executable or a local build](../README.md#quick-start).
 For a host using the `mcpServers` configuration format, adapt these absolute
 paths. The example targets a disposable local server with authentication
 disabled. No connection starts until the host calls `connect_server`.
@@ -32,7 +32,7 @@ different names. Tool arguments cannot select a different directory or server.
 | --- | --- |
 | `--capture DIRECTORY` | Read one existing live or finalized session, including [offline imports](analysis-and-export.md#offline-import). No network actions. |
 | `--server HOST:PORT` or `--server "experience:NAME"` | Connect the Go client once and query the resulting capture. A new session directory is generated under `--capture-root` (default `captures`). Use `--capture NEW_DIRECTORY` instead to choose an empty or missing destination. |
-| `--data DIRECTORY` | Only `simulate` is available. Use a disposable [GolemAgent](golem.md) mailbox. This grants administrative control over simulated players and plugin state. |
+| `--data DIRECTORY` | Only `simulate` is available. Use the private [GolemAgent mailbox](golem.md) on a disposable server. This grants administrative control over simulated players and can change the world and plugin state. |
 
 The capture and network modes expose `packet_info`, `packet_find`, `packet_get`, `packet_failures` and `packet_wait`. Network mode adds `connect_server`, `report`, `wait_form`, `current_form`, `select_form`, `submit_form`, `use_item`, `send_chat`, `chat_log` and `quit`.
 

@@ -35,7 +35,7 @@ Use local labels to manage accounts. The examples below are independent.
 # See the selected account and cache state.
 .\bin\bedrock-debug-proxy.exe accounts
 
-# Select the account used by future run commands.
+# Select the default account for proxy and Golem device authentication.
 .\bin\bedrock-debug-proxy.exe use TestAccount
 
 # Rename a legacy default cache without reauthenticating it.
@@ -64,7 +64,7 @@ An optional local maximum cache age can require device authentication again even
 .\bin\bedrock-debug-proxy.exe login --max-age 7d TestAccount
 ```
 
-The flag skips the prompt. Use a positive duration in whole seconds, such as `168h` or `7d`. Fractional seconds such as `500ms` or `1.5s` are rejected because the registry stores seconds. `none` and `0` remove the local limit. This setting does not change Microsoft's token lifetime. Microsoft controls access token and refresh token expiry, rotation, and revocation. The proxy applies the local policy when deciding whether to reuse the cache.
+The flag skips the prompt. Use a positive duration in whole seconds, such as `168h` or `7d`. Fractional seconds such as `500ms` or `1.5s` are rejected because the registry stores seconds. `none` and `0` remove the local limit. This setting does not change Microsoft's token lifetime. Microsoft controls access token and refresh token expiry, rotation, and revocation. `run` checks the local cache age before reusing the selected account. `golem network` and `golem mcp --server` share the account selection but do not apply this local age check.
 
 ## Storage and privacy
 
