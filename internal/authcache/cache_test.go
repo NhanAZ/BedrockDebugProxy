@@ -492,3 +492,83 @@ func TestNewSourceForceDeviceIgnoresExistingCache(t *testing.T) {
 		t.Fatalf("cached token = %#v, error = %v", cached, err)
 	}
 }
+
+func TestCachedOnlyNeverPrompts(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "auth-token.json")
+	factory := sourceFactory{
+		device: func(io.Writer) oauth2.TokenSource {
+			t.Fatal("unexpected interactive authentication")
+			return nil
+		},
+		refresh: func(*oauth2.Token, io.Writer) oauth2.TokenSource {
+			return errorTokenSource{err: errors.New("synthetic provider error")}
+		},
+	}
+	opts := Options{CachedOnly: true}
+	if _, err := newSourceWithOptions(path, io.Discard, factory, opts); err == nil {
+		t.Fatal("accepted missing cache")
+	}
+	if _, err := newSourceWithOptions(path, io.Discard, factory, Options{ForceDevice: true, CachedOnly: true}); err == nil {
+		t.Fatal("accepted conflicting policies")
+	}
+	if err := writeToken(path, &oauth2.Token{RefreshToken: "original"}); err != nil {
+		t.Fatal(err)
+	}
+	source, err := newSourceWithOptions(path, io.Discard, factory, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := source.Token(); err == nil || !strings.Contains(err.Error(), "login") || strings.Contains(err.Error(), "synthetic provider error") {
+		t.Fatalf("unexpected refresh error: %v", err)
+	}
+	if token, err := readToken(path); err != nil || token.RefreshToken != "original" {
+		t.Fatal("failed refresh changed the cache")
+	}
+	factory.refresh = func(*oauth2.Token, io.Writer) oauth2.TokenSource {
+		return oauth2.StaticTokenSource(&oauth2.Token{RefreshToken: "updated"})
+	}
+	source, err = newSourceWithOptions(path, io.Discard, factory, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := source.Token(); err != nil {
+		t.Fatal(err)
+	}
+	if token, err := readToken(path); err != nil || token.RefreshToken != "updated" {
+		t.Fatal("successful refresh was not persisted")
+	}
+}
+
+func TestAccountAgeBoundary(t *testing.T) {
+	store := newAccountStore(t.TempDir())
+	if account, err := store.Default(); err != nil || account.Name != "" || account.TokenPath != "" {
+		t.Fatal("empty registry selected an account")
+	}
+	if err := store.Upsert("Example", time.Hour, true); err != nil {
+		t.Fatal(err)
+	}
+	account, err := store.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := writeToken(account.TokenPath, &oauth2.Token{RefreshToken: "cached"}); err != nil {
+		t.Fatal(err)
+	}
+	account, err = store.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	end := account.CacheModified.Add(time.Hour)
+	if account.CacheExpired(end.Add(-time.Nanosecond)) || !account.CacheExpired(end) || !account.CacheExpired(end.Add(time.Second)) {
+		t.Fatal("expected expiration exactly at the local cache deadline")
+	}
+	for _, secs := range []string{"-1", "9223372037"} {
+		data := `{"version":1,"default":"example","accounts":{"example":{"max_cache_age_seconds":` + secs + `}}}`
+		if err := os.WriteFile(store.registryPath, []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := store.Default(); err == nil || !strings.Contains(err.Error(), "invalid local cache age") {
+			t.Fatalf("accepted invalid stored cache age %s: %v", secs, err)
+		}
+	}
+}

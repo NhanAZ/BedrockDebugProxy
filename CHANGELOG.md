@@ -6,8 +6,13 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Enforced the selected account's [local cache age](docs/authentication.md#local-cache-age) in Golem network and MCP sessions. A missing account now requires explicit setup. MCP lets you retry account setup before connecting and never starts interactive device login.
+
 ### Changed
 
+- `accounts` now shows the configured `--max-age` for limited accounts.
 - Clarified how to simulate players, test server behavior and control Golem interactively. The guides and CLI help explain which clients share the default account.
 
 - Added a [command reference](docs/cli.md) and updated the workflow guides. CLI help now explains asynchronous disk writes and why a failed session can pass integrity checks and be exported.

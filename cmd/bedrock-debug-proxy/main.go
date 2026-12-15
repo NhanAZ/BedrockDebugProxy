@@ -346,6 +346,9 @@ func runAccounts(args []string, stdout, stderr io.Writer) int {
 			marker = "*"
 		}
 		line := fmt.Sprintf("%s %s - %s", marker, account.Name, account.CacheState)
+		if account.MaxCacheAge > 0 {
+			line += ", --max-age " + account.MaxCacheAge.String()
+		}
 		if !account.CacheExpires.IsZero() {
 			line += ", local cache until " + account.CacheExpires.Local().Format(time.RFC3339)
 		}
@@ -410,6 +413,78 @@ func runRenameAccount(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
+// configureSessionAuth applies the selected account policy once per session.
+// MCP owns stdin and must never send a device prompt to a host's logs.
+func configureSessionAuth(mode string, stderr io.Writer, allowDevice bool) (oauth2.TokenSource, string, int) {
+	switch mode {
+	case "none":
+		return nil, "", 0
+	case "device":
+	case "":
+		_, _ = fmt.Fprintln(stderr, "--auth cannot be empty.")
+		return nil, "", 2
+	default:
+		_, _ = fmt.Fprintf(stderr, "Unsupported authentication mode %q. Use device or none.\n", mode)
+		return nil, "", 2
+	}
+
+	store, err := authcache.NewAccountStore()
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "Locate authentication accounts - %v\n", err)
+		return nil, "", 1
+	}
+	account, err := store.Default()
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "Select default account - %v\n", err)
+		return nil, "", 1
+	}
+	firstLogin := account.Name == ""
+	if firstLogin {
+		if !allowDevice || !isInteractiveInput(os.Stdin) {
+			_, _ = fmt.Fprintln(stderr, "No authentication account is configured. Run login ACCOUNT_NAME in an interactive terminal first.")
+			return nil, "", 1
+		}
+		account.Name, err = promptAccountName(bufio.NewReader(os.Stdin), stderr, true)
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "Read account name - %v\n", err)
+			return nil, "", 2
+		}
+		_, account.TokenPath, err = store.TokenPath(account.Name)
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "Validate account name - %v\n", err)
+			return nil, "", 2
+		}
+	}
+
+	expired := account.CacheExpired(time.Now())
+	if expired {
+		if !allowDevice {
+			_, _ = fmt.Fprintln(stderr, "Default account cache reached its local max-age. Run login in a terminal before connecting.")
+			return nil, "", 1
+		}
+		_, _ = fmt.Fprintln(stderr, "Default account cache reached its local max-age. Starting device authentication.")
+	}
+	source, err := authcache.NewWithOptions(account.TokenPath, stderr, authcache.Options{
+		ForceDevice: firstLogin || expired,
+		CachedOnly:  !allowDevice,
+	})
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "Configure authentication - %v\n", err)
+		return nil, "", 1
+	}
+	if firstLogin {
+		if _, err := source.Token(); err != nil {
+			_, _ = fmt.Fprintf(stderr, "Authenticate account %q - %v\n", account.Name, err)
+			return nil, "", 1
+		}
+		if err := store.Upsert(account.Name, 0, true); err != nil {
+			_, _ = fmt.Fprintf(stderr, "Save account %q - %v\n", account.Name, err)
+			return nil, "", 1
+		}
+	}
+	return source, account.Name, 0
+}
+
 func runProxy(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("run", flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -460,71 +535,9 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 			return 2
 		}
 	}
-	var tokenSource oauth2.TokenSource
-	accountName := ""
-	switch *authMode {
-	case "device":
-		store, err := authcache.NewAccountStore()
-		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "Locate authentication accounts - %v\n", err)
-			return 1
-		}
-		accounts, err := store.List()
-		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "List authentication accounts - %v\n", err)
-			return 1
-		}
-		account, err := store.Default()
-		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "Select default account - %v\n", err)
-			return 1
-		}
-		firstLoginName := ""
-		if len(accounts) == 0 {
-			if !isInteractiveInput(os.Stdin) {
-				_, _ = fmt.Fprintln(stderr, "No authentication account is configured. Run login ACCOUNT_NAME in an interactive terminal first.")
-				return 1
-			}
-			promptReader := bufio.NewReader(os.Stdin)
-			firstLoginName, err = promptAccountName(promptReader, stderr, true)
-			if err != nil {
-				_, _ = fmt.Fprintf(stderr, "Read account name - %v\n", err)
-				return 2
-			}
-			_, tokenPath, pathErr := store.TokenPath(firstLoginName)
-			if pathErr != nil {
-				_, _ = fmt.Fprintf(stderr, "Validate account name - %v\n", pathErr)
-				return 2
-			}
-			account = authcache.Account{Name: firstLoginName, TokenPath: tokenPath}
-		}
-		accountName = account.Name
-		forceDevice := account.CacheExpired(time.Now())
-		if forceDevice {
-			_, _ = fmt.Fprintf(stderr, "Default account cache reached its local max-age. Starting device authentication.\n")
-		}
-		tokenSource, err = authcache.NewWithOptions(account.TokenPath, stderr, authcache.Options{ForceDevice: forceDevice})
-		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "Configure authentication - %v\n", err)
-			return 1
-		}
-		if firstLoginName != "" {
-			if _, err := tokenSource.Token(); err != nil {
-				_, _ = fmt.Fprintf(stderr, "Authenticate account %q - %v\n", firstLoginName, err)
-				return 1
-			}
-			if err := store.Upsert(firstLoginName, 0, true); err != nil {
-				_, _ = fmt.Fprintf(stderr, "Save account %q - %v\n", firstLoginName, err)
-				return 1
-			}
-		}
-	case "none":
-	case "":
-		_, _ = fmt.Fprintln(stderr, "--auth cannot be empty.")
-		return 2
-	default:
-		_, _ = fmt.Fprintf(stderr, "Unsupported authentication mode %q. Use device or none.\n", *authMode)
-		return 2
+	tokenSource, accountName, code := configureSessionAuth(*authMode, stderr, true)
+	if code != 0 {
+		return code
 	}
 	if experience.IsSelector(*upstream) && tokenSource == nil {
 		_, _ = fmt.Fprintln(stderr, "Experience targets require --auth device.")
@@ -1004,11 +1017,11 @@ func printUsage(writer io.Writer) {
 	_, _ = fmt.Fprintln(writer)
 	_, _ = fmt.Fprintln(writer, "Authentication accounts")
 	_, _ = fmt.Fprintln(writer, "  login [--max-age 7d] [ACCOUNT_NAME]                 Add or reauthenticate an account")
-	_, _ = fmt.Fprintln(writer, "  accounts                                             Show cached accounts and default")
+	_, _ = fmt.Fprintln(writer, "  accounts                                             Show accounts, cache age limits and default")
 	_, _ = fmt.Fprintln(writer, "  use ACCOUNT_NAME                                     Select the default account for proxy and Golem connections")
 	_, _ = fmt.Fprintln(writer, "  rename OLD_ACCOUNT NEW_ACCOUNT                       Rename a local cache")
 	_, _ = fmt.Fprintln(writer, "  logout [ACCOUNT_NAME]                                Remove a local cache")
-	_, _ = fmt.Fprintln(writer, "  --max-age accepts whole seconds, such as 7d or 168h, or 0 for no local limit.")
+	_, _ = fmt.Fprintln(writer, "  login --max-age sets the local limit for run, golem network and golem mcp --server. Use whole seconds, such as 7d or 168h, or 0 for no limit.")
 	_, _ = fmt.Fprintln(writer)
 	_, _ = fmt.Fprintln(writer, "Capture inspection")
 	_, _ = fmt.Fprintln(writer, "  import (proxypass|pcap2) INPUT NEW_DIRECTORY         Preserve a local packet file as a new private capture")
@@ -1045,13 +1058,13 @@ func printCommandHelp(writer io.Writer, command string) bool {
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy golem network --server HOST:PORT|experience:NAME [options]")
 		_, _ = fmt.Fprintln(writer, "Join a Bedrock server through the Go protocol client, complete resource packs and spawn, then read JSON Lines interactively from stdin or from a scenario file.")
 		_, _ = fmt.Fprintln(writer, "The network client records forms, text, transfers, packet counts, and bounded errors. --follow-transfers is enabled by default and preserves RakNet source identity when possible.")
-		_, _ = fmt.Fprintln(writer, "Use --capture to record raw and decoded packets. Add --decrypt-resource-packs for supported plaintext pack artifacts. Add --validation-report and --server-label to generate a bedrockdebugproxy.validation.v1 report after the session.")
+		_, _ = fmt.Fprintln(writer, "Device authentication honors the selected account's --max-age. Use --capture to record raw and decoded packets. Add --decrypt-resource-packs for supported plaintext pack artifacts. Add --validation-report and --server-label to generate a bedrockdebugproxy.validation.v1 report after the session.")
 		_, _ = fmt.Fprintln(writer, "For release validation, quit immediately after spawn. The network report is supplemental. The closed capture must pass all automatic and review checks.")
 		_, _ = fmt.Fprintln(writer, "Scenario operations are wait_form, current_form, select_form, submit_form, use_item, chat, wait, stability, observe, report, and quit. See docs/golem-network.md.")
 	case "run":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy run --upstream HOST:PORT|experience:NAME [options]")
 		_, _ = fmt.Fprintln(writer, "--raknet-datagrams retains private UDP socket traffic including pre-authentication bytes.")
-		_, _ = fmt.Fprintln(writer, "Run the observation proxy or capture upstream resource packs into a canonical capture.")
+		_, _ = fmt.Fprintln(writer, "Run the observation proxy or capture upstream resource packs into a canonical capture. Device authentication honors the selected account's --max-age.")
 		_, _ = fmt.Fprintln(writer, "--sync-each-event syncs new blobs and events on the asynchronous writer. Forwarding does not wait for each disk sync.")
 		_, _ = fmt.Fprintln(writer, "Common options - --listen ADDRESS, --auth device|none, --web-viewer, --follow-transfers, --packs-only")
 		_, _ = fmt.Fprintln(writer, "--packs-only completes the upstream resource-pack exchange, records the archives, and closes without a local listener or world spawn.")
@@ -1059,12 +1072,12 @@ func printCommandHelp(writer io.Writer, command string) bool {
 		_, _ = fmt.Fprintln(writer, "Use --help on this command's flag set for the complete option list.")
 	case "login":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy login [--max-age 7d] [ACCOUNT_NAME]")
-		_, _ = fmt.Fprintln(writer, "Add or reauthenticate a local Microsoft account cache.")
+		_, _ = fmt.Fprintln(writer, "Add or reauthenticate a local Microsoft account cache. The age limit applies to run, golem network and golem mcp --server.")
 		_, _ = fmt.Fprintln(writer, "The first interactive login requires a non-empty account name. Enter selects the default only after an account exists.")
 		_, _ = fmt.Fprintln(writer, "--max-age accepts a positive duration in whole seconds, such as 7d or 168h. Use 0 or none for no local limit.")
 	case "accounts":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy accounts")
-		_, _ = fmt.Fprintln(writer, "Show local account labels, cache state, token expiry, and the selected default.")
+		_, _ = fmt.Fprintln(writer, "Show local account labels, cache state, configured --max-age limits, expiry times and the selected default.")
 	case "use":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy use ACCOUNT_NAME")
 		_, _ = fmt.Fprintln(writer, "Select the default account for --auth device in run, golem network and golem mcp --server.")

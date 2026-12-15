@@ -14,6 +14,13 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0195 - Enforce account cache age across network clients
+
+- Symptom. Golem could reuse an expired account cache that the proxy rejected. An empty store could also select a synthetic default. MCP consumed its connection attempt on local account errors.
+- Cause. Golem constructed a token source without checking the stored limit and expected an empty registry to return an error. The account selection and age parsing history is in [FIX-0120](#fix-0120---keep-multiple-microsoft-accounts-behind-one-default-run-path) and [FIX-0167](#fix-0167---reject-cache-ages-that-cannot-be-persisted).
+- Change. All clients check the selected account during session setup. Terminal clients require fresh device authentication at expiry. MCP checks local readiness before reserving its attempt and requires login outside the host. The registry rejects negative or overflowing limits.
+- Evidence. [AUDIT-0328](audits/AUDIT-0328-session-auth.md) records the implementation, synthetic CLI and MCP regressions, provider boundaries and live follow-up.
+
 ### FIX-0194 - Account for an empty LevelChunk border
 
 The world report and embedded save report counted one unknown byte per complete column when the border count was zero and no block actor followed. The biome reader originally left every suffix opaque. The actor reader inherited that behavior for a marker by itself.

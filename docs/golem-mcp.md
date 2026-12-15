@@ -38,8 +38,18 @@ The capture and network modes expose `packet_info`, `packet_find`, `packet_get`,
 
 Use the [network CLI](golem-network.md#command) when you need datagram recording, pack decryption, a custom hop limit or a validation report. MCP can query the packet events from that capture later.
 
-Use `--auth device` (default) with the default cached account. Complete
-`login ACCOUNT_NAME` separately first. Reserve `--auth none` and the offline
+Use `--auth device` (default) with the selected cached account. Complete
+`login ACCOUNT_NAME` separately first. MCP can refresh a cached token but
+never starts interactive device authentication.
+
+If `connect_server` reports that authentication is not ready, check `accounts`
+in a local terminal. For a missing or expired cache, run `login` with the
+intended [`--max-age`](authentication.md#local-cache-age) and account label.
+Retry `connect_server` in the same process. This check runs before the one
+connection attempt and creates no capture. Keep credentials out of tool
+arguments and host logs.
+
+Reserve `--auth none` and the offline
 `--name BDPGolem` option for a controlled local server. Transfers are off
 by default in MCP. Enabling `--follow-transfers` allows the upstream to
 choose later destinations, up to 64 hops. The connection budget defaults
@@ -72,8 +82,9 @@ Set a suitable host timeout as well. Other tools have a cooperative
    closed capture or requested range, or a timeout error.
 5. Call `quit` to finalize the capture. Closing stdin also shuts down the
    client. Query the closed capture in the same process or reopen it later.
-   A failed connection remains queryable if it created a capture. Restart
-   the MCP process for another connection attempt. Check the complete
+   A failed connection remains queryable if it created a capture. Once target
+   resolution starts, restart the MCP process for another connection attempt.
+   This includes a token refresh failure during connection. Check the complete
    capture separately with `verify DIRECTORY`.
 
 For a two-sided inspection, run the normal proxy first. On a disposable

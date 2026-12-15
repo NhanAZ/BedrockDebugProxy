@@ -75,22 +75,17 @@ func newAccountStore(root string) *AccountStore {
 	}
 }
 
-// Default returns the account selected for device authentication. When no
-// registry exists, the legacy cache is treated as the default account.
+// Default returns the selected account, including a legacy cache, or a zero
+// Account when no account has been configured.
 func (s *AccountStore) Default() (Account, error) {
 	registry, err := s.load()
 	if err != nil {
 		return Account{}, err
 	}
-	key := registry.Default
-	if key == "" {
-		key = defaultAccountName
+	if registry.Default == "" {
+		return Account{}, nil
 	}
-	record, ok := registry.Accounts[key]
-	if !ok {
-		record = accountRecord{Name: defaultAccountName}
-	}
-	return s.accountStatus(key, record, key == registry.Default || (registry.Default == "" && key == defaultAccountName)), nil
+	return s.accountStatus(registry.Default, registry.Accounts[registry.Default], true), nil
 }
 
 // List returns accounts in stable display order. It never returns token data.
@@ -323,8 +318,9 @@ func (s *AccountStore) accountStatus(key string, record accountRecord, isDefault
 	status.CacheState = "cached"
 	if status.MaxCacheAge > 0 {
 		status.CacheExpires = info.ModTime().Add(status.MaxCacheAge)
-		if !time.Now().Before(status.CacheExpires) {
+		if status.CacheExpired(time.Now()) {
 			status.CacheState = "reauthentication required"
+			return status
 		}
 	}
 	if token, err := readToken(path); err == nil {
@@ -383,6 +379,9 @@ func (s *AccountStore) load() (accountRegistry, error) {
 		}
 	}
 	for key, record := range registry.Accounts {
+		if record.MaxCacheAgeSecs < 0 || record.MaxCacheAgeSecs > int64((1<<63-1)/time.Second) {
+			return registry, errors.New("account registry contains an invalid local cache age")
+		}
 		canonicalKey, _, err := canonicalAccountName(key)
 		if err != nil || canonicalKey != key {
 			return registry, errors.New("account registry contains an unsafe account key")

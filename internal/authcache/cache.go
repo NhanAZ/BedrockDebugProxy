@@ -21,14 +21,15 @@ type sourceFactory struct {
 }
 
 type Source struct {
-	mu        sync.Mutex
-	path      string
-	output    io.Writer
-	factory   sourceFactory
-	source    oauth2.TokenSource
-	persisted *oauth2.Token
-	fromCache bool
-	announced bool
+	mu         sync.Mutex
+	path       string
+	output     io.Writer
+	factory    sourceFactory
+	source     oauth2.TokenSource
+	persisted  *oauth2.Token
+	fromCache  bool
+	cachedOnly bool
+	announced  bool
 }
 
 // Options controls how a token source uses its local cache.
@@ -37,6 +38,8 @@ type Options struct {
 	// authentication. The new token replaces the cache after authentication
 	// succeeds.
 	ForceDevice bool
+	// CachedOnly permits token refresh but never starts interactive login.
+	CachedOnly bool
 }
 
 // DefaultPath returns the per-user path used for the Microsoft OAuth token cache.
@@ -107,13 +110,19 @@ func newSourceWithOptions(path string, output io.Writer, factory sourceFactory, 
 		return nil, errors.New("authentication token source factory is incomplete")
 	}
 
-	s := &Source{path: path, output: output, factory: factory}
+	if options.CachedOnly && options.ForceDevice {
+		return nil, errors.New("device authentication cannot run in cached-only mode")
+	}
+	s := &Source{path: path, output: output, factory: factory, cachedOnly: options.CachedOnly}
 	if options.ForceDevice {
 		s.source = factory.device(output)
 		return s, nil
 	}
 	token, err := readToken(path)
 	if errors.Is(err, os.ErrNotExist) {
+		if options.CachedOnly {
+			return nil, errors.New("no cached token. Run login in a terminal first")
+		}
 		s.source = factory.device(output)
 		return s, nil
 	}
@@ -132,6 +141,9 @@ func (s *Source) Token() (*oauth2.Token, error) {
 
 	token, err := s.source.Token()
 	if err != nil && s.fromCache {
+		if s.cachedOnly {
+			return nil, errors.New("cached Microsoft authentication could not be refreshed. Run login in a terminal")
+		}
 		_, _ = fmt.Fprintln(s.output, "Cached Microsoft authentication could not be refreshed. Starting device authentication.")
 		s.source = s.factory.device(s.output)
 		s.fromCache = false

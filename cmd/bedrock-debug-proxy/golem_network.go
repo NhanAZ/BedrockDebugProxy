@@ -20,7 +20,6 @@ import (
 	"time"
 
 	"github.com/NhanAZ/BedrockDebugProxy/internal/artifacts"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/authcache"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/buildinfo"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
@@ -123,9 +122,9 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "--decrypt-resource-packs requires --capture.")
 		return 2
 	}
-	if *authMode != "device" && *authMode != "none" {
-		_, _ = fmt.Fprintln(stderr, "Unsupported --auth. Use device or none.")
-		return 2
+	tokenSource, accountName, code := configureSessionAuth(*authMode, stderr, true)
+	if code != 0 {
+		return code
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -134,7 +133,7 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 		server: server, authMode: *authMode, name: *name, captureRoot: *captureRoot,
 		datagrams:       *datagrams,
 		followTransfers: *followTransfers, maxHops: *maxHops, decryptResourcePacks: *decryptResourcePacks, connectTimeout: *connectTimeout,
-	}, stderr)
+	}, tokenSource, accountName, stderr)
 	if code != 0 {
 		return code
 	}
@@ -199,7 +198,6 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 
 type networkOptions struct {
 	captureStarted                        func(string) error
-	stdio                                 bool
 	server, authMode, name, captureRoot   string
 	followTransfers, decryptResourcePacks bool
 	datagrams                             bool
@@ -214,12 +212,7 @@ type networkSession struct {
 	finishCapture func(error, golemnet.Report) error
 }
 
-func startNetworkSession(ctx context.Context, opts networkOptions, stderr io.Writer) (session *networkSession, code int) {
-	tokenSource, accountName, err := configureGolemNetworkAuth(opts.authMode, stderr, !opts.stdio)
-	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "Configure authentication - %v\n", err)
-		return nil, 1
-	}
+func startNetworkSession(ctx context.Context, opts networkOptions, tokenSource oauth2.TokenSource, accountName string, stderr io.Writer) (session *networkSession, code int) {
 	target, err := experience.Resolve(ctx, opts.server, tokenSource, nil)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "Resolve server - %v\n", err)
@@ -377,56 +370,6 @@ func startNetworkSession(ctx context.Context, opts networkOptions, stderr io.Wri
 		return nil, 1
 	}
 	return &networkSession{client: client, target: target, evidence: evidence, finishCapture: finishCapture}, 0
-}
-
-func configureGolemNetworkAuth(mode string, stderr io.Writer, allowPrompt bool) (oauth2.TokenSource, string, error) {
-	if mode == "none" {
-		return nil, "", nil
-	}
-	store, err := authcache.NewAccountStore()
-	if err != nil {
-		return nil, "", err
-	}
-	accounts, err := store.List()
-	if err != nil {
-		return nil, "", err
-	}
-	account, err := store.Default()
-	firstLoginName := ""
-	if err != nil {
-		if len(accounts) != 0 {
-			return nil, "", err
-		}
-		if !allowPrompt || !isInteractiveInput(os.Stdin) {
-			return nil, "", errors.New("no authentication account is configured. Run login ACCOUNT_NAME in an interactive terminal first")
-		}
-		reader := bufio.NewReader(os.Stdin)
-		firstLoginName, err = promptAccountName(reader, stderr, true)
-		if err != nil {
-			return nil, "", err
-		}
-		_, tokenPath, pathErr := store.TokenPath(firstLoginName)
-		if pathErr != nil {
-			return nil, "", pathErr
-		}
-		account = authcache.Account{Name: firstLoginName, TokenPath: tokenPath}
-	}
-	if account.TokenPath == "" {
-		return nil, "", errors.New("selected authentication account has no token path")
-	}
-	source, err := authcache.New(account.TokenPath, stderr)
-	if err != nil {
-		return nil, "", err
-	}
-	if firstLoginName != "" {
-		if _, err := source.Token(); err != nil {
-			return nil, "", err
-		}
-		if err := store.Upsert(firstLoginName, 0, true); err != nil {
-			return nil, "", err
-		}
-	}
-	return source, account.Name, nil
 }
 
 func openScenarioInput(path string) (io.Reader, io.Closer, error) {

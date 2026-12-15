@@ -49,7 +49,7 @@ The example listens on the local computer. Replace `<UPSTREAM>` with `HOST:PORT`
 2. Connect the client to the proxy on port `19133`. For another device, bind to the computer's specific LAN address and restrict the firewall to trusted clients. Downstream Xbox authentication is required by default.
 3. Reproduce the behavior. Press Ctrl+C in the terminal and wait for verification to finish. Keep the directory printed after `Capture directory`.
 
-Run `accounts` to check the selected Microsoft account and `use NAME` to switch it. See [authentication and local accounts](docs/authentication.md) for login and cache settings. The [command reference](docs/cli.md#proxy-options) covers capture paths, timeouts and memory limits.
+Run `accounts` to check the selected Microsoft account and `use NAME` to switch it. The [`login --max-age` setting](docs/authentication.md#local-cache-age) applies to the proxy, Golem network client and MCP network mode. If MCP reports that login is required, sign in from a terminal and retry `connect_server`. The [command reference](docs/cli.md#proxy-options) covers capture paths, timeouts and memory limits.
 
 | When you need to | Add to `run` |
 | --- | --- |

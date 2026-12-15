@@ -73,9 +73,11 @@ For a file-based investigation, create a private scenario file and choose new ou
 ```
 
 Use `--auth none` only for an operator-controlled local server with
-authentication disabled. The default `device` mode reads the existing
-BedrockDebugProxy account cache. The cache remains a credential and is never
-included in stdout or the report.
+authentication disabled. The default `device` mode checks the selected
+account's [local cache age](authentication.md#local-cache-age) at startup,
+just like `run`. An expired cache requires device authentication. Check
+`accounts` before unattended scenarios. Authentication instructions go to
+stderr. Keep them private and separate from JSON responses.
 
 The report path must not already exist. Reports are created with mode `0600`
 and include server-sent form JSON, so keep them private. Do not upload a report

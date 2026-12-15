@@ -41,7 +41,7 @@ For a read-only MCP host, use `golem mcp --capture DIR` without `--server`. With
 
 ### Accounts
 
-Use `login [--max-age 7d] [NAME]` to add or refresh a local account. Run `accounts` to see the current selection and `use NAME` to switch the default for `run`, `golem network` and `golem mcp --server` with `--auth device`. `rename OLD NEW` preserves the cache and its policy. `logout [NAME]` removes a local cache. Labels are operator supplied. See [authentication](authentication.md#local-cache-age) for the scope of the local cache age policy.
+Use `login [--max-age 7d] [NAME]` to add or refresh a local account. Run `accounts` to check the selected account and its cache limit. Use `use NAME` to switch accounts. With `--auth device`, `run`, `golem network` and `golem mcp --server` all check the stored age limit before using the cache. For MCP, complete any required device login in a terminal. `rename OLD NEW` preserves the cache and its policy. `logout [NAME]` removes a local cache. Labels are operator supplied. See [authentication](authentication.md#local-cache-age) for the scope of the local cache age policy.
 
 ## Read a session
 

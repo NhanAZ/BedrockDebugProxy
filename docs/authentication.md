@@ -8,7 +8,7 @@ For a quick command overview, run `bedrock-debug-proxy help`. Use `bedrock-debug
 
 ## First login
 
-The first interactive authentication must have a local account label. This prevents a new installation from silently assigning the token to the synthetic `default` profile. Start the proxy normally or run `login` directly.
+The first interactive authentication must have a local account label. This prevents a new installation from silently assigning the token to the synthetic `default` profile. Start `run` or `golem network` interactively, or run `login` directly. A non-interactive first connection and MCP require prior setup in a terminal.
 
 ```powershell
 .\bin\bedrock-debug-proxy.exe login
@@ -22,7 +22,7 @@ After login, start the proxy with the selected account.
 .\bin\bedrock-debug-proxy.exe run --upstream "<UPSTREAM>" --auth device
 ```
 
-The provider refreshes the cached Microsoft token when needed. A failed refresh starts device authentication again.
+All three clients can refresh a usable cached token. If refresh fails, the proxy and network CLI can start device authentication. MCP requires a separate terminal login.
 
 ## Multiple accounts
 
@@ -64,7 +64,21 @@ An optional local maximum cache age can require device authentication again even
 .\bin\bedrock-debug-proxy.exe login --max-age 7d TestAccount
 ```
 
-The flag skips the prompt. Use a positive duration in whole seconds, such as `168h` or `7d`. Fractional seconds such as `500ms` or `1.5s` are rejected because the registry stores seconds. `none` and `0` remove the local limit. This setting does not change Microsoft's token lifetime. Microsoft controls access token and refresh token expiry, rotation, and revocation. `run` checks the local cache age before reusing the selected account. `golem network` and `golem mcp --server` share the account selection but do not apply this local age check.
+`--max-age` is a `login` option stored per account. Use a positive duration in whole seconds, such as `168h` or `7d`. Fractional seconds such as `500ms` or `1.5s` are rejected. `none` and `0` remove the local limit. This setting does not change Microsoft's token lifetime.
+
+With `--auth device`, the client checks the selected account at session setup. The deadline is the token file's modification time plus its configured limit. Reusing an unchanged token leaves the deadline intact. Writing a changed token after a successful refresh starts a new interval. Reaching the deadline does not disconnect an active session.
+
+| Client | At or beyond the deadline |
+| --- | --- |
+| `run` including `--packs-only` | Requires fresh device authentication. The old cache stays in place until authentication succeeds. |
+| `golem network` | Uses the same policy. Watch stderr for login instructions. Stdout remains available for scenario responses. |
+| `golem mcp --server` | `connect_server` returns a tool error before creating a capture. Sign in locally and retry the tool in the same process. |
+
+Run `accounts` to see the selected account, its configured `--max-age` when limited and the local deadline when available. A negative or unrepresentable age in the registry is rejected. A legacy cache without a configured limit still works.
+
+To renew a limited account for MCP, repeat the intended limit when running `login`. For example, if `accounts` shows `--max-age 168h0m0s`, use `login --max-age 7d TestAccount` with the actual local label. Omitting the limit in a non-interactive login or accepting the empty age prompt clears it. Never give an MCP host a device code or token.
+
+`--auth none`, read-only capture queries and server-side simulation do not use the Microsoft account cache.
 
 ## Storage and privacy
 
