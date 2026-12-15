@@ -14,6 +14,13 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0199 - Distinguish Windows shell interruption from proxy shutdown
+
+- After Ctrl+C the terminal showed verified files, yet the invoking PowerShell process returned 1. The last line described the capture, leaving the proxy outcome unclear. This is a shell integration limitation and an operator feedback gap related to [FIX-0198](#fix-0198---align-terminal-help-and-separate-verification-from-session-status).
+- Measuring both process handles confirmed that the interrupted `pwsh -Command` returned 1 while the proxy returned 0. The proxy already handled the interrupt. Changing its cancellation or error handling would risk hiding real failures.
+- `Clarify Windows proxy shutdown and refine terminal diagnostics` adds an explicit clean stop message, a private console regression test and a [tested PowerShell example](cli.md#stopping-the-proxy-on-windows). The same change keeps counters and packet fields together and points invalid arguments to their command guide.
+- See [AUDIT-0331](audits/AUDIT-0331-windows-terminal.md) for reproduction, exit codes, the scope of the Windows checks and remaining limits.
+
 ### FIX-0198 - Align terminal help and separate verification from session status
 
 - `--help` sometimes returned an error or treated the flag as a file. Other commands printed a different reference for each help spelling. Verification exposed scan phases without a reliable indication of integrity or capture completeness.

@@ -106,6 +106,7 @@ func commandGuide(w io.Writer, name string, flags *flag.FlagSet) {
 	case "run":
 		usage("--upstream HOST:PORT|experience:NAME [options]")
 		c.Text("Capture Bedrock traffic through the proxy. Device login uses the default account and honors --max-age.")
+		c.Text("Press Ctrl+C once to stop forwarding. Wait for verification before closing the terminal.")
 		c.Section("Capture modes")
 		c.Text("Use --packs-only without a local listener or world spawn.")
 		c.Text("Omit --listen, --follow-transfers and --allow-unauthenticated-client in this mode.")
@@ -215,6 +216,11 @@ func commandGuide(w io.Writer, name string, flags *flag.FlagSet) {
 			terminal.Group{Title: "Connection", Flags: "server upstream auth name connect-timeout follow-transfers max-hops"},
 			terminal.Group{Title: "Scenario and capture", Flags: "input timeout capture decrypt-resource-packs raknet-datagrams report"},
 			terminal.Group{Title: "Validation", Flags: "validation-report server-label validation-result validation-check"})
+	case "golem mcp":
+		c.Options(flags,
+			terminal.Group{Title: "Mode and storage", Flags: "capture server data capture-root"},
+			terminal.Group{Title: "Access and timeouts", Flags: "packet-data timeout"},
+			terminal.Group{Title: "Server connection", Flags: "auth name connect-timeout follow-transfers"})
 	default:
 		if flags != nil {
 			c.Options(flags)

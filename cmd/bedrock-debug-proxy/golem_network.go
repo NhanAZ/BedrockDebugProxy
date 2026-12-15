@@ -73,24 +73,24 @@ func (value *stringListFlag) Set(item string) error {
 func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("golem network", flag.ContinueOnError)
 	server := ""
-	flags.StringVar(&server, "server", "", "destination HOST:PORT or experience:NAME")
-	flags.StringVar(&server, "upstream", "", "alias for --server")
-	authMode := flags.String("auth", "device", "upstream authentication mode - device (cached) or none")
-	input := flags.String("input", "-", "JSON Lines scenario file, or - for stdin")
-	report := flags.String("report", "", "write the private local session report to this new JSON file")
+	flags.StringVar(&server, "server", "", "destination `target` as HOST:PORT or experience:NAME")
+	flags.StringVar(&server, "upstream", "", "same `target` as --server")
+	authMode := flags.String("auth", "device", "upstream authentication `mode` (device or none)")
+	input := flags.String("input", "-", "read a JSON Lines `file` or use - for stdin")
+	report := flags.String("report", "", "write the private session report to a new JSON `file`")
 	requestTimeout := flags.Duration("timeout", 30*time.Second, "deadline per scenario request, maximum 10m")
 	connectTimeout := flags.Duration("connect-timeout", 15*time.Minute, "deadline for login, packs, and spawn")
 	followTransfers := flags.Bool("follow-transfers", true, "follow server Transfer packets and spawn at the next hop")
 	maxHops := flags.Int("max-hops", 64, "maximum transfer hops in one session")
-	name := flags.String("name", "BDPGolem", "offline identity name for unauthenticated direct servers")
-	captureRoot := flags.String("capture", "", "write a canonical capture directory for analysis and release validation")
+	name := flags.String("name", "BDPGolem", "player `name` for --auth none")
+	captureRoot := flags.String("capture", "", "write a canonical capture to `DIR`")
 	datagrams := flags.Bool("raknet-datagrams", false, "retain private UDP socket traffic including pre-authentication bytes, requires --capture")
 	decryptResourcePacks := flags.Bool("decrypt-resource-packs", false, "derive decrypted resource-pack archives in the canonical capture")
-	validationReport := flags.String("validation-report", "", "write a bedrockdebugproxy.validation.v1 report after the capture closes")
-	validationResult := flags.String("validation-result", "incomplete", "record pass, fail, or incomplete as the validation result")
-	serverLabel := flags.String("server-label", "", "public release-report label, such as The Hive or Enchanted")
+	validationReport := flags.String("validation-report", "", "write a validation report to a new JSON `file` after the capture closes")
+	validationResult := flags.String("validation-result", "incomplete", "record a `result` of pass, fail or incomplete")
+	serverLabel := flags.String("server-label", "", "public server `label` for the release report")
 	var validationChecks stringListFlag
-	flags.Var(&validationChecks, "validation-check", "additional release-report check in name=pass|fail|not_observed|not_applicable form")
+	flags.Var(&validationChecks, "validation-check", "add a repeatable `check` in name=pass|fail|not_observed|not_applicable form")
 	if code, done := parseOptions(flags, args, stdout, stderr); done {
 		return code
 	}
@@ -105,20 +105,16 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 		return usageError(stderr, flags.Name(), "--max-hops must be between 1 and 64.")
 	}
 	if *validationResult != "pass" && *validationResult != "fail" && *validationResult != "incomplete" {
-		terminal.Log(stderr, "ERROR", "Unsupported --validation-result. Use pass, fail, or incomplete.")
-		return 2
+		return usageError(stderr, flags.Name(), "Unsupported --validation-result. Use pass, fail, or incomplete.")
 	}
 	if strings.TrimSpace(*validationReport) != "" && (strings.TrimSpace(*captureRoot) == "" || strings.TrimSpace(*serverLabel) == "") {
-		terminal.Log(stderr, "ERROR", "--validation-report requires both --capture and --server-label.")
-		return 2
+		return usageError(stderr, flags.Name(), "--validation-report requires both --capture and --server-label.")
 	}
 	if *datagrams && strings.TrimSpace(*captureRoot) == "" {
-		terminal.Log(stderr, "ERROR", "--raknet-datagrams requires --capture.")
-		return 2
+		return usageError(stderr, flags.Name(), "--raknet-datagrams requires --capture.")
 	}
 	if *decryptResourcePacks && strings.TrimSpace(*captureRoot) == "" {
-		terminal.Log(stderr, "ERROR", "--decrypt-resource-packs requires --capture.")
-		return 2
+		return usageError(stderr, flags.Name(), "--decrypt-resource-packs requires --capture.")
 	}
 	tokenSource, accountName, code := configureSessionAuth(*authMode, stderr, true)
 	if code != 0 {

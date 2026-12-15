@@ -112,8 +112,8 @@ func (o *inspectionOutput) event(e capture.Event) error {
 	}
 	if o.format == "text" {
 		if o.console.Interactive() {
-			title := o.console.Highlight("#" + strconv.FormatUint(e.Sequence, 10))
-			header := []string{title, time.Duration(e.ElapsedNano).String(), terminal.SingleLine(string(e.Direction)), terminal.SingleLine(e.Kind)}
+			title := "#" + strconv.FormatUint(e.Sequence, 10)
+			header := []string{time.Duration(e.ElapsedNano).String(), terminal.SingleLine(string(e.Direction)), terminal.SingleLine(e.Kind)}
 			if name != "" {
 				header = append(header, terminal.SingleLine(name))
 			}
@@ -123,8 +123,7 @@ func (o *inspectionOutput) event(e capture.Event) error {
 					fields = append(fields, entry[0]+"="+terminal.SingleLine(entry[1]))
 				}
 			}
-			_, err := fmt.Fprintf(o.w, "%s\n    %s\n", strings.Join(header, "  |  "), strings.Join(fields, "  "))
-			return err
+			return o.console.Event(title, header, fields)
 		}
 		_, err := fmt.Fprintf(o.w, "#%d %s hop=%d %q %q %q %q stage=%q id=%s name=%q status=%q bytes=%s\n", e.Sequence, time.Duration(e.ElapsedNano), e.Hop, e.ConnectionID, e.Channel, e.Direction, e.Kind, e.Stage, id, name, status, size)
 		return err

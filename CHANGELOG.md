@@ -8,6 +8,8 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Fixed
 
+- Made [Windows shutdown](docs/cli.md#stopping-the-proxy-on-windows) explicit after Ctrl+C and documented how to forward the proxy exit code through PowerShell. Narrow terminals now keep counters and inspection fields together. Option errors identify the expected input and direct users to the relevant guide.
+
 - Command help now exits successfully on stdout across the CLI. Invalid options point to the relevant guide. Verification reports the actual integrity outcome separately from session status.
 - Kept event rows, filter defaults and inspector tabs visible on small screens. Closing diagnostics or shortcut help returns focus to its opener. Reopening Exact filters immediately after a reset now shows cleared fields.
 - Fixed `view --help` and `view -h` so both return success and show the same guidance as `help view`.

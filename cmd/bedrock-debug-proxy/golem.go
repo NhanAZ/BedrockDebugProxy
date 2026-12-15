@@ -25,9 +25,9 @@ func runGolem(args []string, stdout, stderr io.Writer) int {
 		return runGolemNetwork(args[1:], stdout, stderr)
 	}
 	flags := flag.NewFlagSet("golem", flag.ContinueOnError)
-	directory := flags.String("data", "", "GolemAgent plugin data directory on the development server")
-	input := flags.String("input", "-", "JSON Lines scenario file, or - for stdin")
-	request := flags.String("request", "", "one JSON request instead of --input")
+	directory := flags.String("data", "", "GolemAgent plugin data directory `DIR` on the server")
+	input := flags.String("input", "-", "read a JSON Lines `file` or use - for stdin")
+	request := flags.String("request", "", "send one `JSON` request instead of using --input")
 	timeout := flags.Duration("timeout", 30*time.Second, "wall-clock deadline per request, maximum 10m")
 	if code, done := parseOptions(flags, args, stdout, stderr); done {
 		return code

@@ -48,9 +48,43 @@ func New(w io.Writer) Console {
 
 func (c Console) Interactive() bool { return c.interactive }
 
-// Highlight leaves the caller's data untouched on plain output.
-func (c Console) Highlight(value string) string {
-	return c.paint(Cyan, value)
+// Event keeps each metadata field together when a text inspection spans lines.
+func (c Console) Event(sequence string, header, fields []string) error {
+	line := c.items(0, 4, "  |  ", append([]string{sequence}, header...))
+	if c.color {
+		line = c.paint(Cyan, sequence) + strings.TrimPrefix(line, sequence)
+	}
+	details := c.items(4, 4, "  ", fields)
+	_, err := fmt.Fprintf(c.out, "%s\n    %s\n", line, details)
+	return err
+}
+
+// Keep the label or sequence on the left. Replace a separator with a line
+// break only between complete items, including names with embedded spaces.
+func (c Console) items(used, indent int, sep string, parts []string) string {
+	var b strings.Builder
+	for _, part := range parts {
+		if part == "" {
+			continue
+		}
+		width := utf8.RuneCountInString(part)
+		if b.Len() > 0 {
+			if used+len(sep)+width > c.width {
+				b.WriteByte('\n')
+				used = indent
+				if used+width > c.width {
+					used = max(0, c.width-width)
+				}
+				b.WriteString(strings.Repeat(" ", used))
+			} else {
+				b.WriteString(sep)
+				used += len(sep)
+			}
+		}
+		b.WriteString(part)
+		used += width
+	}
+	return b.String()
 }
 
 // Explanation formats the headings in the generated report only on a terminal.
@@ -186,7 +220,7 @@ func (c Console) Options(flags *flag.FlagSet, groups ...Group) {
 		switch f.DefValue {
 		case "", "false", "0", "0s":
 		case "true":
-			desc += " (enabled by default, use =false to disable)"
+			desc += " (enabled by default, use --" + f.Name + "=false to disable)"
 		default:
 			desc += " (default " + f.DefValue + ")"
 		}
@@ -230,28 +264,69 @@ func Parse(flags *flag.FlagSet, args []string) error {
 		if name, ok := strings.CutPrefix(err.Error(), "flag needs an argument: -"); ok {
 			return fmt.Errorf("--%s requires a value", name)
 		}
+		return optionError(flags, err)
 	}
-	return err
+	return nil
+}
+
+// Consume the quoted token before looking up the option. A value can itself
+// contain "for flag -" or a quoted string. Keep custom validation details.
+func optionError(flags *flag.FlagSet, err error) error {
+	value, ok := strings.CutPrefix(err.Error(), "invalid value ")
+	if !ok {
+		value, ok = strings.CutPrefix(err.Error(), "invalid boolean value ")
+		if !ok {
+			return err
+		}
+	}
+	quoted, quoteErr := strconv.QuotedPrefix(value)
+	if quoteErr != nil {
+		return err
+	}
+	tail := strings.TrimPrefix(value[len(quoted):], " for ")
+	name, detail, ok := strings.Cut(strings.TrimPrefix(tail, "flag "), ": ")
+	name = strings.TrimPrefix(name, "-")
+	f := flags.Lookup(name)
+	if !ok || f == nil {
+		return err
+	}
+	if detail == "value out of range" {
+		return fmt.Errorf("--%s is out of range", name)
+	}
+	if detail != "parse error" {
+		return fmt.Errorf("invalid --%s - %s", name, detail)
+	}
+	kind, _ := flag.UnquoteUsage(f)
+	switch kind {
+	case "":
+		return fmt.Errorf("use --%s=true or --%s=false", name, name)
+	case "duration":
+		return fmt.Errorf("--%s requires a duration such as 30s or 5m", name)
+	case "int":
+		return fmt.Errorf("--%s requires an integer", name)
+	case "uint":
+		return fmt.Errorf("--%s requires a nonnegative integer", name)
+	}
+	return fmt.Errorf("invalid value for --%s", name)
 }
 
 // Timed writes a single live packet summary or lifecycle message.
 // Keep redirected output on one line for downstream readers.
 func (c Console) Timed(prefix, message string, columns int) {
 	message = SingleLine(message)
-	if c.interactive && len(message)+columns > c.width {
-		if c.width-columns < 32 {
-			c.wrap(prefix+"\n  ", 2, 2, message)
-		} else {
-			c.wrap(prefix+" ", columns, columns, message)
-		}
-		return
+	if c.interactive && len(message)+columns > c.width && c.width-columns < 32 {
+		prefix += "\n "
+		columns = 2
 	}
-	_, _ = fmt.Fprintln(c.out, prefix+" "+message)
+	c.record(prefix+" ", columns, message, " | ")
 }
 
 // Log writes one complete record, even when other goroutines share the writer.
 func Log(w io.Writer, label, format string, args ...any) {
-	c := New(w)
+	New(w).log(label, format, args...)
+}
+
+func (c Console) log(label, format string, args ...any) {
 	color := Cyan
 	switch label {
 	case "OK", "READY", "SAVED":
@@ -263,9 +338,22 @@ func Log(w io.Writer, label, format string, args ...any) {
 	}
 	prefix := c.paint(color, fmt.Sprintf("%-8s", label)) + "  "
 	message := SingleLine(fmt.Sprintf(format, args...))
-	if c.interactive && len(message)+10 > c.width && (label == "ERROR" || label == "WARN" || label == "INFO") {
-		c.wrap(prefix, 10, 10, message)
+	// Preserve paths and URLs, even when they contain spaces.
+	if label == "CAPTURE" || label == "VIEWER" || label == "SAVED" || (label == "OUTPUT" && format == "%s") {
+		_, _ = fmt.Fprintln(c.out, prefix+message)
 		return
 	}
-	_, _ = fmt.Fprintln(w, prefix+message)
+	c.record(prefix, 10, message, "  |  ")
+}
+
+func (c Console) record(prefix string, columns int, message, sep string) {
+	if !c.interactive || len(message)+columns <= c.width {
+		_, _ = fmt.Fprintln(c.out, prefix+message)
+		return
+	}
+	if strings.Contains(message, sep) {
+		_, _ = fmt.Fprintln(c.out, prefix+c.items(columns, columns, sep, strings.Split(message, sep)))
+		return
+	}
+	c.wrap(prefix, columns, columns, message)
 }

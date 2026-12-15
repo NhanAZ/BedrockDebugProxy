@@ -6,7 +6,7 @@ Run `bedrock-debug-proxy version` to identify the build and protocol. Use `help`
 
 `help COMMAND`, `COMMAND --help` and `COMMAND -h` print the same guide to stdout and exit successfully. Nested commands accept both `help golem mcp` and `golem mcp --help`. If the CLI rejects an option, check the error and the suggested help command on stderr.
 
-The terminal uses labeled lines and adapts help to the available width. On narrow terminals, descriptions move below option names. Color is optional. Setting `NO_COLOR` or `TERM=dumb` turns it off. Files and pipes receive plain output.
+The terminal adapts help and progress to the available width. On narrow terminals, descriptions move below option names. Counters wrap between items so their labels and values stay together. Uppercase words such as `DIR`, `FILE` and `TARGET` describe the value to supply. Color is optional. Setting `NO_COLOR` or `TERM=dumb` turns it off. Files and pipes receive plain output.
 
 | Label | What to check |
 | --- | --- |
@@ -23,6 +23,25 @@ For automation, read structured stdout and leave stderr separate. `verify` retur
 if ($LASTEXITCODE -ne 0) { throw "Capture verification failed" }
 Get-Content -Raw verification.json | ConvertFrom-Json
 ```
+
+### Stopping the proxy on Windows
+
+In a regular terminal, press Ctrl+C once while `run` is listening. Leave the window open while the recorder flushes, artifacts finish and verification runs. `Proxy stopped cleanly.` confirms an orderly stop. Read `SESSION` separately. A stop before a client connects leaves an incomplete capture.
+
+When launching from automation, prefer starting the executable directly and reading its process exit code. In a Windows test with PowerShell 7.7, Ctrl+C stopped the surrounding `pwsh -Command` invocation with code `1` even though the proxy returned `0`. PowerShell skipped the statement after the native command.
+
+If a launcher requires PowerShell, use a dedicated script. The following example assumes the executable is beside the script. Save it as `capture.ps1` and pass it the usual CLI arguments. The `finally` block forwards the native exit code even on interruption.
+
+```powershell
+$proxy = Get-Command "$PSScriptRoot\bedrock-debug-proxy.exe" -CommandType Application -ErrorAction Stop
+try {
+    & $proxy.Source @args
+} finally {
+    if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }
+}
+```
+
+Run `pwsh -NoProfile -File .\capture.ps1 run --upstream "HOST:PORT"` with your own upstream. Keep `exit` inside the script to avoid closing an interactive shell. A runtime failure can still return `1` and invalid arguments can return `2`. If a stop is unclear, check stderr and run `bedrock-debug-proxy verify CAPTURE_DIRECTORY` on the closed session.
 
 ## Choose a connection or input
 

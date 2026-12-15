@@ -149,7 +149,7 @@ func runLogin(args []string, stdout, stderr io.Writer) int {
 
 func runLoginWithInput(args []string, input io.Reader, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("login", flag.ContinueOnError)
-	maxAgeText := flags.String("max-age", "", "optional local cache age in whole seconds, such as 7d or 168h")
+	maxAgeText := flags.String("max-age", "", "local cache `duration` in whole seconds, such as 7d or 168h")
 	if code, done := parseOptions(flags, reorderLoginFlags(args), stdout, stderr); done {
 		return code
 	}
@@ -342,8 +342,7 @@ func runUseAccount(args []string, stdout, stderr io.Writer) int {
 		return code
 	}
 	if flags.NArg() != 1 {
-		terminal.Log(stderr, "ERROR", "An account name is required.")
-		return 2
+		return usageError(stderr, flags.Name(), "An account name is required.")
 	}
 	store, err := authcache.NewAccountStore()
 	if err != nil {
@@ -365,8 +364,7 @@ func runRenameAccount(args []string, stdout, stderr io.Writer) int {
 		return code
 	}
 	if flags.NArg() != 2 {
-		terminal.Log(stderr, "ERROR", "Both old and new account names are required.")
-		return 2
+		return usageError(stderr, flags.Name(), "Both old and new account names are required.")
 	}
 	store, err := authcache.NewAccountStore()
 	if err != nil {
@@ -455,13 +453,13 @@ func configureSessionAuth(mode string, stderr io.Writer, allowDevice bool) (oaut
 
 func runProxy(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("run", flag.ContinueOnError)
-	listen := flags.String("listen", "127.0.0.1:19132", "local Bedrock address")
-	upstream := flags.String("upstream", "", "destination HOST:PORT or experience:NAME")
+	listen := flags.String("listen", "127.0.0.1:19132", "local Bedrock address in `HOST:PORT` form")
+	upstream := flags.String("upstream", "", "destination `target` as HOST:PORT or experience:NAME")
 	packsOnly := flags.Bool("packs-only", false, "download and capture upstream resource packs without starting a local listener or spawning into the world")
 	datagrams := flags.Bool("raknet-datagrams", false, "retain private RakNet UDP socket traffic including pre-authentication datagrams")
-	capturePath := flags.String("capture", "", "exact capture directory")
-	captureRoot := flags.String("capture-root", "captures", "parent for generated capture directories")
-	authMode := flags.String("auth", "device", "upstream authentication mode - device (cached) or none")
+	capturePath := flags.String("capture", "", "write this session to `DIR`")
+	captureRoot := flags.String("capture-root", "captures", "create session directories under `DIR`")
+	authMode := flags.String("auth", "device", "upstream authentication `mode` (device or none)")
 	allowUnauthenticated := flags.Bool("allow-unauthenticated-client", false, "disable Xbox authentication for the connecting client")
 	followTransfers := flags.Bool("follow-transfers", false, "rewrite server transfers to the local listener and follow subsequent hops")
 	syncEachEvent := flags.Bool("sync-each-event", false, "sync new blobs and events on the asynchronous writer")
@@ -478,12 +476,10 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 		return usageError(stderr, flags.Name(), "Unexpected positional arguments. Check the command syntax.")
 	}
 	if *upstream == "" {
-		terminal.Log(stderr, "ERROR", "--upstream is required. Use HOST:PORT or experience:NAME.")
-		return 2
+		return usageError(stderr, flags.Name(), "--upstream is required. Use HOST:PORT or experience:NAME.")
 	}
 	if *connectTimeout <= 0 || *connectTimeout > 30*time.Minute {
-		terminal.Log(stderr, "ERROR", "--connect-timeout must be positive and at most 30m.")
-		return 2
+		return usageError(stderr, flags.Name(), "--connect-timeout must be positive and at most 30m.")
 	}
 	if *packsOnly {
 		listenSpecified := false
@@ -493,8 +489,7 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 			}
 		})
 		if listenSpecified || *followTransfers || *allowUnauthenticated {
-			terminal.Log(stderr, "ERROR", "--packs-only cannot be combined with --listen, --follow-transfers, or --allow-unauthenticated-client.")
-			return 2
+			return usageError(stderr, flags.Name(), "--packs-only cannot be combined with --listen, --follow-transfers, or --allow-unauthenticated-client.")
 		}
 	}
 	tokenSource, accountName, code := configureSessionAuth(*authMode, stderr, true)
@@ -652,6 +647,9 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 		runErr = runner.RunPacksOnly(ctx)
 		terminal.Log(stdout, "CLOSE", "Pack exchange stopped. Closing connections...")
 	} else {
+		if terminal.New(stdout).Interactive() {
+			terminal.Log(stdout, "INFO", "Press Ctrl+C once to stop. Wait for capture verification to finish.")
+		}
 		runErr = runner.Run(ctx)
 		terminal.Log(stdout, "CLOSE", "Forwarding stopped. Closing connections...")
 	}
@@ -703,6 +701,9 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 			terminal.Log(stderr, "ERROR", "Proxy stopped with an error - %v", runErr)
 		}
 		return 1
+	}
+	if !*packsOnly && ctx.Err() != nil {
+		terminal.Log(stdout, "OK", "Proxy stopped cleanly.")
 	}
 	return 0
 }

@@ -41,6 +41,26 @@ func checkHelpLayout(t *testing.T, text string) {
 	}
 }
 
+func TestTerminalActionableUsage(t *testing.T) {
+	for _, tc := range []struct{ args, hint, command string }{
+		{"run", "--upstream", "run"},
+		{"run --connect-timeout private", "duration", "run"},
+		{"inspect --packet-id private", "decimal", "inspect"},
+		{"inspect --hop -1 folder", "--hop", "inspect"},
+		{"inspect --min-bytes 3 --max-bytes 1 folder", "--min-bytes", "inspect"},
+		{"inspect --from-sequence 8 --to-sequence 2 folder", "--from-sequence", "inspect"},
+		{"inspect --until 1m --since 1m folder", "--since", "inspect"},
+		{"golem network --server test --raknet-datagrams", "--capture", "golem network"},
+	} {
+		var out, diag bytes.Buffer
+		code := run(strings.Fields(tc.args), &out, &diag)
+		got := diag.String()
+		if code != 2 || out.Len() != 0 || !strings.Contains(got, tc.hint) || !strings.Contains(got, "help "+tc.command) || strings.Contains(got, "private") {
+			t.Errorf("%s returned %d with %q", tc.args, code, got)
+		}
+	}
+}
+
 func TestTerminalInvalidOptions(t *testing.T) {
 	for _, name := range []string{"run", "inspect", "golem network", "golem mcp"} {
 		args := append(strings.Fields(name), "--invalid-option")

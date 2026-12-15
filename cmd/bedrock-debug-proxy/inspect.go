@@ -41,8 +41,8 @@ type inspectOptions struct {
 func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 	f := flag.NewFlagSet("inspect", flag.ContinueOnError)
 	f.SetOutput(w)
-	f.StringVar(&o.kind, "kind", "", "exact event kind")
-	f.Func("display-filter", "one boolean expression, e.g. failed or (received and frame.len >= 1024)", func(expr string) error {
+	f.StringVar(&o.kind, "kind", "", "exact event `kind`")
+	f.Func("display-filter", "one boolean `expression`, e.g. failed or (received and frame.len >= 1024)", func(expr string) error {
 		if o.display != nil {
 			return errors.New("combine terms in a single display filter")
 		}
@@ -50,8 +50,8 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		o.display, err = analysis.ParseDisplayFilter(expr)
 		return err
 	})
-	f.StringVar(&o.name, "packet", "", "exact decoded packet name")
-	f.Func("exclude-packet", "exclude an exact packet name, repeatable", func(name string) error {
+	f.StringVar(&o.name, "packet", "", "exact decoded packet `name`")
+	f.Func("exclude-packet", "exclude an exact packet `name` (repeatable)", func(name string) error {
 		if name == "" {
 			return errors.New("expected a packet name")
 		}
@@ -61,11 +61,11 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		o.excluded[name] = true
 		return nil
 	})
-	f.StringVar(&o.direction, "direction", "", "exact event direction")
-	f.StringVar(&o.channel, "channel", "", "exact event channel")
-	f.StringVar(&o.connection, "connection", "", "exact connection ID")
-	f.StringVar(&o.excludedConnection, "exclude-connection", "", "exclude one exact connection ID")
-	f.Func("sequences", "up to 512 comma-separated decimal event sequences", func(value string) error {
+	f.StringVar(&o.direction, "direction", "", "event `direction` (client_to_server, server_to_client, internal or unknown)")
+	f.StringVar(&o.channel, "channel", "", "exact event `channel`")
+	f.StringVar(&o.connection, "connection", "", "exact connection `ID`")
+	f.StringVar(&o.excludedConnection, "exclude-connection", "", "exclude one exact connection `ID`")
+	f.Func("sequences", "comma-separated `list` of up to 512 decimal event sequences", func(value string) error {
 		if o.sequences != nil {
 			return errors.New("provide one sequence list")
 		}
@@ -73,7 +73,7 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		o.sequences, err = analysis.ParseNumbers(value, false)
 		return err
 	})
-	f.Func("exclude-ids", "hide up to 512 comma-separated decimal or 0x packet IDs", func(value string) error {
+	f.Func("exclude-ids", "hide a comma-separated `list` of up to 512 decimal or 0x packet IDs", func(value string) error {
 		if o.excludedIDs != nil {
 			return errors.New("provide one exclusion list")
 		}
@@ -81,8 +81,8 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		o.excludedIDs, err = analysis.ParseNumbers(value, true)
 		return err
 	})
-	f.StringVar(&o.stage, "stage", "", "exact observation stage")
-	f.StringVar(&o.status, "decode-status", "", "exact packet decode status")
+	f.StringVar(&o.stage, "stage", "", "exact observation `stage`")
+	f.StringVar(&o.status, "decode-status", "", "exact packet decode `status`")
 	f.IntVar(&o.hop, "hop", 0, "connection hop, zero matches all")
 	f.Uint64Var(&o.sequence, "sequence", 0, "single event sequence, zero matches all")
 	f.Uint64Var(&o.from, "from-sequence", 0, "minimum event sequence")
@@ -91,7 +91,7 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 	f.DurationVar(&o.since, "since", 0, "inclusive elapsed time from capture start")
 	f.DurationVar(&o.until, "until", 0, "exclusive elapsed time from capture start, zero keeps all")
 	f.Uint64Var(&o.limit, "limit", 0, "maximum matching events, zero keeps all")
-	f.Func("packet-id", "packet ID in decimal or 0x hex", func(value string) error {
+	f.Func("packet-id", "packet `ID` in decimal or 0x hex", func(value string) error {
 		base := 10
 		if strings.HasPrefix(value, "0x") {
 			base = 16
@@ -99,14 +99,14 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		}
 		id, err := strconv.ParseUint(value, base, 32)
 		if err != nil {
-			return err
+			return errors.New("use a 32-bit unsigned decimal or 0x hexadecimal packet ID")
 		}
 		n := uint32(id)
 		o.id = &n
 		return nil
 	})
 	for name, target := range map[string]**int64{"min-bytes": &o.minBytes, "max-bytes": &o.maxBytes} {
-		f.Func(name, "inclusive blob size bound, requires a blob", func(value string) error {
+		f.Func(name, "inclusive size bound in `bytes` (requires a blob)", func(value string) error {
 			size, err := strconv.ParseInt(value, 10, 64)
 			if err != nil || size < 0 {
 				return errors.New("expected a nonnegative byte count")
@@ -116,7 +116,11 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		})
 	}
 	for _, name := range []string{"contains-text", "contains-hex"} {
-		f.Func(name, "exact UTF-8 text or contiguous hex bytes in a blob, one pattern up to 64 KiB", func(value string) error {
+		usage := "match exact UTF-8 `text` in a blob (one pattern up to 64 KiB)"
+		if name == "contains-hex" {
+			usage = "match contiguous `hex` bytes in a blob (one pattern up to 64 KiB)"
+		}
+		f.Func(name, usage, func(value string) error {
 			if len(o.needle) > 0 {
 				return errors.New("only one blob pattern is allowed")
 			}
@@ -135,7 +139,7 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 			return nil
 		})
 	}
-	f.Func("field", "match a JSON scalar under event.data by /pointer=JSON, repeatable", func(value string) error {
+	f.Func("field", "match a JSON scalar in event.data with `/pointer=JSON` (repeatable)", func(value string) error {
 		field, err := parseField(value)
 		if err != nil {
 			return err
@@ -143,9 +147,9 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		o.fields = append(o.fields, field)
 		return nil
 	})
-	f.StringVar(&o.palette, "block-palette", "", "local network NBT block states for --format world or mcworld (vanilla with raw StartGame or combined)")
-	f.StringVar(&o.format, "format", "jsonl", "output format from the list above")
-	f.Func("interval", "positive duration for stats time buckets, for example 1s", func(value string) error {
+	f.StringVar(&o.palette, "block-palette", "", "network NBT `file` for world or mcworld (vanilla with raw StartGame or combined)")
+	f.StringVar(&o.format, "format", "jsonl", "output `format` from the list above")
+	f.Func("interval", "positive `duration` per stats bucket, for example 1s", func(value string) error {
 		d, err := time.ParseDuration(value)
 		if err != nil || d <= 0 {
 			return errors.New("expected a positive interval")
@@ -158,13 +162,21 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 
 func (o inspectOptions) validate() error {
 	if !validDirectionFilter(o.direction) {
-		return fmt.Errorf("unsupported direction %q", o.direction)
+		return errors.New("--direction must be client_to_server, server_to_client, internal or unknown")
 	}
-	if o.since < 0 || o.until < 0 || o.until != 0 && o.since >= o.until {
-		return errors.New("invalid elapsed time range")
-	}
-	if o.hop < 0 || o.to != 0 && o.to < o.from || o.sequence != 0 && (o.from != 0 || o.to != 0) || o.minBytes != nil && o.maxBytes != nil && *o.minBytes > *o.maxBytes {
-		return errors.New("invalid hop, sequence or byte range")
+	switch {
+	case o.since < 0 || o.until < 0:
+		return errors.New("--since and --until must be zero or positive")
+	case o.until != 0 && o.since >= o.until:
+		return errors.New("--since must be earlier than --until. Use --until 0 for no end time")
+	case o.hop < 0:
+		return errors.New("--hop must be positive or zero for all hops")
+	case o.to != 0 && o.to < o.from:
+		return errors.New("--from-sequence cannot exceed --to-sequence")
+	case o.sequence != 0 && (o.from != 0 || o.to != 0):
+		return errors.New("choose --sequence or a range with --from-sequence and --to-sequence")
+	case o.minBytes != nil && o.maxBytes != nil && *o.minBytes > *o.maxBytes:
+		return errors.New("--min-bytes cannot exceed --max-bytes")
 	}
 	if o.interval != 0 && o.format != "stats" {
 		return errors.New("--interval requires --format stats")
@@ -315,8 +327,7 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 		return usageError(stderr, flags.Name(), "Provide one capture directory. Only --format mcworld accepts up to 32 directories.")
 	}
 	if err := o.validate(); err != nil {
-		terminal.Log(stderr, "ERROR", "%v", err)
-		return 2
+		return usageError(stderr, flags.Name(), err.Error())
 	}
 	if err := o.inspect(flags.Arg(0), stdout, stderr, flags.Args()[1:]...); err != nil {
 		terminal.Log(stderr, "ERROR", "Inspect capture - %v", err)

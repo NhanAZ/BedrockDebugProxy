@@ -61,10 +61,49 @@ func TestTerminalAndRedirectedExplanation(t *testing.T) {
 	}
 }
 
+func TestCompactRecords(t *testing.T) {
+	for _, color := range []bool{false, true} {
+		var out bytes.Buffer
+		c := Console{out: &out, width: 40, interactive: true, color: color}
+		c.log("SESSION", "Status closed  |  Capture incomplete  |  Limitations 5")
+		c.Timed("[10:00:00.000] INFO", "50 packets | MovePlayer x47 | Text x3", 20)
+		if err := c.Event("#123", []string{"2s", "", "packet.raw", "MovePlayer"}, []string{"hop=1", "connection=Local client", "bytes=8"}); err != nil {
+			t.Fatal(err)
+		}
+		plain := strings.NewReplacer(Cyan, "", Reset, "").Replace(out.String())
+		for _, want := range []string{"SESSION   Status closed", "\n          Capture incomplete", "MovePlayer x47", "#123  |  2s  |  packet.raw", "connection=Local client", "bytes=8"} {
+			if !strings.Contains(plain, want) {
+				t.Errorf("missing %q in %q", want, plain)
+			}
+		}
+		for line := range strings.Lines(plain) {
+			s := strings.TrimSuffix(line, "\n")
+			if len(s) > c.width || strings.HasSuffix(s, "|") || strings.HasPrefix(strings.TrimSpace(s), "|") {
+				t.Errorf("broken record %q", s)
+			}
+		}
+		out.Reset()
+		const path = "folder with  spaces/long capture with  spaces"
+		c.log("CAPTURE", "%s", path)
+		if !strings.Contains(out.String(), path+"\n") {
+			t.Fatal("path was reformatted")
+		}
+	}
+}
+
 func TestFlagErrors(t *testing.T) {
 	fs := flag.NewFlagSet("test", flag.ContinueOnError)
 	fs.String("name", "", "name")
-	for _, tc := range []struct{ arg, expected string }{{"--name", "--name requires a value"}, {"--unknown=private", "unknown option --unknown"}} {
+	fs.Duration("timeout", 0, "deadline")
+	fs.Bool("enabled", false, "toggle")
+	fs.Int("limit", 0, "count")
+	for _, tc := range []struct{ arg, expected string }{
+		{`--timeout=a" for flag -enabled: parse error`, "--timeout requires a duration such as 30s or 5m"},
+		{"--timeout=secret", "--timeout requires a duration such as 30s or 5m"},
+		{"--enabled=secret", "use --enabled=true or --enabled=false"},
+		{"--limit=999999999999999999999999999999", "--limit is out of range"},
+		{"--limit=secret", "--limit requires an integer"},
+		{"--name", "--name requires a value"}, {"--unknown=private", "unknown option --unknown"}} {
 		if err := Parse(fs, []string{tc.arg}); err == nil || err.Error() != tc.expected {
 			t.Errorf("%s returned %v", tc.arg, err)
 		}

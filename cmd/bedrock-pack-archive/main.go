@@ -101,6 +101,8 @@ func main() {
 		terminal.Log(os.Stderr, "ERROR", "%v", err)
 		if len(os.Args) > 1 && (os.Args[1] == "fetch" || os.Args[1] == "archive") {
 			terminal.Log(os.Stderr, "HELP", "Run bedrock-pack-archive help %s", os.Args[1])
+		} else {
+			terminal.Log(os.Stderr, "HELP", "Run bedrock-pack-archive help")
 		}
 		os.Exit(1)
 	}
@@ -180,12 +182,12 @@ func archiveLog(label, format string, args ...any) {
 
 func fetch(args []string) error {
 	fs := flag.NewFlagSet("fetch", flag.ContinueOnError)
-	bdp := fs.String("bedrock-debug-proxy", "", "BedrockDebugProxy executable")
-	output := fs.String("output", "", "destination directory")
+	bdp := fs.String("bedrock-debug-proxy", "", "`path` to the BedrockDebugProxy executable")
+	output := fs.String("output", "", "write the archive to `DIR`")
 	keep := fs.Bool("keep-captures", true, "retain successful temporary captures (failures are always kept)")
 	connectTimeout := fs.Duration("connect-timeout", defaultFetchConnectTimeout, "per-hop upstream login and resource-pack exchange deadline (maximum 15m)")
 	var targets listFlag
-	fs.Var(&targets, "target", "experience:NAME selector (repeatable)")
+	fs.Var(&targets, "target", "experience:NAME `selector` (repeatable)")
 	if err := archiveOptions(fs, args); err != nil {
 		return err
 	}
@@ -396,9 +398,9 @@ func orderTargets(targets []string) ([]string, error) {
 }
 func archiveCapture(args []string) error {
 	fs := flag.NewFlagSet("archive", flag.ContinueOnError)
-	bdp := fs.String("bedrock-debug-proxy", "", "optional verifier executable (default uses the built-in verifier)")
-	capture := fs.String("capture", "", "closed capture directory")
-	output := fs.String("output", "", "destination directory")
+	bdp := fs.String("bedrock-debug-proxy", "", "`path` to an external verifier (built-in by default)")
+	capture := fs.String("capture", "", "read a closed capture from `DIR`")
+	output := fs.String("output", "", "write the archive to `DIR`")
 	if err := archiveOptions(fs, args); err != nil {
 		return err
 	}

@@ -40,16 +40,16 @@ func (mcpWriter) Close() error { return nil }
 func runGolemMCP(args []string, stdin io.ReadCloser, stdout, stderr io.Writer) int {
 	g := &golemMCP{stderr: stderr}
 	flags := flag.NewFlagSet("golem mcp", flag.ContinueOnError)
-	flags.StringVar(&g.opts.captureRoot, "capture", "", "capture directory")
-	flags.StringVar(&g.captureParent, "capture-root", "captures", "parent for generated session directories")
-	flags.StringVar(&g.opts.server, "server", "", "fixed destination")
-	flags.StringVar(&g.opts.name, "name", "BDPGolem", "offline name")
-	flags.StringVar(&g.opts.authMode, "auth", "device", "authentication mode")
+	flags.StringVar(&g.opts.captureRoot, "capture", "", "read a capture from `DIR` or write a new one with --server")
+	flags.StringVar(&g.captureParent, "capture-root", "captures", "create session directories under `DIR`")
+	flags.StringVar(&g.opts.server, "server", "", "connect only to this `target`")
+	flags.StringVar(&g.opts.name, "name", "BDPGolem", "player `name` for --auth none")
+	flags.StringVar(&g.opts.authMode, "auth", "device", "authentication `mode` (device or none)")
 	flags.BoolVar(&g.opts.followTransfers, "follow-transfers", false, "follow Transfer packets")
 	flags.DurationVar(&g.opts.connectTimeout, "connect-timeout", 15*time.Minute, "per-hop connection deadline")
 	g.opts.maxHops = 64
 	flags.BoolVar(&g.packets.details, "packet-data", false, "include eligible private packet contents")
-	flags.StringVar(&g.data, "data", "", "GolemAgent mailbox")
+	flags.StringVar(&g.data, "data", "", "GolemAgent mailbox directory `DIR`")
 	flags.DurationVar(&g.timeout, "timeout", 30*time.Second, "tool deadline")
 	if code, done := parseOptions(flags, args, stdout, stderr); done {
 		return code
