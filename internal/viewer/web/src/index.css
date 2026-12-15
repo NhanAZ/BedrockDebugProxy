@@ -167,3 +167,32 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+#event-inspector:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+@container (width < 410px) {
+  .viewer-tabs {
+    width: 100%;
+    height: 2.5rem;
+  }
+
+  .viewer-tabs [role="tab"] {
+    flex: 1;
+    padding-inline: 0.25rem;
+  }
+
+  .viewer-tabs svg {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

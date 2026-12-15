@@ -36,6 +36,25 @@ func TestVerifyCommand(t *testing.T) {
 	}
 }
 
+func TestViewHelp(t *testing.T) {
+	var help string
+	for _, args := range [][]string{{"help", "view"}, {"view", "--help"}, {"view", "-h"}} {
+		var stdout, stderr bytes.Buffer
+		if code := run(args, &stdout, &stderr); code != 0 || stderr.Len() != 0 {
+			t.Fatalf("%v returned %d with stderr %q", args, code, stderr.String())
+		}
+		for _, hint := range []string{"--live", "--no-open", "Session", "Keyboard shortcuts"} {
+			if !strings.Contains(stdout.String(), hint) {
+				t.Errorf("%v missing %q", args, hint)
+			}
+		}
+		if help != "" && help != stdout.String() {
+			t.Errorf("%v returned different help", args)
+		}
+		help = stdout.String()
+	}
+}
+
 func TestNextCapturePathAvoidsCollision(t *testing.T) {
 	root := t.TempDir()
 	now := time.Date(2026, 8, 30, 12, 34, 56, 0, time.UTC)

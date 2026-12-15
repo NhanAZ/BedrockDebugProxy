@@ -104,6 +104,15 @@ Use the normal proxy CLI for listener configuration and authentication.
 
 ## Query tools and privacy
 
+`packet_info` returns `packet_events` and `last_sequence` from the event scan.
+It also reads `manifest_complete`, `limitation_count`, `write_errors`,
+`decode_errors`, `dropped` and `truncated` from the manifest. While `status`
+is `open`, these values can lag behind the scan. Read them again after
+closure. A complete manifest does not establish integrity. Run `verify`
+on the closed capture to check it. Review limitations in the local
+[Session panel](analysis-and-export.md#local-capture-viewer). The tool
+withholds limitation text because it can contain private identifiers.
+
 `packet_find`, `packet_wait` and `packet_failures` accept optional filters
 `after` (exclusive), `through` (inclusive), `id`, `name` (case insensitive),
 `direction`, `channel`, `hop`, `kind` and `limit` (default 25, maximum 100).

@@ -60,7 +60,7 @@ export function FacetCombobox({
           )}
         >
           <span className="flex items-center gap-1.5 min-w-0">
-            <span className="text-[11px] text-muted-foreground shrink-0">{label}:</span>
+            {value && <span className="text-[11px] text-muted-foreground shrink-0">{label}</span>}
             <span className="truncate font-mono text-[11px] text-foreground">{activeLabel}</span>
           </span>
           <ChevronsUpDown className="size-3 opacity-50 shrink-0" />

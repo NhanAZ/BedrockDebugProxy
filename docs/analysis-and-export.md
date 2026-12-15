@@ -308,6 +308,24 @@ PCAPNG uses Wireshark Upper PDU link type 252 and the data dissector. Each frame
 
 Use `bedrock-debug-proxy view --live CAPTURE_DIRECTORY` to follow a session recorded by the proxy, `golem network --capture` or MCP network mode. For the proxy, `run --web-viewer` starts the live viewer and opens the browser automatically. The page refreshes once per second while the manifest is open. "Follow live" keeps the newest matching page visible, selects the newest matching event, and scrolls that row into view. It can be disabled to inspect earlier pages or events.
 
+Open **Session** to check integrity and completeness separately. A verified capture can still be incomplete. Read its limitations and check the dropped, truncated, decode error and write error counts. During verification the viewer shows progress and announces the status change when verification succeeds. If verification fails, **Inspect issues** opens the full list. Escape returns to the button that opened the panel.
+
+On narrow screens, scroll down from the event stream to the inspector. The event name sits next to its sequence number. Scroll the table horizontally for flow, time and summary. The **Keyboard shortcuts** button opens the key reference.
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+F or Command+F | Focus the event search from the workbench. |
+| Tab | Reach the current row or the first row on the page. Tab again to reach its bookmark button. |
+| Up or Down | Move between rows on this page. |
+| Home or End on a row | Select the first or last row on this page. |
+| Space on a row | Select the event and keep focus on the row. |
+| Enter on a row | Select the event and focus the inspector. |
+| 1, 2 or 3 | Show Decoded, Raw JSON or Blob Bytes. |
+| `[` or `]` | Go to the previous or next page. |
+| Escape | Return from the inspector to the stream. Press again on a row to clear the selection. |
+
+Text inputs and open menus keep their own editing and navigation keys. Use **Back to event stream** to keep the selection while leaving the inspector.
+
 The interface uses a shadcn/ui master-detail workbench with server-side pagination, searchable packet and kind facet filters, direction and channel filters, text search, and a problems-only toggle. Selecting a row loads its complete event JSON on demand into tabbed Decoded, Raw JSON, and Blob Bytes views, showing at most 64 KiB of its referenced blob as a hex or UTF-8 preview. A zero-byte blob is shown as empty, separately from an event without a blob. The decoded tree stops rendering after 4,000 nodes so one unusually large event cannot make the browser unresponsive. These are display limits only. They do not modify, truncate, or replace the canonical event stream or blobs.
 
 In **Blob Bytes**, use **Hex bytes** for byte pairs, **UTF-8 text** for exact text or **Offset** for a decimal or `0x` byte position. Enter and Shift+Enter cycle through overlapping matches. Escape clears the input. The selected range is highlighted with nearby rows. Copy still copies the entire preview in the selected display mode. **Read numbers from this offset** interprets complete signed and unsigned integers and floating-point values starting at the first highlighted byte. Switch between little and big endian. These are candidate interpretations of the preview, independent of the protocol decoder. Preview searches stay in the browser. Use `inspect --contains-hex` or `--contains-text` to search full blobs beyond the preview.

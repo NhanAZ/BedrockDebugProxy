@@ -7,27 +7,33 @@ import {
 } from "@/components/ui/dialog";
 
 const SHORTCUTS = [
-  { keys: ["Ctrl", "F"], description: "Focus and select event search" },
+  { keys: ["Ctrl", "F"], description: "Focus search (Command+F on Mac)" },
   { keys: ["↑", "↓"], description: "Step to previous or next event row" },
+  { keys: ["Home", "End"], description: "Jump to the first or last row on this page" },
+  { keys: ["Space"], description: "Select the focused row" },
+  { keys: ["Enter"], description: "Open the focused row in the inspector" },
   { keys: ["[", "]"], description: "Previous or next event page" },
   { keys: ["1", "2", "3"], description: "Switch inspector tab (Decoded / Raw JSON / Blob Bytes)" },
-  { keys: ["Esc"], description: "Clear selection or cancel page jump" },
+  { keys: ["Esc"], description: "Return from the inspector, clear selection or cancel a page jump" },
 ];
 
 export function ShortcutsDialog({
   open,
   onOpenChange,
+  onCloseAutoFocus,
 }: {
   open: boolean;
+  onCloseAutoFocus: (event: Event) => void;
   onOpenChange: (open: boolean) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus}
+        className="themed-scroll max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Keyboard Shortcuts</DialogTitle>
           <DialogDescription>
-            Navigate captured streams and inspect packets without leaving the keyboard.
+            Tab to a row to navigate events. Tab again to mark that event.
           </DialogDescription>
         </DialogHeader>
         <div className="divide-y rounded-md border bg-card/50">

@@ -184,7 +184,7 @@ export function FilterBar({
         >
           <SelectTrigger id="direction" aria-label="Direction" className="w-full min-w-0">
             <span className="flex flex-1 items-center gap-1.5 min-w-0 overflow-hidden">
-              <span className="text-[11px] text-muted-foreground shrink-0">Flow:</span>
+              {filters.direction && <span className="text-[11px] text-muted-foreground shrink-0">Flow</span>}
               <SelectValue className="min-w-0 flex-1 truncate" placeholder="All directions" />
             </span>
           </SelectTrigger>
@@ -226,7 +226,7 @@ export function FilterBar({
         >
           <SelectTrigger id="channel" aria-label="Channel" className="w-full min-w-0">
             <span className="flex flex-1 items-center gap-1.5 min-w-0 overflow-hidden">
-              <span className="text-[11px] text-muted-foreground shrink-0">Channel:</span>
+              {filters.channel && <span className="text-[11px] text-muted-foreground shrink-0">Channel</span>}
               <SelectValue className="min-w-0 flex-1 truncate" placeholder="All channels" />
             </span>
           </SelectTrigger>
@@ -288,7 +288,8 @@ function ExactFilters({ values, onApply }: {
       </PopoverTrigger>
       <PopoverContent align="end" aria-label="Exact filters" collisionPadding={8}
         className="themed-scroll max-h-[var(--radix-popover-content-available-height)] w-88 max-w-[calc(100vw-1rem)] overflow-auto p-4">
-        <form className="grid grid-cols-2 gap-3 text-xs" autoComplete="off"
+        {/* Radix can keep the previous uncontrolled inputs mounted during the exit animation. */}
+        <form key={open ? "editing" : "closed"} className="grid grid-cols-2 gap-3 text-xs" autoComplete="off"
           onInput={() => { request.current?.abort(); setError(""); }} onSubmit={async (event) => {
           event.preventDefault();
           request.current?.abort();

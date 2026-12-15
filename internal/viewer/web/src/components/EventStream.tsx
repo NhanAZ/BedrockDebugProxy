@@ -117,12 +117,39 @@ export function EventStream({
     "--seq-col-width": `${Math.max(4, maxSeqDigits + 1)}ch`,
   } as React.CSSProperties;
 
+  const tabSequence = rows.some((row) => row.sequence === selectedSequence)
+    ? selectedSequence : rows[0]?.sequence;
+
+  const handleRowKey = (event: React.KeyboardEvent<HTMLTableRowElement>, index: number) => {
+    if (event.target !== event.currentTarget || event.altKey || event.ctrlKey ||
+        event.metaKey || event.shiftKey || event.nativeEvent.isComposing) return;
+    let next = index;
+    switch (event.key) {
+      case "Home": next = 0; break;
+      case "End": next = rows.length - 1; break;
+      case "ArrowDown": next = Math.min(rows.length - 1, index + 1); break;
+      case "ArrowUp": next = Math.max(0, index - 1); break;
+      case "Enter":
+      case " ": break;
+      default: return;
+    }
+    event.preventDefault();
+    const destination = rows[next];
+    if (!destination) return;
+    if (destination.sequence !== selectedSequence) onSelectEvent(destination.sequence);
+    if (event.key === "Enter") {
+      document.getElementById("event-inspector")?.focus();
+    } else {
+      event.currentTarget.closest("tbody")?.rows[next]?.focus();
+    }
+  };
+
   const computedStatus = buildVerificationStatusText(verificationProgress, statusMessage);
 
   return (
     <section
       aria-labelledby="events-heading"
-      className="flex flex-1 min-h-0 flex-col bg-background"
+      className="flex min-h-[260px] flex-col bg-background max-lg:h-[max(260px,40dvh)] lg:flex-1"
     >
       <div className="flex items-center justify-between gap-2 border-b bg-card/30 px-3 py-1.5 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
@@ -146,9 +173,9 @@ export function EventStream({
 
       <div
         ref={scrollContainerRef}
-        className="themed-scroll relative flex-1 min-h-0 overflow-auto"
+        className="themed-scroll relative flex-1 min-h-0 overflow-auto scroll-pt-8"
       >
-        <Table className="table-fixed min-w-[600px]" style={seqWidthStyle}>
+        <Table aria-labelledby="events-heading" className="table-fixed min-w-[600px]" style={seqWidthStyle}>
           <TableHeader
             ref={theadRef}
             className="sticky top-0 z-10 bg-card/95 backdrop-blur-xs shadow-[0_1px_0_0_var(--border)]"
@@ -157,15 +184,15 @@ export function EventStream({
               <TableHead className="w-[calc(var(--seq-col-width,5ch)+50px)] font-mono">
                 Seq
               </TableHead>
-              <TableHead className="w-[104px]">Time</TableHead>
-              <TableHead className="w-[78px]">Flow</TableHead>
               <TableHead className="w-[34%]">Event</TableHead>
+              <TableHead className="w-[78px]">Flow</TableHead>
+              <TableHead className="w-[104px]">Time</TableHead>
               <TableHead>Summary</TableHead>
             </TableRow>
           </TableHeader>
 
           <TableBody id="event-rows">
-            {rows.map((row) => {
+            {rows.map((row, index) => {
               const selected = row.sequence === selectedSequence;
               const tone = classifyRow(row);
               const packetHexId = row.packet
@@ -181,16 +208,11 @@ export function EventStream({
                   data-sequence={row.sequence}
                   data-state={selected ? "selected" : undefined}
                   aria-selected={selected}
-                  tabIndex={0}
+                  tabIndex={row.sequence === tabSequence ? 0 : -1}
                   onClick={() => onSelectEvent(row.sequence)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      onSelectEvent(row.sequence);
-                    }
-                  }}
+                  onKeyDown={(event) => handleRowKey(event, index)}
                   className={cn(
-                    "cursor-pointer outline-none focus-visible:bg-accent/60 border-l-2",
+                    "cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring border-l-2",
                     selected
                       ? tone === "pending"
                         ? "border-l-amber-500 bg-accent/80"
@@ -209,29 +231,11 @@ export function EventStream({
                       title={marks.size >= 512 && !marks.has(row.sequence) ? "512 marks reached" : "Toggle mark"}
                       disabled={marks.size >= 512 && !marks.has(row.sequence)}
                       className="mr-1 inline-flex size-6 cursor-pointer items-center justify-center rounded align-middle hover:bg-muted focus-visible:ring-2 disabled:opacity-40"
-                      onKeyDown={(e) => e.stopPropagation()}
+                      tabIndex={row.sequence === tabSequence ? 0 : -1}
                       onClick={(e) => { e.stopPropagation(); onToggleMark(row.sequence); }}>
                       <Bookmark className={cn("size-3.5", marks.has(row.sequence) && "fill-amber-500 text-amber-600")} />
                     </button>
                     #{row.sequence}
-                  </TableCell>
-
-                  <TableCell className="font-mono text-[11px] text-muted-foreground tabular-nums">
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span>{eventClock(row.time)}</span>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <div className="font-mono space-y-0.5">
-                          <div>{row.time}</div>
-                          <div>+{formatDuration(row.elapsed_nano)}</div>
-                        </div>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TableCell>
-
-                  <TableCell>
-                    <DirectionBadge direction={row.direction} />
                   </TableCell>
 
                   <TableCell className="min-w-0">
@@ -255,6 +259,24 @@ export function EventStream({
                     <div className="truncate font-mono text-[10px] text-muted-foreground">
                       {subMeta}
                     </div>
+                  </TableCell>
+
+                  <TableCell>
+                    <DirectionBadge direction={row.direction} />
+                  </TableCell>
+
+                  <TableCell className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span>{eventClock(row.time)}</span>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <div className="font-mono space-y-0.5">
+                          <div>{row.time}</div>
+                          <div>+{formatDuration(row.elapsed_nano)}</div>
+                        </div>
+                      </TooltipContent>
+                    </Tooltip>
                   </TableCell>
 
                   <TableCell
@@ -300,14 +322,14 @@ export function EventStream({
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t bg-card/50 px-3 py-2 shrink-0">
         <span
           id="viewer-status"
-          aria-live="polite"
+          aria-live={verificationProgress ? "off" : "polite"}
           className="text-[11px] text-muted-foreground truncate min-w-0"
         >
           {computedStatus}
         </span>
 
-        <div className="flex items-center gap-2 ml-auto">
-          <div className="hidden sm:flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2 ml-auto">
+          <div className="flex items-center gap-1.5">
             <span className="text-[11px] text-muted-foreground">Rows</span>
             <Select
               value={String(limit)}

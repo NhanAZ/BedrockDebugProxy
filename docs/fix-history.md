@@ -14,6 +14,19 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0197 - Clear stale values when reopening exact filters
+
+- Applying packet ID zero, resetting and reopening the popover during its exit animation could leave zero in the form. Applying an unrelated byte range then filtered out the expected event.
+- The uncontrolled inputs survived while Radix animated the closed popover. `Improve viewer navigation and expose capture diagnostics` recreates the form when the open state changes.
+- The Chromium regression pauses the exit animation. It reproduced the stale zero and now confirms an empty field followed by a successful inclusive range query. See [AUDIT-0329](audits/AUDIT-0329-viewer-accessibility.md).
+
+### FIX-0196 - Keep event rows and diagnostics accessible on narrow screens
+
+- At 320 pixels the stream could show only the column headers. The inspector tabs and verification badge extended past the right edge. Arrow keys could select another event without moving focus, and closing a dialog lost the opening control.
+- The fixed mobile height included filters and pagination. The global key handler used the selected sequence even when a different row had focus. The controlled dialogs had no trigger to restore. This is separate from the filter grid sizing in [FIX-0192](#fix-0192---size-viewer-filters-to-the-stream-panel).
+- `Improve viewer navigation and expose capture diagnostics` reserves space for rows, adapts tabs to panel width and restores focus. The viewer help paths now agree. MCP reports manifest counters without disclosing limitation text.
+- The regression failed on the original embedded viewer and passed with the rebuilt assets. See [AUDIT-0329](audits/AUDIT-0329-viewer-accessibility.md) for browser coverage and remaining platform checks.
+
 ### FIX-0195 - Enforce account cache age across network clients
 
 - Symptom. Golem could reuse an expired account cache that the proxy rejected. An empty store could also select a synthetic default. MCP consumed its connection attempt on local account errors.

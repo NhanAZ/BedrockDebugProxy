@@ -812,13 +812,16 @@ func writeVerificationProgress(writer io.Writer, progress capture.VerificationPr
 }
 
 func runView(args []string, stdout, stderr io.Writer) int {
+	if slices.Equal(args, []string{"--help"}) || slices.Equal(args, []string{"-h"}) {
+		printCommandHelp(stdout, "view")
+		return 0
+	}
 	flags := flag.NewFlagSet("view", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	noOpen := flags.Bool("no-open", false, "do not open the viewer in the default browser")
 	live := flags.Bool("live", false, "follow a capture that may still be open")
 	flags.Usage = func() {
-		_, _ = fmt.Fprintln(stderr, "Usage - bedrock-debug-proxy view [--live] [--no-open] CAPTURE_DIRECTORY")
-		flags.PrintDefaults()
+		printCommandHelp(stderr, "view")
 	}
 	if err := flags.Parse(args); err != nil {
 		return 2
@@ -1089,7 +1092,10 @@ func printCommandHelp(writer io.Writer, command string) bool {
 		_, _ = fmt.Fprintln(writer, "Remove one local authentication cache. This does not sign out Microsoft elsewhere.")
 	case "view":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy view [--live] [--no-open] CAPTURE_DIRECTORY")
-		_, _ = fmt.Fprintln(writer, "Open a capture in the local web viewer.")
+		_, _ = fmt.Fprintln(writer, "Verify and inspect a closed capture in the local read-only viewer.")
+		_, _ = fmt.Fprintln(writer, "Use --live to follow an open capture and verify it when it closes.")
+		_, _ = fmt.Fprintln(writer, "Use --no-open to print the private local URL without opening a browser.")
+		_, _ = fmt.Fprintln(writer, "Open Session for diagnostics or Keyboard shortcuts for navigation help.")
 	case "verify":
 		_, _ = fmt.Fprintln(writer, "Usage - bedrock-debug-proxy verify CAPTURE_DIRECTORY")
 		_, _ = fmt.Fprintln(writer, "Check capture files, hashes, and event ordering. A failed session can pass verification.")

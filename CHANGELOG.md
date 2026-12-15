@@ -8,10 +8,14 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ### Fixed
 
+- Kept event rows, filter defaults and inspector tabs visible on small screens. Closing diagnostics or shortcut help returns focus to its opener. Reopening Exact filters immediately after a reset now shows cleared fields.
+- Fixed `view --help` and `view -h` so both return success and show the same guidance as `help view`.
 - Enforced the selected account's [local cache age](docs/authentication.md#local-cache-age) in Golem network and MCP sessions. A missing account now requires explicit setup. MCP lets you retry account setup before connecting and never starts interactive device login.
 
 ### Changed
 
+- Use the arrow keys, Home and End to navigate event rows, Enter to inspect and Escape to return. **Session** shows full diagnostic values and separates verification from completeness.
+- MCP `packet_info` includes manifest completeness, limitation count and write and decode error counts. Limitation text stays local.
 - `accounts` now shows the configured `--max-age` for limited accounts.
 - Clarified how to simulate players, test server behavior and control Golem interactively. The guides and CLI help explain which clients share the default account.
 

@@ -92,7 +92,7 @@ func callTool(t *testing.T, s *mcp.ClientSession, name string, args map[string]a
 
 func TestGolemMCPProxyQueries(t *testing.T) {
 	root := t.TempDir()
-	rec, err := capture.New(root, capture.Options{})
+	rec, err := capture.New(root, capture.Options{Limitations: []string{"private-limitation"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,10 @@ func TestGolemMCPProxyQueries(t *testing.T) {
 			t.Fatalf("want %s in safe result %s", want, got)
 		}
 	}
-	check(callTool(t, s, "packet_info", nil, false), `"last_sequence":7`)
+	info := callTool(t, s, "packet_info", nil, false)
+	for _, field := range []string{`"last_sequence":7`, `"manifest_complete":false`, `"limitation_count":1`, `"write_errors":0`, `"decode_errors":1`} {
+		check(info, field)
+	}
 	check(callTool(t, s, "packet_find", map[string]any{"limit": 1}, false), `"next_after":2`)
 	check(callTool(t, s, "packet_find", map[string]any{"name": "text", "after": 2, "through": 3, "id": packet.IDText, "direction": "client_to_server", "channel": "bridge", "hop": 2}, false), `"sequence":3`)
 	check(callTool(t, s, "packet_failures", nil, false), `"sequence":4`)

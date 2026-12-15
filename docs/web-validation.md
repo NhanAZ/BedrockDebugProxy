@@ -38,6 +38,12 @@ Pop-Location
 
 The responsive check covers 320, 390, 768, 1024, and 1440 pixel widths. It checks that the document and body do not scroll horizontally, the event stream and inspector stack below 1024 pixels, and the two panels sit side by side at and above that breakpoint. It also narrows the desktop stream panel to its 32-percent minimum and verifies the filters switch to two columns without clipping. On narrow screens, the event table remains the horizontally scrollable region. A second flow selects a synthetic event and opens its blob preview. GitHub Actions runs these checks alongside the Go quality jobs.
 
+At 320 pixels, check that the first event name, verification badge and default filter values fit. Tab from Channel into the stream. Step with the arrows, move to the page edges, toggle a bookmark and open the inspector with Enter. Switch to Blob Bytes and use Escape to return without clearing the selection. Check that navigation inside a search field leaves focus in that field.
+
+The diagnostics test supplies synthetic verification failures and long option values. It checks keyboard scrolling, wrapping and focus restoration from both the diagnostics panel and shortcut dialog. The progress test simulates verification finishing during a refresh. It checks the status region and focus without requiring a network session.
+
+The exact filter regression pauses the closing animation, resets a packet ID of zero and reopens the form. Check that the old ID is absent before applying an inclusive byte range.
+
 The dropdown flow opens every shared select used for direction, channel, rows per page, traffic group, and wire-field highlighting, both searchable filter popovers, the Exact Filters panel, and the Marked Events panel. It injects only synthetic wire-field metadata into the test response, selects a field, and asserts that the rendered viewer has no native `<select>` controls.
 
 ## Browser smoke check

@@ -462,29 +462,51 @@ export function App() {
     [rows, selectedIndex, selectEvent],
   );
 
-  // Global keyboard navigation: Ctrl/Cmd+F, Up/Down event stepping, [/] paging, 1/2/3 tabs.
+  const opener = React.useRef<HTMLButtonElement | null>(null);
+  const openDiagnostics = (event: React.MouseEvent<HTMLButtonElement>) => {
+    opener.current = event.currentTarget;
+    setDiagnosticsOpen(true);
+  };
+  const restoreFocus = (event: Event) => {
+    event.preventDefault();
+    if (opener.current?.isConnected) opener.current.focus();
+    else searchInputRef.current?.focus();
+  };
+
+  const returnToStream = React.useCallback(() => {
+    const row = document.querySelector<HTMLElement>("#event-rows tr[tabindex='0']");
+    (row ?? searchInputRef.current)?.focus();
+  }, []);
+
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
-        event.preventDefault();
-        searchInputRef.current?.focus();
-        searchInputRef.current?.select();
-        return;
-      }
-      const target = event.target as HTMLElement | null;
+      const target = event.target;
       if (
-        target &&
-        (target.matches("input, select, textarea, button, [role='combobox'], [role='option']") ||
-          target.closest("[role='dialog'], [role='listbox']"))
-      ) {
+        event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
+        !(target instanceof HTMLElement) || target.isContentEditable ||
+        target.closest("[role='dialog'], [role='listbox'], [role='menu'], [aria-haspopup][aria-expanded='true']")
+      ) return;
+
+      if (event.ctrlKey || event.metaKey) {
+        if (event.key.toLowerCase() === "f" && !target.matches("input:not(#search), textarea")) {
+          event.preventDefault();
+          searchInputRef.current?.focus();
+          searchInputRef.current?.select();
+        }
         return;
       }
-      if (event.key === "ArrowDown") {
+
+      if (target.closest("input, select, textarea, [role='combobox'], [role='option']")) return;
+      if (event.key === "Escape" && target.closest("aside")) {
         event.preventDefault();
-        stepRow(1);
-      } else if (event.key === "ArrowUp") {
+        returnToStream();
+        return;
+      }
+      if (target.closest("button, a, [role='separator']")) return;
+
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
-        stepRow(-1);
+        stepRow(event.key === "ArrowDown" ? 1 : -1);
       } else if (event.key === "[" && stateRef.current.offset > 0) {
         event.preventDefault();
         handlePreviousPage();
@@ -503,7 +525,7 @@ export function App() {
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [clearSelection, handleNextPage, handlePreviousPage, stepRow, total]);
+  }, [clearSelection, handleNextPage, handlePreviousPage, returnToStream, stepRow, total]);
 
   const updateMarks = (next: Set<number>) => {
     setMarks(next);
@@ -529,7 +551,7 @@ export function App() {
   };
 
   const streamPane = (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex min-h-0 flex-col lg:h-full lg:overflow-y-auto">
       <FilterBar
         markedSequences={markedSequences}
         onClearMarks={() => updateMarks(new Set())}
@@ -594,27 +616,34 @@ export function App() {
       onChangeTab={setActiveTab}
       onStepPrevious={() => stepRow(-1)}
       onStepNext={() => stepRow(1)}
-      onClearSelection={clearSelection}
+      onReturnToStream={returnToStream}
+      onClearSelection={() => {
+        returnToStream();
+        clearSelection();
+      }}
       onStatusMessage={setStatusMessage}
     />
   );
 
   return (
     <TooltipProvider>
-      <div className="flex h-screen min-h-0 flex-col overflow-hidden bg-background text-foreground">
+      <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
         <HeaderBar
           session={session}
           live={live}
           durationNowMs={durationNowMs}
           theme={theme}
           onToggleTheme={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
-          onOpenDiagnostics={() => setDiagnosticsOpen(true)}
-          onOpenShortcuts={() => setShortcutsOpen(true)}
+          onOpenDiagnostics={openDiagnostics}
+          onOpenShortcuts={(event) => {
+            opener.current = event.currentTarget;
+            setShortcutsOpen(true);
+          }}
         />
 
         <VerificationBanner
           session={session}
-          onOpenDiagnostics={() => setDiagnosticsOpen(true)}
+          onOpenDiagnostics={openDiagnostics}
         />
 
         {sessionError && (
@@ -640,10 +669,10 @@ export function App() {
             </ResizablePanelGroup>
           ) : (
             <div className="themed-scroll flex h-full flex-col overflow-y-auto">
-              <div className="flex h-[54vh] min-h-[320px] flex-col border-b shrink-0">
+              <div className="flex flex-col border-b shrink-0">
                 {streamPane}
               </div>
-              <div className="flex min-h-[380px] flex-1 flex-col">{inspectorPane}</div>
+              <div className="flex h-[68dvh] min-h-[380px] flex-auto flex-col shrink-0">{inspectorPane}</div>
             </div>
           )}
         </main>
@@ -651,12 +680,13 @@ export function App() {
         <SessionDiagnosticsSheet
           open={diagnosticsOpen}
           onOpenChange={setDiagnosticsOpen}
+          onCloseAutoFocus={restoreFocus}
           session={session}
           live={live}
           durationNowMs={durationNowMs}
         />
 
-        <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+        <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} onCloseAutoFocus={restoreFocus} />
       </div>
     </TooltipProvider>
   );

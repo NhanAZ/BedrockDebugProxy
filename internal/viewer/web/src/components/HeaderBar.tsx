@@ -23,8 +23,8 @@ interface HeaderBarProps {
   durationNowMs: number;
   theme: "dark" | "light";
   onToggleTheme: () => void;
-  onOpenDiagnostics: () => void;
-  onOpenShortcuts: () => void;
+  onOpenDiagnostics: React.MouseEventHandler<HTMLButtonElement>;
+  onOpenShortcuts: React.MouseEventHandler<HTMLButtonElement>;
 }
 
 export function HeaderBar({
@@ -57,7 +57,7 @@ export function HeaderBar({
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-2 border-b bg-card/70 px-3 py-2 backdrop-blur-xs shrink-0">
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex flex-wrap items-center gap-2 min-w-0 max-sm:justify-between max-sm:w-full">
         <div className="flex items-center gap-2 shrink-0">
           <img
             src="assets/original-logo.png"
@@ -83,7 +83,7 @@ export function HeaderBar({
           </>
         )}
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 max-sm:[&_svg]:hidden">
           {live ? (
             <Badge variant="emerald" className="gap-1.5">
               <span className="relative flex size-1.5">
@@ -99,6 +99,9 @@ export function HeaderBar({
             </Badge>
           )}
 
+          <span role="status" className="sr-only">
+            {verification === "verified" ? "Capture verified" : verification === "verifying" ? "Verifying capture" : ""}
+          </span>
           {verification === "verified" && (
             <Badge variant="emerald" className="gap-1">
               <CheckCircle2 className="size-3" />
@@ -132,7 +135,7 @@ export function HeaderBar({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 ml-auto">
+      <div className="flex items-center gap-2 ml-auto max-sm:w-full">
         <section
           aria-label="Capture overview"
           className="hidden xl:flex items-center gap-3 rounded-md border bg-background/50 px-3 py-1 text-xs"
@@ -158,21 +161,23 @@ export function HeaderBar({
           <OverviewMetric id="generator" label="Generator" value={generatorText} />
         </section>
 
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1 ml-auto max-sm:w-full">
+          {session && (
+            <span className="mr-auto text-[11px] text-muted-foreground tabular-nums xl:hidden">
+              {formatCount(session.events)} {session.events === 1 ? "event" : "events"}
+            </span>
+          )}
           <Button
             variant="outline"
             size="sm"
             onClick={onOpenDiagnostics}
+            disabled={!session}
+            aria-haspopup="dialog"
             aria-label="Session overview and diagnostics"
             className="gap-1.5"
           >
             <Activity className="size-3.5" />
-            <span className="hidden sm:inline">Session</span>
-            {session && (
-              <span className="xl:hidden font-mono text-[11px] text-muted-foreground tabular-nums">
-                {formatCount(session.events)}
-              </span>
-            )}
+            Session
           </Button>
 
           <Tooltip>
@@ -181,6 +186,7 @@ export function HeaderBar({
                 variant="ghost"
                 size="icon-sm"
                 onClick={onOpenShortcuts}
+                aria-haspopup="dialog"
                 aria-label="Keyboard shortcuts"
               >
                 <Keyboard className="size-3.5" />

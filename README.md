@@ -95,6 +95,8 @@ $capture = "<CAPTURE_DIRECTORY>"
 
 `verify` checks the stored evidence. **A failed connection can produce a valid capture.** Read `explain` for session milestones and limitations or use `analyze` for JSON. Check the exit code before processing results.
 
+In the [viewer](docs/analysis-and-export.md#local-capture-viewer), Tab to the event stream and use the arrow keys to move between rows. Press Enter to inspect a row and Escape to return. Open **Session** to check integrity, completeness and recorded limitations.
+
 Open **Exact filters** to narrow the stream by packet, direction, connection, hop or sequence. Use **Traffic** to jump from a peak to its first event. Bookmark two rows and open **Marked** to compare them. In **Blob Bytes**, select a supported field to highlight the bytes that encoded it. Use `view --live` to follow a proxy or Golem capture while it is being written.
 
 ### Which blocks changed?

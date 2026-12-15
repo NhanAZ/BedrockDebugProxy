@@ -1,5 +1,6 @@
 import * as React from "react";
 import {
+  ArrowLeft,
   AlertCircle,
   AlertTriangle,
   Binary,
@@ -38,6 +39,7 @@ interface EventInspectorProps {
   onChangeTab: (tab: InspectorTab) => void;
   onStepPrevious: () => void;
   onStepNext: () => void;
+  onReturnToStream: () => void;
   onClearSelection: () => void;
   onStatusMessage: (message: string) => void;
 }
@@ -53,6 +55,7 @@ export function EventInspector({
   onChangeTab,
   onStepPrevious,
   onStepNext,
+  onReturnToStream,
   onClearSelection,
   onStatusMessage,
 }: EventInspectorProps) {
@@ -84,6 +87,8 @@ export function EventInspector({
   if (selectedSequence === null) {
     return (
       <aside
+        id="event-inspector"
+        tabIndex={-1}
         aria-labelledby="details-heading"
         className="flex h-full min-h-0 flex-col items-center justify-center gap-3 bg-card/20 p-8 text-center"
       >
@@ -106,6 +111,8 @@ export function EventInspector({
   if (error && !event) {
     return (
       <aside
+        id="event-inspector"
+        tabIndex={-1}
         aria-labelledby="details-heading"
         className="flex h-full min-h-0 flex-col bg-card/20 p-4"
       >
@@ -167,8 +174,10 @@ export function EventInspector({
 
   return (
     <aside
+      id="event-inspector"
+      tabIndex={-1}
       aria-labelledby="details-heading"
-      className="flex h-full min-h-0 flex-col bg-card/20"
+      className="@container flex h-full min-h-0 flex-col bg-card/20"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-card/60 px-3 py-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
@@ -196,7 +205,11 @@ export function EventInspector({
           {loading && <Loader2 className="size-3.5 animate-spin text-muted-foreground shrink-0" />}
         </div>
 
-        <div className="flex items-center gap-1 ml-auto">
+        <div className="flex flex-wrap items-center gap-1 ml-auto">
+          <Button variant="ghost" size="icon-sm" aria-label="Back to event stream"
+            title="Back to event stream" onClick={onReturnToStream}>
+            <ArrowLeft className="size-3.5" />
+          </Button>
           <Button
             variant="ghost"
             size="icon-sm"
@@ -248,7 +261,7 @@ export function EventInspector({
         className="flex flex-1 min-h-0 flex-col gap-0"
       >
         <div className="flex items-center justify-between border-b bg-card/30 px-3 py-1.5 shrink-0">
-          <TabsList>
+          <TabsList aria-label="Event details" className="viewer-tabs">
             <TabsTrigger value="decoded" className="gap-1.5">
               <Braces className="size-3" />
               <span>Decoded</span>

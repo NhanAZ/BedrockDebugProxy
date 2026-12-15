@@ -6,7 +6,7 @@ import type { SessionResponse } from "@/types/capture";
 
 interface VerificationBannerProps {
   session: SessionResponse | null;
-  onOpenDiagnostics: () => void;
+  onOpenDiagnostics: React.MouseEventHandler<HTMLButtonElement>;
 }
 
 export function VerificationBanner({ session, onOpenDiagnostics }: VerificationBannerProps) {
@@ -34,8 +34,8 @@ export function VerificationBanner({ session, onOpenDiagnostics }: VerificationB
     const firstIssue = session.verification_issues?.[0] || "Capture verification reported issues.";
     return (
       <div className="border-b px-3 py-2 bg-background shrink-0">
-        <Alert variant="destructive" className="flex items-center justify-between gap-3 py-1.5">
-          <div className="flex items-start gap-2 min-w-0">
+        <Alert variant="destructive" className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+          <div className="flex flex-1 basis-48 items-start gap-2 min-w-0">
             <AlertCircle className="size-4 shrink-0 mt-0.5 text-destructive" />
             <div className="min-w-0">
               <AlertTitle className="text-xs">
