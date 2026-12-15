@@ -13,6 +13,8 @@ go build -trimpath -o bin/bedrock-pack-archive.exe ./cmd/bedrock-pack-archive
 .\bin\bedrock-pack-archive.exe help fetch
 ```
 
+Use `fetch --help` or `archive --help` for the same options as `help fetch` or `help archive`. During a fetch, `FETCH` identifies the current target and total. `ROUTE` tracks navigation, `PACK` identifies an archived pack and `SAVED` shows its directory. Check `CAPTURE` for retained sessions. Failures go to stderr. Keep the terminal log private.
+
 ## Import a closed capture
 
 ```powershell

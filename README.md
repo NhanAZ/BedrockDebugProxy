@@ -35,6 +35,8 @@ Get-Content .\bedrock-debug-proxy.exe.sha256
 .\bedrock-debug-proxy.exe version
 ```
 
+Use `help` to list commands. Run `help run`, `inspect --help` or `golem network --help` to see the options and defaults for a workflow. The [terminal guide](docs/cli.md#terminal-output) explains status labels, color and output redirection.
+
 ### Capture traffic
 
 Use a server you have permission to inspect. The proxy terminates the client connection and opens its own authenticated upstream connection. **Keep the capture directory and viewer URL private.** Sessions can contain account identifiers, chat, authentication material, keys and third-party assets.

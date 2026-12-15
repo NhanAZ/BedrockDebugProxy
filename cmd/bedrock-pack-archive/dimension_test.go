@@ -167,7 +167,7 @@ func TestUsageDescribesDimensionTutorialBoundary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(data), "Dimension Clash follows its reviewed 3vs3 forms after account tutorial completion.") {
+	if !strings.Contains(strings.Join(strings.Fields(string(data)), " "), "Dimension Clash follows its reviewed 3vs3 forms after account tutorial completion.") {
 		t.Fatalf("missing Dimension Clash help boundary: %s", data)
 	}
 }

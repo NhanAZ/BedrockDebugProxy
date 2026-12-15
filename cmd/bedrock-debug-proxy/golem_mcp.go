@@ -16,21 +16,9 @@ import (
 
 	"github.com/NhanAZ/BedrockDebugProxy/internal/buildinfo"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/golem"
+	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
-
-func printGolemMCPHelp(w io.Writer) {
-	_, _ = fmt.Fprintln(w, `Usage - bedrock-debug-proxy golem mcp --capture DIRECTORY [--packet-data] [--timeout 30s]
-        bedrock-debug-proxy golem mcp --server HOST:PORT|experience:NAME [--capture NEW_DIRECTORY | --capture-root captures] [options]
-        bedrock-debug-proxy golem mcp --data DIRECTORY [--timeout 30s]
-Serve MCP over stdio. An existing capture is read-only. Use packet_info, packet_find, packet_get, packet_failures and packet_wait.
---packet-data enables private decoded fields and raw hex for eligible packets. Default is metadata only.
---server enables connect_server and network actions for one new capture. --auth device|none defaults to device.
-Device mode requires a cached account within its local --max-age. Run login in a terminal if needed.
---name BDPGolem sets the offline name. --connect-timeout 15m allows up to 30m. --follow-transfers defaults to false.
---data enables simulation only through a trusted GolemAgent mailbox. --timeout applies per tool and allows up to 10m.
-See docs/golem-mcp.md for setup, limits and privacy.`)
-}
 
 type golemMCP struct {
 	opts          networkOptions
@@ -52,8 +40,6 @@ func (mcpWriter) Close() error { return nil }
 func runGolemMCP(args []string, stdin io.ReadCloser, stdout, stderr io.Writer) int {
 	g := &golemMCP{stderr: stderr}
 	flags := flag.NewFlagSet("golem mcp", flag.ContinueOnError)
-	flags.SetOutput(stderr)
-	flags.Usage = func() { printGolemMCPHelp(stderr) }
 	flags.StringVar(&g.opts.captureRoot, "capture", "", "capture directory")
 	flags.StringVar(&g.captureParent, "capture-root", "captures", "parent for generated session directories")
 	flags.StringVar(&g.opts.server, "server", "", "fixed destination")
@@ -65,11 +51,8 @@ func runGolemMCP(args []string, stdin io.ReadCloser, stdout, stderr io.Writer) i
 	flags.BoolVar(&g.packets.details, "packet-data", false, "include eligible private packet contents")
 	flags.StringVar(&g.data, "data", "", "GolemAgent mailbox")
 	flags.DurationVar(&g.timeout, "timeout", 30*time.Second, "tool deadline")
-	if err := flags.Parse(args); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return 0
-		}
-		return 2
+	if code, done := parseOptions(flags, args, stdout, stderr); done {
+		return code
 	}
 	invalid := false
 	flags.Visit(func(f *flag.Flag) {
@@ -87,17 +70,19 @@ func runGolemMCP(args []string, stdin io.ReadCloser, stdout, stderr io.Writer) i
 			invalid = invalid || strings.TrimSpace(g.opts.server) == "" || g.data != ""
 		}
 	})
-	if invalid || flags.NArg() != 0 || g.data == "" && g.opts.server == "" && strings.TrimSpace(g.opts.captureRoot) == "" ||
-		g.timeout <= 0 || g.timeout > 10*time.Minute || g.opts.connectTimeout <= 0 || g.opts.connectTimeout > 30*time.Minute ||
-		g.opts.authMode != "device" && g.opts.authMode != "none" {
-		flags.Usage()
-		return 2
+	switch {
+	case invalid || flags.NArg() != 0 || g.data == "" && g.opts.server == "" && strings.TrimSpace(g.opts.captureRoot) == "":
+		return usageError(stderr, flags.Name(), "Choose a capture, server or simulation mode and use only its supported options.")
+	case g.timeout <= 0 || g.timeout > 10*time.Minute || g.opts.connectTimeout <= 0 || g.opts.connectTimeout > 30*time.Minute:
+		return usageError(stderr, flags.Name(), "Use positive timeouts up to 10m for --timeout and 30m for --connect-timeout.")
+	case g.opts.authMode != "device" && g.opts.authMode != "none":
+		return usageError(stderr, flags.Name(), "Use --auth device or --auth none.")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	transport := &mcp.IOTransport{Reader: stdin, Writer: mcpWriter{stdout}, MaxLineLength: 2 << 20}
 	if err := g.serve(ctx, transport); err != nil {
-		_, _ = fmt.Fprintf(stderr, "Golem MCP - %v\n", err)
+		terminal.Log(stderr, "ERROR", "Golem MCP - %v", err)
 		return 1
 	}
 	return 0
@@ -188,10 +173,7 @@ func (g *golemMCP) connect(parent, call context.Context) (any, error) {
 	g.started = true
 	// Expose only the directory created by this attempt. Failed logins can
 	// still leave valuable packet evidence.
-	g.opts.captureStarted = func(path string) error {
-		_, _ = fmt.Fprintf(g.stderr, "Golem capture directory %s\n", path)
-		return g.packets.open(path)
-	}
+	g.opts.captureStarted = g.packets.open
 	// The session must outlive the individual connect_server call.
 	ctx, cancel := context.WithCancel(parent)
 	stop := context.AfterFunc(call, cancel)

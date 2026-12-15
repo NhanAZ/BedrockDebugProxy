@@ -5,6 +5,10 @@ terminal, pipe JSON Lines from a program or run a scenario file. The client
 uses the same pinned gophertunnel and go-raknet implementations as the proxy.
 It runs without a game installation or server plugins.
 
+Use `golem network --help` for the connection, capture and validation options.
+Connection progress, capture paths and report locations go to stderr. After
+spawn, read the `connect` JSON response on stdout before sending requests.
+
 The client resolves a literal `HOST:PORT` or an `experience:NAME` selector,
 authenticates when requested, completes the upstream login and resource-pack
 exchange, calls `DoSpawn`, and then reads server packets into a bounded event

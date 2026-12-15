@@ -16,6 +16,7 @@ import (
 	"github.com/NhanAZ/BedrockDebugProxy/internal/analysis"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
 )
 
 type inspectOptions struct {
@@ -40,11 +41,6 @@ type inspectOptions struct {
 func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 	f := flag.NewFlagSet("inspect", flag.ContinueOnError)
 	f.SetOutput(w)
-	f.Usage = func() {
-		_, _ = fmt.Fprintln(w, "Usage - bedrock-debug-proxy inspect [filters] CAPTURE_DIRECTORY [MORE_CAPTURES...] (mcworld only, overlay in argument order)")
-		_, _ = fmt.Fprintln(w, "Combine filters with AND. Binary output requires a verified capture with status closed or failed. Use a binary-safe pipe or redirect. Discard output on failure.")
-		f.PrintDefaults()
-	}
 	f.StringVar(&o.kind, "kind", "", "exact event kind")
 	f.Func("display-filter", "one boolean expression, e.g. failed or (received and frame.len >= 1024)", func(expr string) error {
 		if o.display != nil {
@@ -148,7 +144,7 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		return nil
 	})
 	f.StringVar(&o.palette, "block-palette", "", "local network NBT block states for --format world or mcworld (vanilla with raw StartGame or combined)")
-	f.StringVar(&o.format, "format", "jsonl", "jsonl, summary, text, csv, stats, fields (direct and nested wire offsets), frames (RakNet message reassembly), world (entities, inventory, equipment, attributes, effects, links, transactions, custom blocks, observed block layers and biomes, check summary issues), mcworld (paged Bedrock ZIP, requires --block-palette), maps (native server map updates with PNG coverage), raw (requires --sequence) or pcapng (requires --kind packet.raw, transport.payload or transport.datagram)")
+	f.StringVar(&o.format, "format", "jsonl", "output format from the list above")
 	f.Func("interval", "positive duration for stats time buckets, for example 1s", func(value string) error {
 		d, err := time.ParseDuration(value)
 		if err != nil || d <= 0 {
@@ -312,19 +308,18 @@ func (f fieldMatch) matches(value any) bool {
 func runInspect(args []string, stdout, stderr io.Writer) int {
 	var o inspectOptions
 	flags := inspectFlags(stderr, &o)
-	if err := flags.Parse(args); err != nil {
-		return 2
+	if code, done := parseOptions(flags, args, stdout, stderr); done {
+		return code
 	}
 	if flags.NArg() < 1 || flags.NArg() > 32 || (flags.NArg() != 1 && o.format != "mcworld") {
-		flags.Usage()
-		return 2
+		return usageError(stderr, flags.Name(), "Provide one capture directory. Only --format mcworld accepts up to 32 directories.")
 	}
 	if err := o.validate(); err != nil {
-		_, _ = fmt.Fprintln(stderr, err)
+		terminal.Log(stderr, "ERROR", "%v", err)
 		return 2
 	}
 	if err := o.inspect(flags.Arg(0), stdout, stderr, flags.Args()[1:]...); err != nil {
-		_, _ = fmt.Fprintf(stderr, "Inspect capture - %v\n", err)
+		terminal.Log(stderr, "ERROR", "Inspect capture - %v", err)
 		return 1
 	}
 	return 0
@@ -348,7 +343,7 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...str
 		return err
 	}
 	for _, issue := range verification.Issues {
-		_, _ = fmt.Fprintf(stderr, "Capture issue - %s\n", issue)
+		terminal.Log(stderr, "ERROR", "Capture issue - %s", issue)
 	}
 	var cursor *capture.Cursor
 	var buffer []byte
@@ -424,12 +419,12 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...str
 	case output.frames != nil:
 		report, issues = "Frame", output.frames.IssueCount()
 		if matched == 0 {
-			_, _ = fmt.Fprintln(stderr, "No datagrams selected. Check the filters and whether capture used --raknet-datagrams.")
+			terminal.Log(stderr, "WARN", "No datagrams selected. Check the filters and whether capture used --raknet-datagrams.")
 		}
 	case output.world != nil:
 		report, issues = "World", output.world.IssueCount()
 		if matched == 0 {
-			_, _ = fmt.Fprintln(stderr, "No world observations selected. Check the filters and server-to-client traffic.")
+			terminal.Log(stderr, "WARN", "No world observations selected. Check the filters and server-to-client traffic.")
 		}
 	}
 	if issues > 0 {
@@ -438,13 +433,13 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...str
 			noun = "issue"
 		}
 		if o.format == "mcworld" {
-			_, _ = fmt.Fprintf(stderr, "Partial world with %d %s. See bedrock-debug-proxy.json.\n", issues, noun)
+			terminal.Log(stderr, "WARN", "Partial world with %d %s. See bedrock-debug-proxy.json.", issues, noun)
 		} else {
-			_, _ = fmt.Fprintf(stderr, "%s report has %d %s. See issues in the summary for sequences and reasons.\n", report, issues, noun)
+			terminal.Log(stderr, "WARN", "%s report has %d %s. See issues in the summary for sequences and reasons.", report, issues, noun)
 		}
 	}
 	if output.maps != nil && len(output.maps.Rejected) > 0 {
-		_, _ = fmt.Fprintf(stderr, "Map report excludes %d invalid or unsupported updates. See rejected for sequences and reasons.\n", len(output.maps.Rejected))
+		terminal.Log(stderr, "WARN", "Map report excludes %d invalid or unsupported updates. See rejected for sequences and reasons.", len(output.maps.Rejected))
 	}
 	if len(verification.Issues) > 0 {
 		return errors.New("capture verification failed")

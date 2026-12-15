@@ -14,6 +14,13 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0198 - Align terminal help and separate verification from session status
+
+- `--help` sometimes returned an error or treated the flag as a file. Other commands printed a different reference for each help spelling. Verification exposed scan phases without a reliable indication of integrity or capture completeness.
+- The dispatcher, flag sets and local command guides handled help independently. A scan completion callback ran before the caller evaluated verification issues. See [FIX-0009](#fix-0009---console-and-shutdown-observability) and [FIX-0130](#fix-0130---report-progress-during-closed-capture-verification) for the original progress requirements.
+- `Unify terminal output and command help across both executables` uses the registered flags for options, keeps progress on its existing stream and shows the final verification outcome after checking issues. Live summaries retain the three-second cadence and per-hop boundaries.
+- New tests reproduced the inconsistent help and missing final state. The command matrix, narrow layouts, synthetic verification, redirection checks and remaining platform limits are recorded in [AUDIT-0330](audits/AUDIT-0330-terminal-output.md).
+
 ### FIX-0197 - Clear stale values when reopening exact filters
 
 - Applying packet ID zero, resetting and reopening the popover during its exit animation could leave zero in the form. Applying an unrelated byte range then filtered out the expected event.

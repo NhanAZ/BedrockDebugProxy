@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
 	"sort"
 	"strings"
 	"sync"
@@ -12,6 +11,7 @@ import (
 	"time"
 
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
 	"github.com/sandertv/gophertunnel/minecraft"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
@@ -22,16 +22,6 @@ const (
 	// resource-pack exchange or a busy world does not flood the terminal.
 	liveSummaryInterval = 3 * time.Second
 	liveSummaryPerSide  = 4
-	ansiReset           = "\x1b[0m"
-	// PocketMine-MP's MainLogger and Terminal use semantic Minecraft colors
-	// mapped to an xterm 256-color palette. Keep the same roles here while
-	// retaining packet-direction colors for operator navigation.
-	ansiCyan    = "\x1b[38;5;87m"  // #5FFFFF
-	ansiGreen   = "\x1b[38;5;83m"  // #5FFF5F
-	ansiYellow  = "\x1b[38;5;227m" // #FFFF5F
-	ansiMagenta = "\x1b[38;5;207m" // #FF5FFF
-	ansiDarkRed = "\x1b[38;5;124m" // #AF0000
-	ansiWhite   = "\x1b[38;5;231m" // #FFFFFF
 )
 
 type livePacketKey struct {
@@ -47,7 +37,7 @@ type livePacketCount struct {
 
 type liveReporter struct {
 	mu              sync.Mutex
-	output          io.Writer
+	console         terminal.Console
 	now             func() time.Time
 	lastFlush       time.Time
 	counts          map[livePacketKey]int
@@ -73,7 +63,7 @@ func newLiveReporterWithClock(output io.Writer, now func() time.Time) *liveRepor
 		now = time.Now
 	}
 	return &liveReporter{
-		output:      output,
+		console:     terminal.New(output),
 		now:         now,
 		lastFlush:   now(),
 		counts:      make(map[livePacketKey]int),
@@ -91,7 +81,7 @@ func (r *liveReporter) Info(format string, args ...any) {
 	defer r.mu.Unlock()
 	now := r.now()
 	r.flushLocked(now)
-	r.writeLocked(now, "INFO", ansiWhite, fmt.Sprintf(format, args...))
+	r.writeLocked(now, "INFO", terminal.White, fmt.Sprintf(format, args...))
 }
 
 func (r *liveReporter) RawPacket(channel string, direction capture.Direction, header packet.Header) {
@@ -156,7 +146,7 @@ func (r *liveReporter) Packet(direction capture.Direction, decoded packet.Packet
 		if r.followTransfers {
 			message = "hop following is enabled"
 		}
-		r.writeLocked(now, "TRANSFER", ansiMagenta, fmt.Sprintf(
+		r.writeLocked(now, "TRANSFER", terminal.Magenta, fmt.Sprintf(
 			"Transfer observed %s - target %s:%d (%s)",
 			liveDirection(direction), transfer.Address, transfer.Port,
 			message,
@@ -183,11 +173,11 @@ func (r *liveReporter) LibraryLog(channel string, level slog.Level, message stri
 			return
 		}
 		r.hints[hint] = struct{}{}
-		r.writeLocked(now, "WARN", ansiYellow, "Downstream login rejected - the client used self-signed LAN authentication. On a trusted LAN, restart with --allow-unauthenticated-client. Otherwise, add the proxy in the Servers tab for Xbox-authenticated login.")
+		r.writeLocked(now, "WARN", terminal.Yellow, "Downstream login rejected - the client used self-signed LAN authentication. On a trusted LAN, restart with --allow-unauthenticated-client. Otherwise, add the proxy in the Servers tab for Xbox-authenticated login.")
 		return
 	}
 	if r.shuttingDown.Load() && strings.Contains(strings.ToLower(message), "capture recorder is closed") {
-		r.writeLocked(now, "WARN", ansiYellow, fmt.Sprintf("Library [%s] - %s", channel, message))
+		r.writeLocked(now, "WARN", terminal.Yellow, fmt.Sprintf("Library [%s] - %s", channel, message))
 		return
 	}
 	color := libraryLogColor(level)
@@ -197,11 +187,11 @@ func (r *liveReporter) LibraryLog(channel string, level slog.Level, message stri
 func libraryLogColor(level slog.Level) string {
 	switch {
 	case level >= slog.LevelError:
-		return ansiDarkRed
+		return terminal.Red
 	case level >= slog.LevelWarn:
-		return ansiYellow
+		return terminal.Yellow
 	default:
-		return ansiWhite
+		return terminal.White
 	}
 }
 
@@ -272,11 +262,15 @@ func (r *liveReporter) flushLocked(now time.Time) {
 		if group.channel != "" {
 			label = strings.ToUpper(group.channel) + " " + label
 		}
-		color := ansiCyan
+		color := terminal.Cyan
 		if group.direction == capture.DirectionServerToClient {
-			color = ansiGreen
+			color = terminal.Green
 		}
-		r.writeLocked(now, label, color, fmt.Sprintf("%d packets | %s", total, strings.Join(parts, " | ")))
+		unit := "packets"
+		if total == 1 {
+			unit = "packet"
+		}
+		r.writeLocked(now, label, color, fmt.Sprintf("%d %s | %s", total, unit, strings.Join(parts, " | ")))
 	}
 	for key := range r.counts {
 		delete(r.counts, key)
@@ -286,24 +280,17 @@ func (r *liveReporter) flushLocked(now time.Time) {
 
 func (r *liveReporter) writeLocked(now time.Time, label, color, message string) {
 	timestamp := "[" + now.Format("15:04:05.000") + "]"
-	label = fmt.Sprintf("%-17s", label)
+	label = fmt.Sprintf("%-17s", terminal.SingleLine(label))
+	columns := len(timestamp) + len(label) + 2
 	if r.color {
-		timestamp = ansiCyan + timestamp + ansiReset
-		label = color + label + ansiReset
+		timestamp = terminal.Cyan + timestamp + terminal.Reset
+		label = color + label + terminal.Reset
 	}
-	_, _ = fmt.Fprintf(r.output, "%s %s %s\n", timestamp, label, message)
+	r.console.Timed(timestamp+" "+label, message, columns)
 }
 
 func supportsColor(output io.Writer) bool {
-	if _, disabled := os.LookupEnv("NO_COLOR"); disabled {
-		return false
-	}
-	file, ok := output.(*os.File)
-	if !ok {
-		return false
-	}
-	info, err := file.Stat()
-	return err == nil && info.Mode()&os.ModeCharDevice != 0
+	return terminal.New(output).Color()
 }
 
 func rawPacketNames(listener bool) map[uint32]string {

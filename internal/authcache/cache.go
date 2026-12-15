@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sync"
 
+	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
 	"github.com/sandertv/gophertunnel/minecraft/auth"
 	"golang.org/x/oauth2"
 )
@@ -144,7 +145,7 @@ func (s *Source) Token() (*oauth2.Token, error) {
 		if s.cachedOnly {
 			return nil, errors.New("cached Microsoft authentication could not be refreshed. Run login in a terminal")
 		}
-		_, _ = fmt.Fprintln(s.output, "Cached Microsoft authentication could not be refreshed. Starting device authentication.")
+		terminal.Log(s.output, "WARN", "Cached sign-in could not be refreshed. Starting device authentication.")
 		s.source = s.factory.device(s.output)
 		s.fromCache = false
 		s.announced = false
@@ -164,9 +165,9 @@ func (s *Source) Token() (*oauth2.Token, error) {
 	}
 	if !s.announced {
 		if s.fromCache {
-			_, _ = fmt.Fprintln(s.output, "Using cached Microsoft authentication.")
+			terminal.Log(s.output, "AUTH", "Using cached Microsoft authentication.")
 		} else {
-			_, _ = fmt.Fprintf(s.output, "Microsoft authentication cached at %s.\n", s.path)
+			terminal.Log(s.output, "AUTH", "Saved Microsoft authentication to %s", s.path)
 		}
 		s.announced = true
 	}

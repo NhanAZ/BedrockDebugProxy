@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
-	"fmt"
 	"io"
 	"os"
 	"os/signal"
@@ -15,6 +14,7 @@ import (
 	"time"
 
 	"github.com/NhanAZ/BedrockDebugProxy/internal/golem"
+	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
 )
 
 func runGolem(args []string, stdout, stderr io.Writer) int {
@@ -25,21 +25,12 @@ func runGolem(args []string, stdout, stderr io.Writer) int {
 		return runGolemNetwork(args[1:], stdout, stderr)
 	}
 	flags := flag.NewFlagSet("golem", flag.ContinueOnError)
-	flags.SetOutput(stderr)
 	directory := flags.String("data", "", "GolemAgent plugin data directory on the development server")
 	input := flags.String("input", "-", "JSON Lines scenario file, or - for stdin")
 	request := flags.String("request", "", "one JSON request instead of --input")
 	timeout := flags.Duration("timeout", 30*time.Second, "wall-clock deadline per request, maximum 10m")
-	flags.Usage = func() {
-		_, _ = fmt.Fprintln(stderr, "Usage - bedrock-debug-proxy golem --data DIRECTORY [--request JSON | --input FILE] [--timeout 30s]")
-		_, _ = fmt.Fprintln(stderr, "See help golem mcp for MCP over stdio or help golem network for direct connections.")
-		flags.PrintDefaults()
-	}
-	if err := flags.Parse(args); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return 0
-		}
-		return 2
+	if code, done := parseOptions(flags, args, stdout, stderr); done {
+		return code
 	}
 	inputSet := false
 	requestSet := false
@@ -51,9 +42,13 @@ func runGolem(args []string, stdout, stderr io.Writer) int {
 			requestSet = true
 		}
 	})
-	if flags.NArg() != 0 || *directory == "" || *timeout <= 0 || *timeout > 10*time.Minute || (requestSet && (inputSet || *request == "")) {
-		flags.Usage()
-		return 2
+	switch {
+	case flags.NArg() != 0 || *directory == "":
+		return usageError(stderr, flags.Name(), "Set --data to the GolemAgent directory. Use named options only.")
+	case *timeout <= 0 || *timeout > 10*time.Minute:
+		return usageError(stderr, flags.Name(), "--timeout must be positive and at most 10m.")
+	case requestSet && (inputSet || *request == ""):
+		return usageError(stderr, flags.Name(), "Use a nonempty --request or an --input file, one at a time.")
 	}
 	var reader io.Reader = os.Stdin
 	if *request != "" {
@@ -61,7 +56,7 @@ func runGolem(args []string, stdout, stderr io.Writer) int {
 	} else if *input != "-" {
 		file, err := os.Open(*input)
 		if err != nil {
-			_, _ = fmt.Fprintln(stderr, err)
+			terminal.Log(stderr, "ERROR", "%v", err)
 			return 2
 		}
 		defer func() { _ = file.Close() }()
@@ -91,23 +86,23 @@ func runGolemInput(ctx context.Context, directory string, input io.Reader, stdou
 		decoder.UseNumber()
 		decoder.DisallowUnknownFields()
 		if err := decoder.Decode(&request); err != nil {
-			_, _ = fmt.Fprintf(stderr, "Invalid Golem request - %v\n", err)
+			terminal.Log(stderr, "ERROR", "Invalid Golem request - %v", err)
 			return 2
 		}
 		var extra any
 		if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) || request.Op == "" {
-			_, _ = fmt.Fprintln(stderr, "Each line must contain exactly one request with an op.")
+			terminal.Log(stderr, "ERROR", "Each line must contain exactly one request with an op.")
 			return 2
 		}
 		callCtx, cancel := context.WithTimeout(ctx, timeout)
 		response, err := golem.Call(callCtx, directory, request)
 		cancel()
 		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "Golem request %q - %v\n", request.ID, err)
+			terminal.Log(stderr, "ERROR", "Golem request %q - %v", request.ID, err)
 			return 1
 		}
 		if err := encoder.Encode(response); err != nil {
-			_, _ = fmt.Fprintln(stderr, err)
+			terminal.Log(stderr, "ERROR", "%v", err)
 			return 1
 		}
 		count++
@@ -116,11 +111,11 @@ func runGolemInput(ctx context.Context, directory string, input io.Reader, stdou
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		_, _ = fmt.Fprintf(stderr, "Read Golem scenario (1 MiB per line limit) - %v\n", err)
+		terminal.Log(stderr, "ERROR", "Read Golem scenario (1 MiB per line limit) - %v", err)
 		return 2
 	}
 	if count == 0 {
-		_, _ = fmt.Fprintln(stderr, "No Golem requests supplied.")
+		terminal.Log(stderr, "ERROR", "No Golem requests supplied.")
 		return 2
 	}
 	return 0

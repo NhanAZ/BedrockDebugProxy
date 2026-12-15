@@ -25,6 +25,7 @@ import (
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/experience"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/golemnet"
+	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
 	"github.com/google/uuid"
 	"github.com/sandertv/gophertunnel/minecraft"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
@@ -71,7 +72,6 @@ func (value *stringListFlag) Set(item string) error {
 
 func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("golem network", flag.ContinueOnError)
-	flags.SetOutput(stderr)
 	server := ""
 	flags.StringVar(&server, "server", "", "destination HOST:PORT or experience:NAME")
 	flags.StringVar(&server, "upstream", "", "alias for --server")
@@ -91,35 +91,33 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 	serverLabel := flags.String("server-label", "", "public release-report label, such as The Hive or Enchanted")
 	var validationChecks stringListFlag
 	flags.Var(&validationChecks, "validation-check", "additional release-report check in name=pass|fail|not_observed|not_applicable form")
-	flags.Usage = func() {
-		_, _ = fmt.Fprintln(stderr, "Usage - bedrock-debug-proxy golem network --server HOST:PORT|experience:NAME [options]")
-		flags.PrintDefaults()
-		_, _ = fmt.Fprintln(stderr, "Scenario operations - wait_form, current_form, select_form, submit_form, use_item, chat, wait, stability, observe, report, quit")
+	if code, done := parseOptions(flags, args, stdout, stderr); done {
+		return code
 	}
-	if err := flags.Parse(args); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return 0
-		}
-		return 2
-	}
-	if flags.NArg() != 0 || strings.TrimSpace(server) == "" || *requestTimeout <= 0 || *requestTimeout > 10*time.Minute || *connectTimeout <= 0 || *connectTimeout > 30*time.Minute || *maxHops < 1 || *maxHops > 64 {
-		flags.Usage()
-		return 2
+	switch {
+	case flags.NArg() != 0 || strings.TrimSpace(server) == "":
+		return usageError(stderr, flags.Name(), "Set --server to HOST:PORT or experience:NAME. Use named options only.")
+	case *requestTimeout <= 0 || *requestTimeout > 10*time.Minute:
+		return usageError(stderr, flags.Name(), "--timeout must be positive and at most 10m.")
+	case *connectTimeout <= 0 || *connectTimeout > 30*time.Minute:
+		return usageError(stderr, flags.Name(), "--connect-timeout must be positive and at most 30m.")
+	case *maxHops < 1 || *maxHops > 64:
+		return usageError(stderr, flags.Name(), "--max-hops must be between 1 and 64.")
 	}
 	if *validationResult != "pass" && *validationResult != "fail" && *validationResult != "incomplete" {
-		_, _ = fmt.Fprintln(stderr, "Unsupported --validation-result. Use pass, fail, or incomplete.")
+		terminal.Log(stderr, "ERROR", "Unsupported --validation-result. Use pass, fail, or incomplete.")
 		return 2
 	}
 	if strings.TrimSpace(*validationReport) != "" && (strings.TrimSpace(*captureRoot) == "" || strings.TrimSpace(*serverLabel) == "") {
-		_, _ = fmt.Fprintln(stderr, "--validation-report requires both --capture and --server-label.")
+		terminal.Log(stderr, "ERROR", "--validation-report requires both --capture and --server-label.")
 		return 2
 	}
 	if *datagrams && strings.TrimSpace(*captureRoot) == "" {
-		_, _ = fmt.Fprintln(stderr, "--raknet-datagrams requires --capture.")
+		terminal.Log(stderr, "ERROR", "--raknet-datagrams requires --capture.")
 		return 2
 	}
 	if *decryptResourcePacks && strings.TrimSpace(*captureRoot) == "" {
-		_, _ = fmt.Fprintln(stderr, "--decrypt-resource-packs requires --capture.")
+		terminal.Log(stderr, "ERROR", "--decrypt-resource-packs requires --capture.")
 		return 2
 	}
 	tokenSource, accountName, code := configureSessionAuth(*authMode, stderr, true)
@@ -146,7 +144,7 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 		OK:     true,
 		Result: map[string]any{"transport": target.Transport, "name": target.Name, "authenticated": client.Snapshot().Authenticated},
 	}); err != nil {
-		_, _ = fmt.Fprintf(stderr, "Write connection response - %v\n", err)
+		terminal.Log(stderr, "ERROR", "Write connection response - %v", err)
 		_ = client.Close()
 		_ = finishCapture(err, client.Snapshot())
 		return 1
@@ -154,10 +152,10 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 
 	reader, closeReader, err := openScenarioInput(*input)
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "Open scenario input - %v\n", err)
+		terminal.Log(stderr, "ERROR", "Open scenario input - %v", err)
 		_ = client.Close()
 		if finishErr := finishCapture(err, client.Snapshot()); finishErr != nil {
-			_, _ = fmt.Fprintf(stderr, "Close canonical Golem capture - %v\n", finishErr)
+			terminal.Log(stderr, "ERROR", "Close canonical Golem capture - %v", finishErr)
 		}
 		return 2
 	}
@@ -168,29 +166,33 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 	status := runNetworkScenario(ctx, client, reader, stdout, stderr, *requestTimeout, scenarioState)
 	closeErr := client.Close()
 	if status == 0 && closeErr != nil {
-		_, _ = fmt.Fprintf(stderr, "Close network Golem - %v\n", closeErr)
+		terminal.Log(stderr, "ERROR", "Close network Golem - %v", closeErr)
 		status = 1
 	}
 	if captureErr := finishCapture(closeErr, client.Snapshot()); captureErr != nil {
-		_, _ = fmt.Fprintf(stderr, "Close canonical Golem capture - %v\n", captureErr)
+		terminal.Log(stderr, "ERROR", "Close canonical Golem capture - %v", captureErr)
 		status = 1
 	}
 	if *report != "" {
 		if err := writeNetworkReport(*report, client.Snapshot()); err != nil {
-			_, _ = fmt.Fprintf(stderr, "Write network Golem report - %v\n", err)
+			terminal.Log(stderr, "ERROR", "Write network Golem report - %v", err)
 			status = 1
+		} else {
+			terminal.Log(stderr, "SAVED", "Network report %s", *report)
 		}
 	}
 	if strings.TrimSpace(*validationReport) != "" {
 		checks := golemValidationChecks(client.Snapshot(), scenarioState, evidence, status)
 		checks, err = appendValidationChecks(checks, validationChecks)
 		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "Prepare validation checks - %v\n", err)
+			terminal.Log(stderr, "ERROR", "Prepare validation checks - %v", err)
 			return 2
 		}
 		if err := createGolemValidationReport(ctx, *captureRoot, *validationReport, *serverLabel, *validationResult, checks, stderr); err != nil {
-			_, _ = fmt.Fprintf(stderr, "Create Golem validation report - %v\n", err)
+			terminal.Log(stderr, "ERROR", "Create Golem validation report - %v", err)
 			status = 1
+		} else {
+			terminal.Log(stderr, "SAVED", "Validation report %s", *validationReport)
 		}
 	}
 	return status
@@ -215,11 +217,11 @@ type networkSession struct {
 func startNetworkSession(ctx context.Context, opts networkOptions, tokenSource oauth2.TokenSource, accountName string, stderr io.Writer) (session *networkSession, code int) {
 	target, err := experience.Resolve(ctx, opts.server, tokenSource, nil)
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "Resolve server - %v\n", err)
+		terminal.Log(stderr, "ERROR", "Resolve server - %v", err)
 		return nil, 1
 	}
 	if accountName != "" {
-		_, _ = fmt.Fprintf(stderr, "Using Microsoft account %q.\n", accountName)
+		terminal.Log(stderr, "ACCOUNT", "Using Microsoft account %q.", accountName)
 	}
 	identity := login.IdentityData{}
 	if opts.authMode == "none" {
@@ -232,7 +234,7 @@ func startNetworkSession(ctx context.Context, opts networkOptions, tokenSource o
 		capturePath, pathErr := filepath.Abs(opts.captureRoot)
 		if pathErr != nil {
 			_ = target.Close()
-			_, _ = fmt.Fprintf(stderr, "Resolve capture path - %v\n", pathErr)
+			terminal.Log(stderr, "ERROR", "Resolve capture path - %v", pathErr)
 			return nil, 2
 		}
 		layers := []string{"bedrock_packet_payload"}
@@ -263,14 +265,15 @@ func startNetworkSession(ctx context.Context, opts networkOptions, tokenSource o
 		})
 		if err != nil {
 			_ = target.Close()
-			_, _ = fmt.Fprintf(stderr, "Create canonical Golem capture - %v\n", err)
+			terminal.Log(stderr, "ERROR", "Create canonical Golem capture - %v", err)
 			return nil, 1
 		}
+		terminal.Log(stderr, "CAPTURE", "%s", capturePath)
 		if opts.captureStarted != nil {
 			if err := opts.captureStarted(capturePath); err != nil {
 				_ = recorder.Close("failed", err)
 				_ = target.Close()
-				_, _ = fmt.Fprintf(stderr, "Open new Golem capture for inspection - %v\n", err)
+				terminal.Log(stderr, "ERROR", "Open new Golem capture for inspection - %v", err)
 				return nil, 1
 			}
 		}
@@ -278,14 +281,14 @@ func startNetworkSession(ctx context.Context, opts networkOptions, tokenSource o
 		if err := evidence.onStart(); err != nil {
 			_ = recorder.Close("failed", err)
 			_ = target.Close()
-			_, _ = fmt.Fprintf(stderr, "Start canonical Golem capture - %v\n", err)
+			terminal.Log(stderr, "ERROR", "Start canonical Golem capture - %v", err)
 			return nil, 1
 		}
 		liveArtifacts, err = artifacts.Start(capturePath, int32(protocol.CurrentProtocol), nil)
 		if err != nil {
 			_ = recorder.Close("failed", err)
 			_ = target.Close()
-			_, _ = fmt.Fprintf(stderr, "Start automatic capture artifacts - %v\n", err)
+			terminal.Log(stderr, "ERROR", "Start automatic capture artifacts - %v", err)
 			return nil, 1
 		}
 	}
@@ -354,21 +357,23 @@ func startNetworkSession(ctx context.Context, opts networkOptions, tokenSource o
 		},
 	})
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "Configure network client - %v\n", err)
+		terminal.Log(stderr, "ERROR", "Configure network client - %v", err)
 		if recorder != nil {
 			_ = finishCapture(err, golemnet.Report{})
 		}
 		return nil, 2
 	}
+	terminal.Log(stderr, "CONNECT", "Starting the Bedrock client over %s...", target.Transport)
 	err = client.Start(ctx)
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "Start network Golem - %v\n", err)
+		terminal.Log(stderr, "ERROR", "Start network Golem - %v", err)
 		_ = client.Close()
 		if finishErr := finishCapture(err, client.Snapshot()); finishErr != nil {
-			_, _ = fmt.Fprintf(stderr, "Close canonical Golem capture - %v\n", finishErr)
+			terminal.Log(stderr, "ERROR", "Close canonical Golem capture - %v", finishErr)
 		}
 		return nil, 1
 	}
+	terminal.Log(stderr, "READY", "The Bedrock client has spawned.")
 	return &networkSession{client: client, target: target, evidence: evidence, finishCapture: finishCapture}, 0
 }
 
@@ -396,16 +401,16 @@ func runNetworkScenario(ctx context.Context, client *golemnet.Client, input io.R
 		decoder := json.NewDecoder(bytes.NewReader(line))
 		decoder.DisallowUnknownFields()
 		if err := decoder.Decode(&request); err != nil {
-			_, _ = fmt.Fprintf(stderr, "Invalid network Golem request - %v\n", err)
+			terminal.Log(stderr, "ERROR", "Invalid network Golem request - %v", err)
 			return 2
 		}
 		var extra any
 		if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
-			_, _ = fmt.Fprintln(stderr, "Invalid network Golem request - each line must contain exactly one JSON object")
+			terminal.Log(stderr, "ERROR", "Invalid network Golem request - each line must contain exactly one JSON object")
 			return 2
 		}
 		if err := validateNetworkScenarioRequest(request); err != nil {
-			_, _ = fmt.Fprintf(stderr, "Invalid network Golem request - %v\n", err)
+			terminal.Log(stderr, "ERROR", "Invalid network Golem request - %v", err)
 			return 2
 		}
 		callCtx, cancel := context.WithTimeout(ctx, timeout)
@@ -416,7 +421,7 @@ func runNetworkScenario(ctx context.Context, client *golemnet.Client, input io.R
 			response.Error = err.Error()
 		}
 		if encodeErr := decoderOutput.Encode(response); encodeErr != nil {
-			_, _ = fmt.Fprintf(stderr, "Write network Golem response - %v\n", encodeErr)
+			terminal.Log(stderr, "ERROR", "Write network Golem response - %v", encodeErr)
 			return 1
 		}
 		if err != nil {
@@ -432,7 +437,7 @@ func runNetworkScenario(ctx context.Context, client *golemnet.Client, input io.R
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		_, _ = fmt.Fprintf(stderr, "Read network Golem scenario - %v\n", err)
+		terminal.Log(stderr, "ERROR", "Read network Golem scenario - %v", err)
 		return 1
 	}
 	return 0

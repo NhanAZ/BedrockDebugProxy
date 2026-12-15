@@ -17,6 +17,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
 	"github.com/google/uuid"
 	"github.com/sandertv/gophertunnel/minecraft"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
@@ -97,12 +98,12 @@ func fetchEnchanted(binary, tempRoot, output, target string, connectTimeout time
 		pathLabel := menuPathLabel(work.choices)
 		if len(work.choices) > 0 {
 			if _, ok := completedPaths[pathLabel]; ok {
-				fmt.Printf("Skipping already completed Enchanted child path %s\n", pathLabel)
+				archiveLog("SKIP", "Skipping already completed Enchanted child path %s", pathLabel)
 				continue
 			}
 		}
 		captureParent := filepath.Join(tempRoot, fmt.Sprintf("enchanted-%03d", sessionNumber+1))
-		fmt.Printf("Enchanted menu session %d, path %s\n", sessionNumber+1, pathLabel)
+		archiveLog("ROUTE", "Enchanted menu session %d, path %s", sessionNumber+1, pathLabel)
 		captureDir, outcome, runErr := runEnchantedMenuSession(context.Background(), binary, captureParent, target, connectTimeout, work.choices)
 		if captureDir == "" {
 			failures = append(failures, fmt.Sprintf("path %s: %v", pathLabel, runErr))
@@ -125,11 +126,11 @@ func fetchEnchanted(binary, tempRoot, output, target string, connectTimeout time
 			continue
 		}
 		if childReached {
-			fmt.Printf("Enchanted child server reached after %s\n", pathLabel)
+			archiveLog("READY", "Enchanted child server reached after %s", pathLabel)
 			continue
 		}
 		if outcome.NoFollowUp {
-			fmt.Printf("The selected entry on Enchanted path %s produced no follow-up form or transfer\n", pathLabel)
+			archiveLog("WARN", "The selected entry on Enchanted path %s produced no follow-up form or transfer", pathLabel)
 			continue
 		}
 		if outcome.Menu == nil {
@@ -149,13 +150,13 @@ func fetchEnchanted(binary, tempRoot, output, target string, connectTimeout time
 			continue
 		}
 		if formSeenInPath(work.choices, outcome.Menu.NavigationFingerprint) {
-			fmt.Printf("Skipping repeated Enchanted menu at %s\n", pathLabel)
+			archiveLog("SKIP", "Skipping repeated Enchanted menu at %s", pathLabel)
 			continue
 		}
 
 		for index, button := range outcome.Menu.Buttons {
 			if !explorableEnchantedButton(button.Label) {
-				fmt.Printf("Skipping non-game menu option %d at %s\n", index, pathLabel)
+				archiveLog("SKIP", "Skipping non-game menu option %d at %s", index, pathLabel)
 				continue
 			}
 			next := append([]menuChoice(nil), work.choices...)
@@ -257,7 +258,7 @@ func runArchiveSession(parent context.Context, binary, captureParent, target str
 		scanner.Buffer(make([]byte, 4096), 1<<20)
 		for scanner.Scan() {
 			line := scanner.Text()
-			fmt.Println(line)
+			fmt.Println(terminal.SingleLine(line))
 			if strings.Contains(line, "Listening on ") {
 				select {
 				case ready <- struct{}{}:
@@ -387,7 +388,7 @@ func driveEnchantedMenuClient(ctx context.Context, listenAddr string, choices []
 		pk, err := conn.ReadPacket()
 		if err != nil {
 			if len(choices) > 0 && isEnchantedNoFollowUp(ctx, err, choiceIndex, len(choices)) {
-				fmt.Printf("Enchanted menu entry %q produced no follow-up within %s\n", choices[len(choices)-1].Label, enchantedFormWait)
+				archiveLog("WARN", "Enchanted menu entry %q produced no follow-up within %s", choices[len(choices)-1].Label, enchantedFormWait)
 				return enchantedOutcome{NoFollowUp: true}, nil
 			}
 			return enchantedOutcome{}, fmt.Errorf("wait for Enchanted menu or transfer: %w", err)
@@ -426,7 +427,7 @@ func driveEnchantedMenuClient(ctx context.Context, listenAddr string, choices []
 			if err := conn.Flush(); err != nil {
 				return enchantedOutcome{}, fmt.Errorf("flush Enchanted menu response for %q: %w", button.Label, err)
 			}
-			fmt.Printf("Selected Enchanted menu option %d (%s)\n", buttonIndex, button.Label)
+			archiveLog("ROUTE", "Selected Enchanted menu option %d (%s)", buttonIndex, button.Label)
 			choiceIndex++
 		case *packet.Transfer:
 			if choiceIndex == 0 || choiceIndex != len(choices) {
@@ -446,7 +447,7 @@ func driveEnchantedMenuClient(ctx context.Context, listenAddr string, choices []
 			case <-timer.C:
 			}
 			reconnectCtx, cancel := context.WithTimeout(ctx, connectTimeout+childConnectGrace)
-			fmt.Println("Reconnecting to the Enchanted child server through the local proxy.")
+			archiveLog("ROUTE", "Reconnecting to the Enchanted child server through the local proxy.")
 			child, err := dialLoopbackClient(reconnectCtx, reconnectDialer, listenAddr)
 			if err != nil {
 				cancel()

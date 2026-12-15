@@ -474,7 +474,7 @@ func (r *Runner) Run(ctx context.Context) error {
 	defer stopAccept()
 
 	actualAddress := listener.Addr().String()
-	_, _ = fmt.Fprintf(r.config.Output, "Listening on %s and forwarding to %s.\n", actualAddress, r.config.UpstreamAddress)
+	live.Info("Listening on %s and forwarding to %s.", actualAddress, r.config.UpstreamAddress)
 	if err := r.record("proxy.listening", capture.SeverityInfo, map[string]any{"listen_address": actualAddress}); err != nil {
 		return err
 	}
@@ -687,7 +687,7 @@ func (r *Runner) RunPacksOnly(ctx context.Context) (runErr error) {
 	}); err != nil {
 		return err
 	}
-	_, _ = fmt.Fprintf(r.config.Output, "Downloading upstream resource packs without starting a local listener or spawning into the world.\n")
+	live.Info("Fetching upstream resource packs without a listener or world spawn.")
 
 	var upstreamConn *minecraft.Conn
 	network := bedrock.Network{
@@ -884,7 +884,7 @@ func (r *Runner) runHop(runCtx context.Context, localAddress string, state *hopS
 	}, state.hop); err != nil {
 		return err
 	}
-	live.Info("Session ended on hop %d (first loop error=%q, second loop error=%q)", state.hop, errorString(bridgeErr), errorString(secondErr))
+	live.Info("Hop %d ended. Forwarding loops returned %q and %q.", state.hop, errorString(bridgeErr), errorString(secondErr))
 	return nil
 }
 
@@ -952,7 +952,7 @@ func (r *Runner) connectUpstream(ctx context.Context, target string, network bed
 	if err := r.recordAtHop("upstream.dial_start", capture.SeverityInfo, map[string]any{"address": target}, hop); err != nil {
 		return nil, nil, err
 	}
-	live.Info("Connecting upstream - %s (hop %d) - waiting for upstream login and resource-pack exchange (buffered by design)", target, hop)
+	live.Info("Connecting to %s (hop %d). Waiting for login and buffered pack exchange.", target, hop)
 	dialTimeout := r.config.upstreamDialTimeout()
 	dialCtx, cancelDial := context.WithTimeout(ctx, dialTimeout)
 	defer cancelDial()
@@ -1022,7 +1022,7 @@ func (r *Runner) connectUpstream(ctx context.Context, target string, network bed
 		return nil, nil, errors.Join(fmt.Errorf("connect to upstream server: %w", err), captureErr)
 	}
 	if prepareDownstream {
-		live.Info("Upstream packs and stack ready in %s - delivering packs downstream before world startup (sequential buffered mode)", waitDuration)
+		live.Info("Packs and stack ready in %s. Sending packs to the client before world startup.", waitDuration)
 	} else {
 		live.Info("Upstream login and resource-pack exchange completed in %s", waitDuration)
 	}

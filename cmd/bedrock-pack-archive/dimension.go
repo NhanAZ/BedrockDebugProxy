@@ -150,7 +150,7 @@ func driveDimensionClient(ctx context.Context, addr string, cache minecraft.Reso
 			if strings.HasSuffix(form.Title, "__splash") {
 				label = "Join Game"
 			}
-			fmt.Printf("Dimension Clash selected %s\n", label)
+			archiveLog("ROUTE", "Dimension Clash selected %s", label)
 		case message := <-messages:
 			if message.err != nil {
 				return outcome, message.err

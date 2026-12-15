@@ -2,6 +2,28 @@
 
 Run `bedrock-debug-proxy version` to identify the build and protocol. Use `help` for the command list, `help COMMAND` for a specific command and `help golem network` or `help golem mcp` for the nested clients. Put flags before positional paths. Quote selectors and paths containing spaces.
 
+## Terminal output
+
+`help COMMAND`, `COMMAND --help` and `COMMAND -h` print the same guide to stdout and exit successfully. Nested commands accept both `help golem mcp` and `golem mcp --help`. If the CLI rejects an option, check the error and the suggested help command on stderr.
+
+The terminal uses labeled lines and adapts help to the available width. On narrow terminals, descriptions move below option names. Color is optional. Setting `NO_COLOR` or `TERM=dumb` turns it off. Files and pipes receive plain output.
+
+| Label | What to check |
+| --- | --- |
+| `CAPTURE`, `OUTPUT`, `VIEWER` | Locate session files, derived artifacts or a private loopback URL. |
+| `CONNECT`, `READY` | Check which stage the client or viewer has reached. |
+| `CLOSE`, `VERIFY` | Wait for the recorder and artifact writer to finish, then follow the scan and manifest checks. |
+| `OK`, `SESSION` | Read the integrity result separately from session status, completeness and recorded limitations. |
+| `WARN`, `ERROR`, `HELP` | Review the diagnostic, check the exit code and consult the named command guide. |
+
+For automation, read structured stdout and leave stderr separate. `verify` returns JSON even when the manifest describes a failed session. `golem` and `golem network` write scenario responses as JSON Lines. `golem mcp` reserves stdout for the MCP transport. Keep terminal transcripts private because paths, account labels and server details can appear in diagnostics.
+
+```powershell
+.\bedrock-debug-proxy.exe verify $capture > verification.json
+if ($LASTEXITCODE -ne 0) { throw "Capture verification failed" }
+Get-Content -Raw verification.json | ConvertFrom-Json
+```
+
 ## Choose a connection or input
 
 | Command | Connection and input | Capture | Server transfers |
@@ -64,7 +86,7 @@ Pass the directory containing `manifest.json` as `DIR`. Keep diagnostics on stde
 | --- | --- |
 | `jsonl` | Full event JSON Lines by default. May include sensitive data. |
 | [`summary`](analysis-and-export.md#selected-views) | Metadata JSON Lines without the event data object. |
-| `text` | One compact line per selected event. |
+| `text` | The terminal shows the event and its metadata on separate lines. Redirection preserves a single compact line per selected event. |
 | `csv` | Metadata table including a header. |
 | `stats` | One JSON report grouped by flow and packet. Add `--interval 1s` for time buckets. |
 | [`fields`](analysis-and-export.md#wire-fields) | JSON Lines of measured byte spans and issues for `packet.raw` or `transport.datagram`. |

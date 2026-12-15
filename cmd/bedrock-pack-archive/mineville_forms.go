@@ -92,7 +92,7 @@ func fetchMinevilleForms(binary, tempRoot, output string, connectTimeout time.Du
 		work := queue[0]
 		queue = queue[1:]
 		pathLabel := minevilleMenuPathLabel(work.choices)
-		fmt.Printf("Mineville form session %d, route %s\n", sessionNumber+1, pathLabel)
+		archiveLog("ROUTE", "Mineville form session %d, route %s", sessionNumber+1, pathLabel)
 
 		capture, outcome, runErr := runArchiveSession(context.Background(), binary,
 			filepath.Join(tempRoot, fmt.Sprintf("mineville-form-%03d", sessionNumber+1)),
@@ -119,7 +119,7 @@ func fetchMinevilleForms(binary, tempRoot, output string, connectTimeout time.Du
 		if outcome.MinevilleForm != nil {
 			form := outcome.MinevilleForm
 			if len(form.Options) == 0 {
-				fmt.Printf("Mineville route %s ended at form %q with no actionable buttons\n", pathLabel, form.Title)
+				archiveLog("ROUTE", "Mineville route %s ended at form %q with no actionable buttons", pathLabel, form.Title)
 				continue
 			}
 			if len(form.Options) == 1 {
@@ -135,12 +135,12 @@ func fetchMinevilleForms(binary, tempRoot, output string, connectTimeout time.Du
 				continue
 			}
 			if minevilleFormSeenInPath(work.choices, form.Fingerprint) {
-				fmt.Printf("Skipping repeated Mineville form at %s\n", pathLabel)
+				archiveLog("SKIP", "Skipping repeated Mineville form at %s", pathLabel)
 				continue
 			}
 			for _, option := range form.Options {
 				if !minevilleSafeRouteOption(option.Label) {
-					fmt.Printf("Skipping non-route Mineville form option %d at %s (%s)\n", option.Index, pathLabel, option.Label)
+					archiveLog("SKIP", "Skipping non-route Mineville form option %d at %s (%s)", option.Index, pathLabel, option.Label)
 					failures = append(failures, fmt.Sprintf("At %s, skipped form option %d (%s) for safety review", pathLabel, option.Index, option.Label))
 					continue
 				}
@@ -168,13 +168,13 @@ func fetchMinevilleForms(binary, tempRoot, output string, connectTimeout time.Du
 			continue
 		}
 		if outcome.ChildJoined {
-			fmt.Printf("Mineville child route reached after %s\n", pathLabel)
+			archiveLog("READY", "Mineville child route reached after %s", pathLabel)
 		} else if outcome.RegionVisited {
-			fmt.Printf("Mineville observed a server teleport after %s. No additional form or Transfer was observed\n", pathLabel)
+			archiveLog("WARN", "Mineville observed a server teleport after %s. No additional form or Transfer was observed", pathLabel)
 		} else if outcome.NoFollowUp {
 			failures = append(failures, fmt.Sprintf("At %s, a form response was sent, but no server follow-up was observed in the bounded wait", pathLabel))
 		} else if outcome.ModeVisited {
-			fmt.Printf("Mineville submitted the current form response for %s. No later form or Transfer was observed\n", pathLabel)
+			archiveLog("WARN", "Mineville submitted the current form response for %s. No later form or Transfer was observed", pathLabel)
 		} else {
 			failures = append(failures, fmt.Sprintf("At %s, no form response, Transfer, or child spawn was observed", pathLabel))
 		}
@@ -477,7 +477,7 @@ func driveMinevilleFormConnection(ctx context.Context, address string, conn *min
 			if err = conn.Flush(); err != nil {
 				return outcome, fmt.Errorf("flush Mineville form response for %q: %w", choice.Label, err)
 			}
-			fmt.Printf("Mineville selected current form option %d (%s)\n", form.Options[optionIndex].Index, choice.Label)
+			archiveLog("ROUTE", "Mineville selected current form option %d (%s)", form.Options[optionIndex].Index, choice.Label)
 			choiceIndex++
 			lastRespondedForm = form.Fingerprint
 			pending = nil

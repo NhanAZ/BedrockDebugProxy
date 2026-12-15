@@ -14,7 +14,7 @@ The first interactive authentication must have a local account label. This preve
 .\bin\bedrock-debug-proxy.exe login
 ```
 
-When no account exists, the terminal asks for the Microsoft account username or a local label. Entering a non-empty label is required and the first successful account becomes the default. If accounts already exist, pressing Enter at this prompt reauthenticates the selected default instead.
+When no account exists, the terminal asks you to choose a local account label. Entering a non-empty label is required and the first successful account becomes the default. If accounts already exist, pressing Enter at this prompt reauthenticates the selected default instead.
 
 After login, start the proxy with the selected account.
 
@@ -55,6 +55,8 @@ Account labels are local names, not claims about the Minecraft username inside t
 Authenticated `run` output and the capture viewer show the selected local account label for the session. This is a convenience label from the local account registry, not a verification of the Microsoft or Minecraft identity.
 
 ## Local cache age
+
+`accounts` marks the selected label with `(default)`. Each account has a cache state and any configured `--max-age`. Local expiry and access token expiry appear on separate lines when available. The former controls when this client requests authentication again. The latter belongs to the provider.
 
 When `login` runs in a terminal without `--max-age`, it asks for a local cache age. Press Enter for no local limit, or enter a value such as `7d`. This is the low-friction default. Non-interactive login uses no local limit automatically so scripts do not wait for input.
 

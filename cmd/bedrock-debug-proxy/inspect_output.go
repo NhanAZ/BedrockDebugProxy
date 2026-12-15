@@ -13,9 +13,11 @@ import (
 	"github.com/NhanAZ/BedrockDebugProxy/internal/analysis"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
 )
 
 type inspectionOutput struct {
+	console  terminal.Console
 	manifest capture.Manifest
 	format   string
 	w        io.Writer
@@ -31,6 +33,8 @@ type inspectionOutput struct {
 
 func (o *inspectionOutput) start(interval time.Duration) error {
 	switch o.format {
+	case "text":
+		o.console = terminal.New(o.w)
 	case "csv":
 		o.csv = csv.NewWriter(o.w)
 		return o.csv.Write([]string{"capture_id", "sequence", "time", "elapsed_nano", "connection_id", "hop", "channel", "direction", "kind", "stage", "severity", "packet_id", "packet_name", "decode_status", "unread_bytes", "blob_bytes", "sha256", "parent_sequence"})
@@ -107,6 +111,21 @@ func (o *inspectionOutput) event(e capture.Event) error {
 		parent = strconv.FormatUint(*row.Parent, 10)
 	}
 	if o.format == "text" {
+		if o.console.Interactive() {
+			title := o.console.Highlight("#" + strconv.FormatUint(e.Sequence, 10))
+			header := []string{title, time.Duration(e.ElapsedNano).String(), terminal.SingleLine(string(e.Direction)), terminal.SingleLine(e.Kind)}
+			if name != "" {
+				header = append(header, terminal.SingleLine(name))
+			}
+			fields := []string{"hop=" + strconv.Itoa(e.Hop)}
+			for _, entry := range [][2]string{{"connection", e.ConnectionID}, {"channel", e.Channel}, {"stage", e.Stage}, {"id", id}, {"status", status}, {"bytes", size}} {
+				if entry[1] != "" {
+					fields = append(fields, entry[0]+"="+terminal.SingleLine(entry[1]))
+				}
+			}
+			_, err := fmt.Fprintf(o.w, "%s\n    %s\n", strings.Join(header, "  |  "), strings.Join(fields, "  "))
+			return err
+		}
 		_, err := fmt.Fprintf(o.w, "#%d %s hop=%d %q %q %q %q stage=%q id=%s name=%q status=%q bytes=%s\n", e.Sequence, time.Duration(e.ElapsedNano), e.Hop, e.ConnectionID, e.Channel, e.Direction, e.Kind, e.Stage, id, name, status, size)
 		return err
 	}

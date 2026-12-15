@@ -28,7 +28,7 @@ func TestLiveReporterSummarisesPacketsAndHighlightsTransfer(t *testing.T) {
 	text := output.String()
 	for _, expected := range []string{
 		"C->S              2 packets | PlayerAuthInput x2",
-		"S->C              1 packets | LevelChunk x1",
+		"S->C              1 packet | LevelChunk x1",
 		"Transfer observed S->C - target next.example.org:19133 (automatic hop following is disabled)",
 	} {
 		if !strings.Contains(text, expected) {
@@ -49,8 +49,8 @@ func TestLiveReporterSummarisesPreSpawnRawPacketsByChannel(t *testing.T) {
 
 	text := output.String()
 	for _, expected := range []string{
-		"DOWNSTREAM C->S   1 packets | ResourcePackClientResponse x1",
-		"UPSTREAM S->C     1 packets | ResourcePacksInfo x1",
+		"DOWNSTREAM C->S   1 packet | ResourcePackClientResponse x1",
+		"UPSTREAM S->C     1 packet | ResourcePacksInfo x1",
 	} {
 		if !strings.Contains(text, expected) {
 			t.Fatalf("output does not contain %q: %s", expected, text)
@@ -73,10 +73,10 @@ func TestLiveReporterSummarisesPreSpawnRawPacketsForEachHop(t *testing.T) {
 	reporter.Close()
 
 	text := output.String()
-	if strings.Count(text, "UPSTREAM S->C     1 packets | ResourcePacksInfo x1") != 2 {
+	if strings.Count(text, "UPSTREAM S->C     1 packet | ResourcePacksInfo x1") != 2 {
 		t.Fatalf("expected one pre-spawn summary for each hop, got %s", text)
 	}
-	if !strings.Contains(text, "DOWNSTREAM C->S   1 packets | ResourcePackClientResponse x1") {
+	if !strings.Contains(text, "DOWNSTREAM C->S   1 packet | ResourcePackClientResponse x1") {
 		t.Fatalf("missing hop-two downstream pre-spawn summary: %s", text)
 	}
 }
@@ -211,5 +211,15 @@ func TestLiveReporterRespectsNoColor(t *testing.T) {
 		if supportsColor(os.Stdout) {
 			t.Fatal("NO_COLOR must disable colors, including when present but empty")
 		}
+	}
+}
+
+func TestTerminalControlsInLiveReports(t *testing.T) {
+	var out bytes.Buffer
+	r := newLiveReporter(&out)
+	r.LibraryLog("upstream", slog.LevelWarn, "first\r\nfake\x1b[2J\u202e")
+	r.Packet(capture.DirectionServerToClient, &packet.Transfer{Address: "test\n\x1b]8;;example\x07", Port: 19132})
+	if text := out.String(); strings.ContainsAny(text, "\r\x1b\u202e\x07") || strings.Count(text, "\n") != 3 || !strings.Contains(text, `first\r\nfake\x1b`) {
+		t.Fatalf("unsafe terminal output %q", text)
 	}
 }

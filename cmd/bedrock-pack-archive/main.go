@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
 )
 
 const schema = capture.SchemaVersion
@@ -97,7 +98,10 @@ func (f *listFlag) Set(v string) error { *f = append(*f, v); return nil }
 
 func main() {
 	if err := run(os.Args[1:]); err != nil && !errors.Is(err, flag.ErrHelp) {
-		fmt.Fprintln(os.Stderr, "error:", err)
+		terminal.Log(os.Stderr, "ERROR", "%v", err)
+		if len(os.Args) > 1 && (os.Args[1] == "fetch" || os.Args[1] == "archive") {
+			terminal.Log(os.Stderr, "HELP", "Run bedrock-pack-archive help %s", os.Args[1])
+		}
 		os.Exit(1)
 	}
 }
@@ -125,21 +129,55 @@ func run(args []string) error {
 				return fmt.Errorf("unknown command %q", name)
 			}
 		}
-		usage()
+		archiveUsage(os.Stdout)
 		return nil
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
 	}
 }
 func usage() {
-	fmt.Fprintln(os.Stderr, "BedrockPackArchive")
-	fmt.Fprintln(os.Stderr, "  fetch --bedrock-debug-proxy PATH --output DIR --target \"experience:The Hive\" --target \"experience:Enchanted [Skyblock]\"")
-	fmt.Fprintln(os.Stderr, "  Captures are kept by default. Use --keep-captures=false to discard successful temporary sessions.\n  Supplied targets run in the standard Experience archive order.")
-	fmt.Fprintln(os.Stderr, "  Enchanted follows game menus. Mineville Zeqa discovers current server form routes.")
-	fmt.Fprintln(os.Stderr, "  Dimension Clash follows its reviewed 3vs3 forms after account tutorial completion.")
-	fmt.Fprintln(os.Stderr, "  --connect-timeout bounds each proxy upstream login and resource-pack exchange (default 3m, maximum 15m).")
-	fmt.Fprintln(os.Stderr, "  archive --capture DIR --output DIR [--bedrock-debug-proxy PATH]")
+	archiveUsage(os.Stderr)
 }
+
+func archiveUsage(w io.Writer) {
+	c := terminal.New(w)
+	c.Title("BedrockPackArchive", "Collect and organize Minecraft Bedrock resource packs.")
+	c.Usage("bedrock-pack-archive COMMAND [options]")
+	c.Section("Commands")
+	c.Row("fetch", "Capture and archive one or more Experience targets in the standard order.")
+	c.Row("archive", "Import a closed capture using the built-in verifier or an external producer.")
+	c.Row("help [COMMAND]", "Show usage and options.")
+	c.Section("Examples")
+	c.Text("bedrock-pack-archive help fetch")
+	c.Text("bedrock-pack-archive archive --capture DIR --output DIR")
+	c.Section("Capture policy")
+	c.Text("Keep captures by default. Use --keep-captures=false to discard successful temporary sessions. Failed captures are retained.")
+	c.Text("Set --connect-timeout per upstream login and pack exchange. The default is 3m and the maximum is 15m.")
+	c.Section("Experience routes")
+	c.Text("Enchanted follows game menus. Mineville Zeqa discovers current form routes.")
+	c.Text("Dimension Clash follows its reviewed 3vs3 forms after account tutorial completion.")
+}
+
+func archiveOptions(fs *flag.FlagSet, args []string) error {
+	err := terminal.Parse(fs, args)
+	if errors.Is(err, flag.ErrHelp) {
+		c := terminal.New(os.Stdout)
+		if fs.Name() == "fetch" {
+			c.Usage("bedrock-pack-archive fetch --bedrock-debug-proxy PATH --output DIR --target SELECTOR [options]")
+			c.Text(`Repeat --target for multiple servers. Quote names with spaces, for example --target "experience:The Hive".`)
+		} else {
+			c.Usage("bedrock-pack-archive archive --capture DIR --output DIR [options]")
+			c.Text("Read a closed local capture. Keep the archive private.")
+		}
+		c.Options(fs)
+	}
+	return err
+}
+
+func archiveLog(label, format string, args ...any) {
+	terminal.Log(os.Stdout, label, format, args...)
+}
+
 func fetch(args []string) error {
 	fs := flag.NewFlagSet("fetch", flag.ContinueOnError)
 	bdp := fs.String("bedrock-debug-proxy", "", "BedrockDebugProxy executable")
@@ -148,7 +186,7 @@ func fetch(args []string) error {
 	connectTimeout := fs.Duration("connect-timeout", defaultFetchConnectTimeout, "per-hop upstream login and resource-pack exchange deadline (maximum 15m)")
 	var targets listFlag
 	fs.Var(&targets, "target", "experience:NAME selector (repeatable)")
-	if err := fs.Parse(args); err != nil {
+	if err := archiveOptions(fs, args); err != nil {
 		return err
 	}
 	if fs.NArg() != 0 || *bdp == "" || *output == "" || len(targets) == 0 {
@@ -170,8 +208,8 @@ func fetch(args []string) error {
 		return err
 	}
 	var failures []string
-	for _, target := range orderedTargets {
-		fmt.Println("Fetching", target)
+	for index, target := range orderedTargets {
+		archiveLog("FETCH", "Target %d of %d  |  %s", index+1, len(orderedTargets), target)
 		temp, err := os.MkdirTemp("", "bedrock-pack-archive-")
 		if err != nil {
 			failures = append(failures, fmt.Sprintf("%s: create temporary capture root: %v", target, err))
@@ -208,7 +246,7 @@ func fetch(args []string) error {
 			}
 		}
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "Capture retained at", temp)
+			terminal.Log(os.Stderr, "CAPTURE", "Retained at %s", temp)
 			failures = append(failures, fmt.Sprintf("%s: %v", target, err))
 			for _, p := range packs {
 				printPackResult(p)
@@ -219,14 +257,18 @@ func fetch(args []string) error {
 			printPackResult(p)
 		}
 		if *keep {
-			fmt.Println("Capture retained at", temp)
+			archiveLog("CAPTURE", "Retained at %s", temp)
 		} else if err := removeTemp(temp); err != nil {
 			failures = append(failures, fmt.Sprintf("%s: remove temporary capture: %v", target, err))
 		}
 	}
 	if len(failures) != 0 {
-		return fmt.Errorf("one or more targets failed:\n%s", strings.Join(failures, "\n"))
+		for _, failure := range failures {
+			terminal.Log(os.Stderr, "ERROR", "%s", failure)
+		}
+		return fmt.Errorf("fetch incomplete. Failures %d across %d targets", len(failures), len(orderedTargets))
 	}
+	archiveLog("OK", "All targets completed  |  Targets %d", len(orderedTargets))
 	return nil
 }
 
@@ -279,7 +321,7 @@ func fetchSpawnedGolemSession(binary, tempRoot, output, target string, connectTi
 		return packs, err
 	}
 	if notice := oneBlockRouteCoverageNotice(navigationPath, packs); notice != "" {
-		fmt.Fprintln(os.Stderr, notice)
+		terminal.Log(os.Stderr, "WARN", "%s", notice)
 	}
 	return packs, nil
 }
@@ -312,7 +354,8 @@ func printPackResult(p result) {
 	if p.Encrypted {
 		state = fmt.Sprintf("decrypted (%d contents.json files, %d per-file keys)", len(p.Contents), p.Keys)
 	}
-	fmt.Printf("%s | %s | %s | %s\n", p.Name, p.UUID, state, p.Directory)
+	archiveLog("PACK", "%s  |  %s  |  %s", p.Name, p.UUID, state)
+	archiveLog("SAVED", "%s", p.Directory)
 }
 func orderTargets(targets []string) ([]string, error) {
 	canonical := make(map[string]string, len(experienceDownloadOrder))
@@ -356,7 +399,7 @@ func archiveCapture(args []string) error {
 	bdp := fs.String("bedrock-debug-proxy", "", "optional verifier executable (default uses the built-in verifier)")
 	capture := fs.String("capture", "", "closed capture directory")
 	output := fs.String("output", "", "destination directory")
-	if err := fs.Parse(args); err != nil {
+	if err := archiveOptions(fs, args); err != nil {
 		return err
 	}
 	if fs.NArg() != 0 || *capture == "" || *output == "" {
@@ -371,7 +414,10 @@ func archiveCapture(args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("Saved %d pack(s)\n", len(packs))
+	for _, p := range packs {
+		printPackResult(p)
+	}
+	archiveLog("OK", "Archive complete  |  Packs %d", len(packs))
 	return nil
 }
 func checkVersion(binary string) error {
