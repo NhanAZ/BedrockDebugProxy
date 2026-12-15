@@ -2,6 +2,8 @@
 
 Run `bedrock-debug-proxy version` to identify the build and protocol. Use `help` for the command list, `help COMMAND` for a specific command and `help golem network` or `help golem mcp` for the nested clients. Put flags before positional paths. Quote selectors and paths containing spaces.
 
+For an interactive Windows application, see the [desktop guide](desktop.md). The CLI, structured output and MCP stdio transport work independently.
+
 ## Terminal output
 
 `help COMMAND`, `COMMAND --help` and `COMMAND -h` print the same guide to stdout and exit successfully. Nested commands accept both `help golem mcp` and `golem mcp --help`. If the CLI rejects an option, check the error and the suggested help command on stderr.

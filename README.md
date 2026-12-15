@@ -10,18 +10,25 @@ For server-side testing, use the optional [GolemAgent integration](#simulate-pla
 
 *The viewer shows a synthetic block update. Select a row to inspect decoded fields, raw JSON or the captured bytes.*
 
-[Quick start](#quick-start) · [Command reference](docs/cli.md) · [Packet analysis](#inspect-a-capture) · [AI agents](#query-a-capture-with-an-ai-agent) · [World export](#reconstruct-a-bedrock-world) · [Imports](#import-an-existing-packet-file) · [Project references](#project-references)
+[Windows desktop](docs/desktop.md) · [Quick start](#quick-start) · [Command reference](docs/cli.md) · [Packet analysis](#inspect-a-capture) · [AI agents](#query-a-capture-with-an-ai-agent) · [World export](#reconstruct-a-bedrock-world) · [Imports](#import-an-existing-packet-file) · [Project references](#project-references)
 
 ## Choose a workflow
 
 | Goal | Start here |
 | --- | --- |
+| Work in a desktop window | [Build the Windows app](docs/desktop.md) to manage captures, inspect packets and run tools without a terminal. |
 | Compare what a client and server exchange | [Run the proxy](#capture-traffic) and select a channel in the viewer. |
 | Check login and the offered resource packs | Use `run --packs-only`. It stops before spawn. |
 | Join a server without a game client | [Golem network](#connect-without-a-game-client) accepts interactive requests and scripted scenarios after spawn. |
 | Give an agent access over MCP | [Golem MCP](docs/golem-mcp.md) can [read a capture](#query-a-capture-with-an-ai-agent), control a network client or drive a server-side simulation. Choose one mode per process. |
 | Simulate players and automate server-side tests | [GolemAgent](#simulate-players-on-a-test-server) lets you test gameplay, permissions, inventories and plugin behavior on a compatible server. |
 | Work with files you already have | [Import ProxyPass or BTCP](#import-an-existing-packet-file), [inspect a session](#inspect-a-capture) or [index resource packs](#keep-or-extract-session-data). |
+
+## Windows desktop
+
+[![BedrockDebugProxy desktop dashboard with proxy settings, session counts and a synthetic capture](docs/images/desktop.png)](docs/desktop.md)
+
+[Build the desktop workspace from source](docs/desktop.md#build-and-open) to use the packet viewer in the same window as the proxy, world exporter, pack tools, Golem and MCP settings. The desktop app is separate from the current CLI release. Scripts and AI agents can keep using the command line without installing the GUI.
 
 ## Quick start
 

@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "build:desktop": "tsc -p desktop && vite build --config desktop/vite.config.ts",
+    "test:desktop": "playwright test --config desktop/playwright.config.mjs",
     "build": "tsc -b && vite build && node scripts/postbuild.mjs",
     "test": "node --test src/lib/viewer-logic.test.mjs",
     "test:e2e": "playwright test",

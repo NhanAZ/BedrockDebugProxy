@@ -126,6 +126,8 @@ test("uses custom viewer menus for every dropdown", async ({ page }) => {
     await expect(menu).toBeVisible();
     await expect(menu.locator('[data-slot="command-input"]')).toBeVisible();
     await page.keyboard.press("Escape");
+    // Wait for the previous popover to restore focus before opening the next one.
+    await expect(trigger).toBeFocused();
   }
 
   await page.getByRole("button", { name: "Exact filters" }).click();

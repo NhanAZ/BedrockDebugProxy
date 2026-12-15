@@ -37,6 +37,12 @@ The optional GolemAgent companion uses `achedon12/golem` 0.7.0 at revision `18c8
 
 FakePlayer and Specter are architectural references only. No source from them is copied into this implementation. GolemAgent itself is project code under GPL-3.0-or-later.
 
+## Windows desktop
+
+The optional [desktop module](desktop/go.mod) uses `github.com/wailsapp/wails/v2` v2.17.2 and `github.com/wailsapp/go-webview2` v1.0.22 under the MIT license. These are build dependencies of the Windows application. Their license texts and the other compiled module notices are included in `licenses-desktop.txt` by the desktop build. The application uses the installed Microsoft Edge WebView2 Runtime. The runtime is distributed separately from this project.
+
+The desktop frontend uses the same locked libraries, UI components, fonts and packet viewer as the browser frontend. The dashboard illustration is original procedural SVG. No external game textures or third-party application source files were copied into the workspace.
+
 ## Embedded viewer assets
 
 The local capture viewer is built with React, Radix UI primitives, Lucide icons, Tailwind CSS, `cmdk`, `react-resizable-panels`, and shadcn/ui component patterns in `internal/viewer/web/`, and embeds the compiled bundle and unmodified variable font files in `internal/viewer/assets/`.

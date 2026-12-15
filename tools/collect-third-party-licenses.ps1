@@ -10,9 +10,16 @@ Set-StrictMode -Version Latest
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Push-Location $projectRoot
 try {
+    $tags = @()
+    $target = $Package
+    if ($Package -eq "./desktop") {
+        Set-Location (Join-Path $projectRoot "desktop")
+        $target = "."
+        $tags = @("-tags", "production")
+    }
     $dependencyTemplate = '{{with .Module}}{{if .Path}}{{.Path}}{{end}}{{end}}'
-    $compiledModules = @(& go list -deps -f $dependencyTemplate $Package | Where-Object {
-            -not [string]::IsNullOrWhiteSpace($_) -and $_ -ne "github.com/NhanAZ/BedrockDebugProxy"
+    $compiledModules = @(& go list @tags -deps -f $dependencyTemplate $target | Where-Object {
+            -not [string]::IsNullOrWhiteSpace($_) -and $_ -notin @("github.com/NhanAZ/BedrockDebugProxy", "github.com/NhanAZ/BedrockDebugProxy/desktop")
         } | Sort-Object -Unique)
     if ($LASTEXITCODE -ne 0) {
         throw "List compiled dependencies failed with exit code $LASTEXITCODE."
