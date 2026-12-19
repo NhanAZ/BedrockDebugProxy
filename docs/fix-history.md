@@ -14,6 +14,17 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0201 - Include the Golem validation report generator in desktop builds
+
+- The desktop task runner sets the working directory to the program directory. The optional network validation workflow looks for `tools/create-validation-report.ps1` there. The first desktop build only copied programs and notices.
+- `Prepare the Windows desktop and archive tools for 0.9.0` packages the exact script at that path and documents the PowerShell requirement. The CLI and report contract stay unchanged. Verify the script against a closed capture from a stamped build and compare the extracted file with the tracked source. See [AUDIT-0333](audits/AUDIT-0333-release-0.9.0.md).
+
+### FIX-0200 - Keep window controls and the original mark visible on Windows
+
+- The desktop shell relied entirely on the system caption at a fixed initial size. The reported scaled view left no visible controls. The sidebar used an unrelated icon despite the existing [viewer logo](#fix-0030---use-favicon-package-logo-in-viewer-brand-mark). A fixed set of grid segments started inside the landscape viewport.
+- `Prepare the Windows desktop and archive tools for 0.9.0` uses the available screen area, explicit Wails controls in both headers, the original bundled PNG and an independent full-banner grid with two fades. It keeps the busy-window close guard.
+- See [AUDIT-0333](audits/AUDIT-0333-release-0.9.0.md) for native checks, synthetic browser coverage and release scope.
+
 ### FIX-0199 - Distinguish Windows shell interruption from proxy shutdown
 
 - After Ctrl+C the terminal showed verified files, yet the invoking PowerShell process returned 1. The last line described the capture, leaving the proxy outcome unclear. This is a shell integration limitation and an operator feedback gap related to [FIX-0198](#fix-0198---align-terminal-help-and-separate-verification-from-session-status).

@@ -48,6 +48,8 @@ The printed binary commit must equal `$revision`. Keep this exact binary for all
 
 If the candidate can affect the local web viewer, complete the automated and browser checks in [`web-validation.md`](web-validation.md) from this clean revision before starting the six-server matrix. A release candidate with an untested page, missing embedded asset, JavaScript error, or unexplained browser-console error is not ready for publication.
 
+For Windows releases, run `npm ci --prefix internal/viewer/web` and `./tools/build-desktop.ps1 -Version $version -Race -Output bin/release-desktop` in a clean checkout. Use its stamped CLI for the matrix and take both standalone downloads from that directory. Substitute `bin/release-desktop` for `bin` in the remaining binary paths. Keep the exact tested bytes. Package the three programs, LICENSE, THIRD_PARTY_NOTICES.md and the three generated license bundles at the root of `BedrockDebugProxy-desktop-windows-x64.zip`. Include only `tools/create-validation-report.ps1` under `tools` for Golem validation. Add the ZIP and its SHA-256 file to the release assets below. Verify every extracted file against its build input. Check the GUI revision with `go version -m`. Run the desktop browser checks with `npm run test:desktop` from the frontend directory.
+
 ## 3. Validate the six-server baseline
 
 Use the stamped Go network client for every release session. It authenticates directly to the selected Experience, completes the offered packs, reaches lobby spawn and immediately executes `quit`. The release gate does not require a retail Minecraft client and makes no claim about retail rendering, UI, input, or gameplay.
@@ -166,6 +168,7 @@ Replace every angle-bracket field with verified content. Keep the HTML details a
 
 ## Windows downloads
 
+- Desktop app and both CLI programs | [Portable ZIP](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/BedrockDebugProxy-desktop-windows-x64.zip) | [SHA-256](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/BedrockDebugProxy-desktop-windows-x64.zip.sha256)
 - Proxy, viewer, and Golem MCP | [`bedrock-debug-proxy.exe`](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/bedrock-debug-proxy.exe) | [SHA-256](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/bedrock-debug-proxy.exe.sha256)
 - Pack import and collection | [`bedrock-pack-archive.exe`](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/bedrock-pack-archive.exe) | [SHA-256](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/bedrock-pack-archive.exe.sha256)
 
@@ -183,6 +186,12 @@ The assets include six sanitized reports, the GPL-3.0-or-later license, and thir
 | Release tag | `<tag-commit>` |
 | Windows builds | `<build-commit>` |
 | Live tests | `<tested-revision>` |
+
+**BedrockDebugProxy-desktop-windows-x64.zip**
+
+```text
+<desktop-zip-sha256>
+```
 
 **bedrock-debug-proxy.exe**
 
@@ -220,10 +229,11 @@ git push origin "v$version"
 
 Use a signed annotated tag when signing is configured. If it is not configured, stop and make an explicit maintainer decision before using an unsigned annotated tag.
 
-Build the companion from the same clean checkout with `go build -trimpath -o bin/bedrock-pack-archive.exe ./cmd/bedrock-pack-archive`. Run its [stamped producer checks](../cmd/bedrock-pack-archive/README.md#compatibility-checks). Include both Windows executables and a SHA-256 file per binary. Verify the dependency license inventory covers both. For the proxy, create a checksum and third-party license bundle, then create the GitHub release from that exact tag. In docs-only mode, the sanitized reports come from `$validationRevision` and the notes must state that live evidence was inherited from `$runtimeRevision`. Do not describe the candidate binary as having been run in those sessions. Include concise release notes, the supported Bedrock and protocol version, important limitations, automated check status, the six-server validation result, the candidate binary and checksum, the project license and notices, the generated dependency license bundle, and the sanitized JSON reports as small release assets. Do not attach raw captures or captured third-party content.
+Use the companion from the same clean desktop build. Run its [stamped producer checks](../cmd/bedrock-pack-archive/README.md#compatibility-checks). Include both Windows executables and a SHA-256 file per binary. Verify the dependency license inventory covers both. For the proxy, create a checksum and third-party license bundle, then create the GitHub release from that exact tag. In docs-only mode, the sanitized reports come from `$validationRevision` and the notes must state that live evidence was inherited from `$runtimeRevision`. Do not describe the candidate binary as having been run in those sessions. Include concise release notes, the supported Bedrock and protocol version, important limitations, automated check status, the six-server validation result, the candidate binary and checksum, the project license and notices, the generated dependency license bundle, and the sanitized JSON reports as small release assets. Do not attach raw captures or captured third-party content.
 
 ```powershell
-$binary = (Resolve-Path .\bin\bedrock-debug-proxy.exe).Path
+$binary = (Resolve-Path .\bin\release-desktop\bedrock-debug-proxy.exe).Path
+$desktop = (Resolve-Path .\bin\release-desktop\BedrockDebugProxy-desktop-windows-x64.zip).Path
 $checksumFile = "$binary.sha256"
 $hashLine = "{0}  {1}" -f `
     ((Get-FileHash -Algorithm SHA256 -LiteralPath $binary).Hash.ToLowerInvariant()), `
@@ -233,10 +243,12 @@ $validationRevision = if ($revision -eq $runtimeRevision) { $revision } else { $
 $licenseBundle = ".\validation\local\$validationRevision\THIRD_PARTY_LICENSES.txt"
 .\tools\collect-third-party-licenses.ps1 -Output $licenseBundle
 $reportAssets = @(Get-ChildItem ".\validation\local\$validationRevision" -File -Filter "*.json" | ForEach-Object FullName)
-$companion = (Resolve-Path .\bin\bedrock-pack-archive.exe).Path
+$companion = (Resolve-Path .\bin\release-desktop\bedrock-pack-archive.exe).Path
 $companionHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $companion).Hash.ToLowerInvariant()
 [System.IO.File]::WriteAllText("$companion.sha256", "$companionHash  bedrock-pack-archive.exe", [System.Text.Encoding]::ASCII)
 $releaseAssets = @(
+    $desktop
+    "$desktop.sha256"
     $companion
     "$companion.sha256"
     $binary

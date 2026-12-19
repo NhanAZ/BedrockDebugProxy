@@ -6,12 +6,16 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-20
+
 ### Added
 
 - Added a [Windows desktop workspace](docs/desktop.md) with live proxy controls, a capture library, embedded packet inspection, analysis and export forms, account management, resource packs, Golem and MCP. The desktop build includes both CLI programs and keeps their automation interfaces available.
 
 ### Fixed
 
+- Kept minimize, maximize, restore and close controls visible in the desktop workspace and packet viewer. Restored the original logo, applied a monochrome block texture and extended the fading grid to the edges of the dashboard.
+- BedrockPackArchive accepts the 0.9.x producer family. The archive format is unchanged.
 - Made [Windows shutdown](docs/cli.md#stopping-the-proxy-on-windows) explicit after Ctrl+C and documented how to forward the proxy exit code through PowerShell. Narrow terminals now keep counters and inspection fields together. Option errors identify the expected input and direct users to the relevant guide.
 
 - Command help now exits successfully on stdout across the CLI. Invalid options point to the relevant guide. Verification reports the actual integrity outcome separately from session status.

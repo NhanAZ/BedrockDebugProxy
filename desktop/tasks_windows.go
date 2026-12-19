@@ -26,11 +26,11 @@ type Request struct {
 	ExternalVerifier bool
 }
 type Status struct {
-	Command, Log, Path, Output, Failure, ScanError string
-	Events, Packets, Payload                       uint64
-	Running, Stopping, Clipped, Interactive        bool
-	Started, Finished                              int64
-	Exit                                           int
+	Command, Log, Path, Output, Failure, ScanError     string
+	Events, Packets, Payload                           uint64
+	Running, Stopping, Clipped, Interactive, PacksOnly bool
+	Started, Finished                                  int64
+	Exit                                               int
 }
 type task struct {
 	cmd    *exec.Cmd
@@ -113,6 +113,9 @@ func (d *Desktop) Start(q Request) error {
 	t := &task{cmd: cmd, status: Status{Command: q.Command, Running: true, Started: time.Now().UnixMilli(), Exit: -1}}
 	if q.Command == "run" || q.Command == "golem network" || q.Command == "import" {
 		for _, a := range q.Args {
+			if a == "--packs-only" {
+				t.status.PacksOnly = true
+			}
 			if path, ok := strings.CutPrefix(a, "--capture="); ok {
 				t.status.Path = path
 			}

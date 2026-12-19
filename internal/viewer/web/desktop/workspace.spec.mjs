@@ -23,6 +23,20 @@ async function setup(page) {
   });
   await page.addInitScript(() => {
     window.runs = [];
+    let max = false;
+    window.actions = [];
+    window.runtime = {
+      WindowSetSize: (w, h) => (window.bounds = [w, h]),
+      WindowCenter: () => {},
+      WindowIsMaximised: async () => max,
+      WindowToggleMaximise: () => {
+        max = !max;
+        window.actions.push("toggle");
+        window.dispatchEvent(new Event("resize"));
+      },
+      WindowMinimise: () => window.actions.push("min"),
+      Quit: () => window.actions.push("quit"),
+    };
     let job = { Running: false };
     window.go = {
       main: {
@@ -75,10 +89,13 @@ test("desktop navigation and packet inspector use the same viewer API", async ({
   await page.getByRole("button", { name: "Back to workspace" }).click();
   await page.getByRole("button", { name: "Switch theme" }).click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
+  if (process.env.BDP_DESKTOP_SCREENSHOT)
+    await page.screenshot({ animations: "disabled", path: process.env.BDP_DESKTOP_SCREENSHOT + ".light.png" });
   await page.setViewportSize({ width: 840, height: 610 });
   for (const button of await page.locator("nav button").all()) {
     await button.click();
     await expect(page.locator(".stack")).toBeVisible();
+    await expect(page.locator(".caption")).toBeInViewport({ ratio: 1 });
     expect(
       await page.evaluate(
         () => document.querySelector(".content").scrollWidth - document.querySelector(".content").clientWidth,
@@ -120,5 +137,56 @@ test("form options and ordered world overlays preserve arguments", async ({ page
       Args: ["--format=mcworld", "--block-palette=C:\\block.nbt", "C:\\A B", "C:\\Next", "C:\\Last"],
       Output: "C:\\World.mcworld",
     });
+  expect(errors).toEqual([]);
+});
+
+test("window controls stay available in both views and use the bundled logo", async ({ page }) => {
+  const errors = await setup(page);
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await expect(page.locator(".brand img")).toHaveAttribute("src", "./assets/original-logo.png", {
+    timeout: 2000,
+  });
+  await expect.poll(() => page.locator(".brand img").evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+  await button("Maximize").click();
+  await button("Restore").click();
+  await button("Minimize").click();
+  await button("View packets").click();
+  await button("Maximize").click();
+  await button("Restore").click();
+  await button("Close").click();
+  expect(await page.evaluate(() => window.actions)).toEqual([
+    "toggle",
+    "toggle",
+    "min",
+    "toggle",
+    "toggle",
+    "quit",
+  ]);
+  expect(errors).toEqual([]);
+});
+
+test("saved servers persist and MCP access modes isolate host arguments", async ({ page }) => {
+  const errors = await setup(page);
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await button("Servers").click();
+  await page.getByLabel("Server name").fill("Disposable");
+  await page.getByLabel("Server address").fill("127.0.0.1:19149");
+  await button("Add").click();
+  await page.reload();
+  await button("Servers").click();
+  await button("Configure proxy").click();
+  await expect(page.getByLabel("Upstream server")).toHaveValue("127.0.0.1:19149");
+  await button("MCP").click();
+  await button("Start MCP").click();
+  await expect(page.getByRole("alert")).toContainText("target");
+  await page.getByLabel("Capture directory", { exact: true }).fill("sample");
+  await expect(page.locator(".panel pre")).toContainText("--capture=sample");
+  await page.getByRole("combobox", { name: "Access mode" }).click();
+  await page.getByRole("option", { name: "Simulation" }).click();
+  await page.getByLabel("GolemAgent mailbox", { exact: true }).fill("mailbox");
+  await expect(page.locator(".panel pre")).toContainText("--data=mailbox");
+  await expect(page.locator(".panel pre")).not.toContainText("--capture");
+  await button("Start MCP").click();
+  await expect.poll(() => page.evaluate(() => window.runs[0]?.Args)).toEqual(["--data=mailbox"]);
   expect(errors).toEqual([]);
 });

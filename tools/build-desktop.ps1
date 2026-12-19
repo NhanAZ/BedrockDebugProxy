@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$Output = "bin/desktop", [switch]$Race)
+param([string]$Output = "bin/desktop", [switch]$Race, [string]$Version = "dev")
 
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $true
@@ -19,12 +19,18 @@ try {
     if ($LASTEXITCODE) { throw "The desktop frontend failed to build." }
     Set-Location $project
     if (git status --porcelain --untracked-files=normal) {
+        if ($Version -ne "dev") { throw "Release builds require a clean checkout." }
         Write-Host "Building an unstamped CLI from a modified checkout."
         go build -trimpath -o $proxy ./cmd/bedrock-debug-proxy
     } else {
-        & ./tools/build.ps1 -Output $proxy
+        & ./tools/build.ps1 -Version $Version -Output $proxy
     }
     go build -trimpath -o $archive ./cmd/bedrock-pack-archive
+    # Golem resolves its report generator relative to the bundled CLI working directory.
+    $reportDir = Join-Path $dest "tools"
+    [System.IO.Directory]::CreateDirectory($reportDir) | Out-Null
+    $reportScript = Join-Path $reportDir "create-validation-report.ps1"
+    Copy-Item -LiteralPath ./tools/create-validation-report.ps1 -Destination $reportScript
     Set-Location (Join-Path $project "desktop")
     go mod tidy -diff
     go mod verify
@@ -51,6 +57,25 @@ try {
         $staging = Join-Path $dest ([guid]::NewGuid().ToString("N") + ".tmp")
         & ./tools/collect-third-party-licenses.ps1 -Package $package -Output $staging
         Move-Item -LiteralPath $staging -Destination $bundle -Force
+    }
+    if ($Version -ne "dev") {
+        if ((go env GOARCH) -ne "amd64") { throw "The Windows release bundle requires x64." }
+        $zip = Join-Path $dest "BedrockDebugProxy-desktop-windows-x64.zip"
+        $files = @($gui, $proxy, $archive)
+        foreach ($file in @("LICENSE", "THIRD_PARTY_NOTICES.md", "licenses-desktop.txt", "licenses-bedrock-debug-proxy.txt", "licenses-bedrock-pack-archive.txt")) {
+            $files += Join-Path $dest $file
+        }
+        Compress-Archive -LiteralPath $files -DestinationPath $zip -Force
+        $bundle = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Update)
+        try {
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($bundle, $reportScript, "tools/create-validation-report.ps1") | Out-Null
+        } finally {
+            $bundle.Dispose()
+        }
+        foreach ($file in @($zip, $proxy, $archive)) {
+            $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            [IO.File]::WriteAllText("$file.sha256", "$hash  $(Split-Path $file -Leaf)", [Text.Encoding]::ASCII)
+        }
     }
     Write-Host "Built $gui"
 } finally {

@@ -1,8 +1,22 @@
 # BedrockDebugProxy for Windows
 
-Use the desktop workspace to start a proxy, inspect packets, export evidence and run Golem. The command-line programs remain independently usable by agents and scripts. The desktop application currently builds from source on Windows.
+Use the desktop workspace to start a proxy, inspect packets, export evidence and run Golem. The command-line programs remain independently usable by agents and scripts.
 
 ![Desktop dashboard with a synthetic two-event capture](images/desktop.png)
+
+## Download and open
+
+Download `BedrockDebugProxy-desktop-windows-x64.zip` and the matching `.sha256` from the [same release](https://github.com/NhanAZ/BedrockDebugProxy/releases/latest). Check the archive before extracting it to a new trusted directory. Windows needs the Microsoft Edge WebView2 Runtime.
+
+```powershell
+$zip = "BedrockDebugProxy-desktop-windows-x64.zip"
+$expected = ((Get-Content "$zip.sha256" -Raw) -split " ")[0]
+if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) { throw "Checksum mismatch" }
+Expand-Archive -LiteralPath $zip -DestinationPath BedrockDebugProxy
+.\BedrockDebugProxy\BedrockDebugProxy.exe
+```
+
+The upper-right buttons minimize, maximize or restore, and close the window in both the workspace and packet viewer. Drag an empty part of the header to move the window. Double-click it to toggle maximization. A running task prevents closing until the task finishes or you stop it.
 
 ## Build and open
 
@@ -16,7 +30,7 @@ npm ci --prefix internal/viewer/web
 
 The build runs the desktop checks, builds the current CLI and pack archive programs, embeds the React interface and collects the dependency notices. A clean checkout stamps the CLI with the Git revision. A modified checkout produces a development build without that stamp. Use `-Race` with a Go-compatible C compiler for race detection. On x64 the build embeds the project icon when GNU windres is available.
 
-Keep `BedrockDebugProxy.exe`, `bedrock-debug-proxy.exe`, `bedrock-pack-archive.exe`, the license files and the notices together in a trusted directory. The GUI executes the two adjacent programs. Never unpack captures or untrusted binaries into that directory. CLI-only installations do not require Node.js, Wails or WebView2.
+Keep `BedrockDebugProxy.exe`, `bedrock-debug-proxy.exe`, `bedrock-pack-archive.exe`, the tools directory, the license files and the notices together in a trusted directory. The GUI executes the two adjacent programs. Never unpack captures or untrusted binaries into that directory. CLI-only installations do not require Node.js, Wails or WebView2. Golem validation reports require PowerShell 7 (`pwsh`) and the included `tools/create-validation-report.ps1` file. For a standalone CLI, run that workflow from the matching source checkout.
 
 ## Record and inspect
 

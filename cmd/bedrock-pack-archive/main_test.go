@@ -138,7 +138,8 @@ func TestCheckProducerVersion(t *testing.T) {
 		{version: "0.7.0", accept: true},
 		{version: "0.8.0", accept: true},
 		{version: "0.8.1", accept: true},
-		{version: "0.9.0"},
+		{version: "0.9.0", accept: true},
+		{version: "0.9.1", accept: true},
 		{version: "0.10.0"},
 		{version: "0.08.0"},
 		{version: "1.4.0"},
@@ -370,7 +371,7 @@ func testImportCapturePreservesPackMetadata(t *testing.T, hop int, language []by
 
 	producerVersion := "0.6.1"
 	if gameVersion == protocol.CurrentVersion {
-		producerVersion = "0.8.0"
+		producerVersion = "0.9.0"
 	}
 	manifest := map[string]any{
 		"schema":      schema,

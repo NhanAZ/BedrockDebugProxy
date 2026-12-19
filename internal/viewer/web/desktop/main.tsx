@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
   Network,
   FolderOpen,
-  Boxes,
+  Minus,
+  Copy,
   Server,
   Settings2,
   Users,
@@ -167,6 +168,36 @@ function stored<T>(key: string, initial: T) {
 function save(key: string, value: unknown) {
   localStorage.setItem("workspace." + key, JSON.stringify(value));
 }
+function WindowControls() {
+  const [maximized, setMaximized] = useState(false);
+  useEffect(() => {
+    const sync = () => void window.runtime.WindowIsMaximised().then(setMaximized);
+    sync();
+    window.addEventListener("resize", sync);
+    window.addEventListener("focus", sync);
+    return () => {
+      window.removeEventListener("resize", sync);
+      window.removeEventListener("focus", sync);
+    };
+  }, []);
+  const label = maximized ? "Restore" : "Maximize";
+  return (
+    <div role="group" aria-label="Window controls" className="caption">
+      <button aria-label="Minimize" title="Minimize" onClick={() => window.runtime.WindowMinimise()}>
+        <Minus />
+      </button>
+      <button aria-label={label} title={label} onClick={() => window.runtime.WindowToggleMaximise()}>
+        {maximized ? <Copy /> : <Square />}
+      </button>
+      <button aria-label="Close" title="Close" onClick={() => window.runtime.Quit()}>
+        <X />
+      </button>
+    </div>
+  );
+}
+function toggleWindow(e: React.MouseEvent) {
+  if (!(e.target as Element).closest("button")) window.runtime.WindowToggleMaximise();
+}
 function Workspace() {
   const [setup, init] = useState<Setup>();
   const [page, route] = useState("home");
@@ -174,6 +205,7 @@ function Workspace() {
   const [theme, setTheme] = useState(() => localStorage.getItem("bdp-viewer-theme") || "dark");
   const [library, setLibrary] = useState("");
   const [sessions, load] = useState<Session[]>([]);
+  const request = useRef(0);
   const [skipped, skip] = useState(0);
   const [accounts, profiles] = useState<Profile[]>([]);
   const [servers, targets] = useState<Target[]>(() => stored("targets", []));
@@ -191,17 +223,28 @@ function Workspace() {
   const fail = useCallback((e: unknown) => report(e instanceof Error ? e.message : String(e)), []);
   const refresh = useCallback(async () => {
     if (!library) return;
+    const id = ++request.current;
     try {
       const r = await bridge.Sessions(library);
+      if (id !== request.current) return;
       load(r.Sessions);
       skip(r.Skipped);
     } catch (e) {
+      if (id !== request.current) return;
       load([]);
+      skip(0);
       fail(e);
     }
   }, [library, fail]);
   const accountsRefresh = useCallback(() => void bridge.Accounts().then(profiles).catch(fail), [fail]);
   useEffect(() => {
+    // Use logical work-area pixels so display scaling cannot put the caption off screen.
+    const width = Math.min(window.innerWidth, screen.availWidth);
+    const height = Math.min(window.innerHeight, screen.availHeight);
+    if (width < window.innerWidth || height < window.innerHeight) {
+      window.runtime.WindowSetSize(width, height);
+      window.runtime.WindowCenter();
+    }
     void bridge
       .Setup()
       .then((s) => {
@@ -221,22 +264,35 @@ function Workspace() {
   }, [theme]);
   useEffect(() => {
     if (!status.Running) return;
-    const t = window.setTimeout(
-      () =>
-        void bridge
-          .Status()
-          .then((s) => {
-            setStatus(s);
-            if (!s.Running) {
-              void refresh();
-              accountsRefresh();
-              if (s.Failure) show(true);
-            }
-          })
-          .catch(fail),
-      550,
-    );
-    return () => window.clearTimeout(t);
+    let cancelled = false;
+    let t: number;
+    const poll = () => {
+      t = window.setTimeout(
+        () =>
+          void bridge
+            .Status()
+            .then((s) => {
+              setStatus(s);
+              if (!s.Running) {
+                void refresh();
+                accountsRefresh();
+                if (s.Failure) show(true);
+              }
+            })
+            .catch((e) => {
+              if (!cancelled) {
+                fail(e);
+                poll();
+              }
+            }),
+        550,
+      );
+    };
+    poll();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
   }, [status, refresh, accountsRefresh, fail]);
   useEffect(() => {
     if (view) return;
@@ -365,7 +421,9 @@ function Workspace() {
         onClick={() => void bridge.Stop().catch(fail)}
       >
         <Square />
-        {status.Stopping ? "Stopping…" : "Stop " + (cmd === "run" ? "proxy" : "task")}
+        {status.Stopping
+          ? "Stopping…"
+          : "Stop " + (cmd === "run" ? (status.PacksOnly ? "pack capture" : "proxy") : "task")}
       </Button>
     ) : (
       <Button className="cta primary" disabled={busy} onClick={() => void start()}>
@@ -492,7 +550,7 @@ function Workspace() {
           <div className="heroCopy">
             <div className="tag">
               <span className={"dot " + (active ? "live" : "")} />
-              {active ? "Proxy active" : "Proxy idle"}
+              {active ? (status.PacksOnly ? "Packs only" : "Proxy active") : "Proxy idle"}
             </div>
             <h2>{active ? "Capture in progress" : "Start a capture"}</h2>
             <p>
@@ -953,7 +1011,7 @@ function Workspace() {
   if (view)
     return (
       <div className="reader">
-        <div className="readbar">
+        <div className="readbar" onDoubleClick={toggleWindow}>
           <Button
             variant="outline"
             size="sm"
@@ -978,6 +1036,7 @@ function Workspace() {
             </Button>
           )}
           {error && <span role="alert">{error}</span>}
+          <WindowControls />
         </div>
         <Suspense fallback={<p>Opening capture…</p>}>
           <Viewer />
@@ -987,13 +1046,9 @@ function Workspace() {
   return (
     <div className="desk">
       <aside>
-        <div className="brand">
-          <span>
-            <Boxes size={23} />
-          </span>
-          <strong>
-            Bedrock<span>DebugProxy</span>
-          </strong>
+        <div className="brand" onDoubleClick={toggleWindow}>
+          <img src="./assets/original-logo.png" alt="" width="34" height="34" draggable={false} />
+          <strong>BedrockDebugProxy</strong>
         </div>
         <nav className="themed-scroll">
           {navigation.map(([section, links]) => (
@@ -1020,7 +1075,7 @@ function Workspace() {
         </button>
       </aside>
       <div className="work">
-        <header>
+        <header onDoubleClick={toggleWindow}>
           <h1>{title}</h1>
           <span className="spacer" />
           <button
@@ -1049,6 +1104,7 @@ function Workspace() {
           >
             {theme === "dark" ? <Sun /> : <Moon />}
           </Button>
+          <WindowControls />
         </header>
         {error && (
           <div className="banner" role="alert">

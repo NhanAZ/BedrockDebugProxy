@@ -18,6 +18,7 @@ export type Status = {
   ScanError: string;
   Command: string;
   Running: boolean;
+  PacksOnly: boolean;
   Stopping: boolean;
   Interactive: boolean;
   Path: string;
@@ -45,6 +46,14 @@ type Bridge = {
 };
 declare global {
   interface Window {
+    runtime: {
+      WindowIsMaximised(): Promise<boolean>;
+      WindowSetSize(width: number, height: number): void;
+      WindowCenter(): void;
+      WindowToggleMaximise(): void;
+      WindowMinimise(): void;
+      Quit(): void;
+    };
     go: { main: { Desktop: Bridge } };
   }
 }

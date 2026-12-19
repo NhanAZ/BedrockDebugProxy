@@ -442,8 +442,8 @@ func checkVersionOutput(output string) error {
 	if len(m) != 4 {
 		return fmt.Errorf("unrecognized BedrockDebugProxy version: %s", output)
 	}
-	if m[1] != "0" || len(m[2]) != 1 || m[2] < "3" || m[2] > "8" {
-		return fmt.Errorf("unsupported BedrockDebugProxy version %s. Use a release from 0.3.x through 0.8.x or a stamped development build", m[0])
+	if m[1] != "0" || len(m[2]) != 1 || m[2] < "3" || m[2] > "9" {
+		return fmt.Errorf("unsupported BedrockDebugProxy version %s. Use a release from 0.3.x through 0.9.x or a stamped development build", m[0])
 	}
 	return nil
 }

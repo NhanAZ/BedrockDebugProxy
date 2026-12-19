@@ -16,7 +16,7 @@ For server-side testing, use the optional [GolemAgent integration](#simulate-pla
 
 | Goal | Start here |
 | --- | --- |
-| Work in a desktop window | [Build the Windows app](docs/desktop.md) to manage captures, inspect packets and run tools without a terminal. |
+| Work in a desktop window | [Open the Windows app](docs/desktop.md) to manage captures, inspect packets and run tools without a terminal. |
 | Compare what a client and server exchange | [Run the proxy](#capture-traffic) and select a channel in the viewer. |
 | Check login and the offered resource packs | Use `run --packs-only`. It stops before spawn. |
 | Join a server without a game client | [Golem network](#connect-without-a-game-client) accepts interactive requests and scripted scenarios after spawn. |
@@ -28,7 +28,7 @@ For server-side testing, use the optional [GolemAgent integration](#simulate-pla
 
 [![BedrockDebugProxy desktop dashboard with proxy settings, session counts and a synthetic capture](docs/images/desktop.png)](docs/desktop.md)
 
-[Build the desktop workspace from source](docs/desktop.md#build-and-open) to use the packet viewer in the same window as the proxy, world exporter, pack tools, Golem and MCP settings. The desktop app is separate from the current CLI release. Scripts and AI agents can keep using the command line without installing the GUI.
+[Download and open the desktop workspace](docs/desktop.md#download-and-open) to use the packet viewer in the same window as the proxy, world exporter, pack tools, Golem and MCP settings. The portable Windows x64 ZIP includes the desktop app and both CLI programs. Scripts and AI agents can keep using the command line without installing the GUI.
 
 ## Quick start
 

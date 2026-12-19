@@ -55,8 +55,8 @@ func main() {
 		panic(err)
 	}
 	err = wails.Run(&options.App{
-		Title: "BedrockDebugProxy", Width: 1320, Height: 870, MinWidth: 840, MinHeight: 610,
-		BackgroundColour: options.NewRGB(17, 21, 27),
+		Title: "BedrockDebugProxy", Frameless: true, Width: 1240, Height: 760, MinWidth: 840, MinHeight: 610,
+		BackgroundColour: options.NewRGB(18, 18, 18),
 		Windows:          &windows.Options{Theme: windows.Dark, WebviewUserDataPath: filepath.Join(root, "BedrockDebugProxy", "WebView")},
 		AssetServer:      &assetserver.Options{Assets: files, Handler: http.HandlerFunc(app.api)},
 		OnStartup:        func(ctx context.Context) { app.ctx = ctx },

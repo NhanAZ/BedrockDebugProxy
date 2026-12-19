@@ -2,7 +2,7 @@
 
 ## Decision
 
-The CLI and the read-only viewer serve different trust boundaries. Keep both usable independently. Build a Windows desktop application in a separate Go module with Wails v2, WebView2 and the existing React, Radix and shadcn/ui frontend. Compile its assets separately. Use a native frame for standard window controls, scaling and keyboard behavior.
+The CLI and the read-only viewer serve different trust boundaries. Keep both usable independently. Build a Windows desktop application in a separate Go module with Wails v2, WebView2 and the existing React, Radix and shadcn/ui frontend. Compile its assets separately. Use the Wails window APIs for sizing and window controls. The original system frame could leave its caption outside the visible work area at desktop scaling. The workspace and reader now share explicit controls in their draggable headers. The normal close guard still applies.
 
 The workspace can start tasks, handle private data and choose files. Adding these capabilities to the loopback viewer would give an HTTP client access to process control. Instead the native bridge accepts a fixed command set and runs the adjacent trusted CLI binaries with separate arguments. The same CLI validators, capture recorder, account store, pack importer and exporters stay authoritative. A second UI-specific implementation of the protocol or a shell command interpreter would risk diverging behavior.
 
