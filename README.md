@@ -6,9 +6,10 @@ For server-side testing, use the optional [GolemAgent integration](#simulate-pla
 
 **Bedrock 1.26.70** · **Protocol 2259** · [Windows x64 downloads](https://github.com/NhanAZ/BedrockDebugProxy/releases/latest) · [Changelog](CHANGELOG.md) · [Build from source](#build-from-source)
 
-[![The local viewer shows a verified synthetic capture. Event 3 is a server-to-client UpdateBlock with its position, runtime ID, flags and layer in the inspector.](docs/images/viewer.png)](docs/analysis-and-export.md#local-capture-viewer)
+[![BedrockDebugProxy desktop dashboard with a synthetic capture in light mode](docs/images/desktop-light.png#gh-light-mode-only)](docs/desktop.md)
+[![BedrockDebugProxy desktop dashboard with a synthetic capture in dark mode](docs/images/desktop.png#gh-dark-mode-only)](docs/desktop.md)
 
-*The viewer shows a synthetic block update. Select a row to inspect decoded fields, raw JSON or the captured bytes.*
+*The dashboard shows a synthetic capture. Open Packet viewer to inspect captured events.*
 
 [Windows desktop](docs/desktop.md) · [Quick start](#quick-start) · [Command reference](docs/cli.md) · [Packet analysis](#inspect-a-capture) · [AI agents](#query-a-capture-with-an-ai-agent) · [World export](#reconstruct-a-bedrock-world) · [Imports](#import-an-existing-packet-file) · [Project references](#project-references)
 
@@ -25,8 +26,6 @@ For server-side testing, use the optional [GolemAgent integration](#simulate-pla
 | Work with files you already have | [Import ProxyPass or BTCP](#import-an-existing-packet-file), [inspect a session](#inspect-a-capture) or [index resource packs](#keep-or-extract-session-data). |
 
 ## Windows desktop
-
-[![BedrockDebugProxy desktop dashboard with proxy settings, session counts and a synthetic capture](docs/images/desktop.png)](docs/desktop.md)
 
 [Download and open the desktop workspace](docs/desktop.md#download-and-open) to use the packet viewer in the same window as the proxy, world exporter, pack tools, Golem and MCP settings. The portable Windows x64 ZIP includes the desktop app and both CLI programs. Scripts and AI agents can keep using the command line without installing the GUI.
 
