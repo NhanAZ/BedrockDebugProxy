@@ -35,7 +35,7 @@ Capture through a proxy, connect directly with the Golem network client, or impo
 
 ## Quick start
 
-Download `bedrock-engineering-suite.exe` and its `.sha256` file from the [same release](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/latest). The executable includes the proxy, viewer, Golem CLI and MCP server. Server-side simulation also requires two server plugins. You only need `bedrock-pack-archive.exe` for the [pack archive workflows](cmd/bedrock-pack-archive/README.md).
+Download `bedrock-engineering-suite.exe` and its `.sha256` file from the [same release](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/latest). The executable includes the proxy, viewer, Golem CLI and MCP server. Server-side simulation also needs the Golem runtime and in-tree GolemAgent plugin. Build both with [`tools/build-golemagent.ps1`](tools/build-golemagent.ps1) and follow the [server setup guide](docs/golem.md#installation). You only need `bedrock-pack-archive.exe` for the [pack archive workflows](cmd/bedrock-pack-archive/README.md).
 
 Open PowerShell in the download directory. Compare the hash with the first value in the checksum file before running the binary. For a source build, open `bin` and run the version command only.
 

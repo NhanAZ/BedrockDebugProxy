@@ -81,8 +81,8 @@ if ($LASTEXITCODE -ne 0 -or $checkedOutRevision[0] -ne $runtimeRevision) {
 }
 
 $patch = Join-Path $projectRoot "integrations/golemagent/golem-0.7.0.patch"
-Invoke-BuildCommand "check Golem compatibility patch" $git.Source @("-C", $runtimeRoot, "apply", "--ignore-whitespace", "--check", $patch)
-Invoke-BuildCommand "apply Golem compatibility patch" $git.Source @("-C", $runtimeRoot, "apply", "--ignore-whitespace", $patch)
+Invoke-BuildCommand "check Golem compatibility patch" $git.Source @("-C", $runtimeRoot, "apply", "--ignore-whitespace", "--unidiff-zero", "--check", $patch)
+Invoke-BuildCommand "apply Golem compatibility patch" $git.Source @("-C", $runtimeRoot, "apply", "--ignore-whitespace", "--unidiff-zero", $patch)
 Invoke-BuildCommand "verify locked runtime source" $php.Source @((Join-Path $projectRoot "integrations/golemagent/tests/runtime-lock.php"), $runtimeRoot)
 Invoke-BuildCommand "build Golem runtime PHAR" $php.Source @("-d", "phar.readonly=0", (Join-Path $runtimeRoot ".github/scripts/build-phar.php"), (Join-Path $outputRoot "Golem.phar"))
 Invoke-BuildCommand "build GolemAgent plugin PHAR" $php.Source @("-d", "phar.readonly=0", (Join-Path $projectRoot "integrations/golemagent/build.php"), (Join-Path $outputRoot "GolemAgent.phar"))

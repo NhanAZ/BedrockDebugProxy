@@ -4,7 +4,11 @@ Reviewed on 2026-10-15. This is a new development workflow. No packet definition
 
 ## Consolidation follow-up
 
-On 2026-12-20, the GolemAgent source was consolidated under `integrations/golemagent` with the original subtree history and subsequent standalone source changes. Its plugin namespace, data folder and `bedrockdebugproxy.golem.v1` contract are preserved. The pinned runtime and its separate MIT notice remain external and are verified by the plugin's source lock. The suite now owns the adapter build and PHP quality checks. The standalone [GolemAgent repository](https://github.com/NhanAZ-Plugins/GolemAgent) now redirects to the suite and is archived. A clean pair of runtime and plugin PHAR files has not been produced in this environment because the pinned runtime source is unavailable locally. Do not treat the runtime patch application or disposable-server behavior as live-verified until the build helper and server checks complete.
+On 2026-12-20, the GolemAgent source was consolidated under `integrations/golemagent` with the original subtree history and subsequent standalone source changes. Its plugin namespace, data folder and `bedrockdebugproxy.golem.v1` contract are preserved. The pinned runtime and its separate MIT notice remain external and are verified by the plugin's source lock. The suite now owns the adapter build and PHP quality checks. The standalone [GolemAgent repository](https://github.com/NhanAZ-Plugins/GolemAgent) now redirects to the suite and is archived.
+
+The first clean build exposed two defects in the final standalone adapter state. Its patch had incorrect unified-diff hunk counts, so `git apply` rejected it as corrupt. Its `runtime-lock.json` also listed `1138b95e46a0cb2160088962dc620426ab662ae978862ec8b5e650ff0d0d2eaa` for `GolemSession.php`, while applying the patch to the exact pinned runtime produced SHA-256 `ff040045e612e1c8e2092168b0c529117959024b35a50e135779a43cbd5974c7`. The patch was regenerated from the pinned source, and the lock now contains the measured hash. The `Hud.php` patched hash matched the existing lock.
+
+The corrected clean build applied the patch, verified all 46 locked files, built both `Golem.phar` and `GolemAgent.phar`, and checked the adapter PHAR's nine required entries. A deliberately modified locked source file was rejected, and the helper's missing-Git diagnostic was exercised. No disposable PocketMine-MP or Axolotl-PM server was available for a plugin behavior run, so server lifecycle and action behavior remain unobserved in this migration.
 
 ## Sources
 

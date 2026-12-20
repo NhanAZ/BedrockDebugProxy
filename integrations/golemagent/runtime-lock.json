@@ -31,7 +31,7 @@
     "src/Runtime/Loader/PoggitVirions.php": "e03e1719023869f87cf694d5a222683cebced351702c381395cf49b743779010",
     "src/Runtime/Loader/VirionLoader.php": "5b90b7225a9ca813b48c1be0d7d30fd32d7d09cb0286ddaa0acc79f889b53a97",
     "src/Runtime/Movement.php": "160e92b2e92c84c93a97fd70b74c8390a8e726587f9db07616e0b3ff993f7817",
-    "src/Runtime/Network/GolemSession.php": "1138b95e46a0cb2160088962dc620426ab662ae978862ec8b5e650ff0d0d2eaa",
+    "src/Runtime/Network/GolemSession.php": "ff040045e612e1c8e2092168b0c529117959024b35a50e135779a43cbd5974c7",
     "src/Runtime/Network/Hud.php": "680caf15e478faba2f4b6aa2e3305c93c9a5e4bd5a2b85d4d241ab2629a9a2ad",
     "src/Runtime/Network/Inbox.php": "b9b654b7343ab8dec130a68d1dafd013a5d2466e99ea96ed78092fdf8cf57d54",
     "src/Runtime/Network/NullPacketSender.php": "1e5617202a25cede30958d999089018d6ec04f7a47032066412a6a2da21d466b",

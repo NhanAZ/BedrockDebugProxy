@@ -48,7 +48,7 @@ Consolidation means moving the companion and its supported workflow under the su
 
 ### Consolidation execution status
 
-The selected GolemAgent source and its later reviewed source changes are now present under `integrations/golemagent`. The import preserves the original subtree history, plugin namespace, data folder, v1 mailbox schema, runtime lock and separate MIT notice. The suite owns the build helper, PHP checks and setup documentation. The standalone repository now redirects to this path and is archived. Local validation passed PHP syntax, 214 personality assertions and adapter PHAR content checks. The external pinned runtime source is not available in this checkout, so the patch application, runtime source hashes, paired PHAR build and disposable-server behavior remain unverified. Keep those limitations visible until the exact build completes.
+The selected GolemAgent source and its later reviewed source changes are now present under `integrations/golemagent`. The import preserves the original subtree history, plugin namespace, data folder, v1 mailbox schema, runtime lock and separate MIT notice. The suite owns the build helper, PHP checks and setup documentation. The standalone repository now redirects to this path and is archived. Local validation passed PHP syntax, 214 personality assertions and adapter PHAR content checks. A clean pinned runtime build applied the corrected patch, verified all 46 locked runtime files and produced both PHAR files. Modified-source rejection and the missing-Git diagnostic were checked. Disposable-server behavior was not tested.
 
 ## Offline packet capture import and passive capture
 

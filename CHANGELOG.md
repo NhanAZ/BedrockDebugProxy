@@ -9,7 +9,7 @@ Release entries keep the product name used for that version.
 
 ### Added
 
-- Consolidated the GolemAgent PocketMine-MP and Axolotl-PM adapter source into `integrations/golemagent` while preserving its subtree history, v1 mailbox contract and separate Golem runtime license. Added suite-owned PHP syntax, personality and plugin PHAR checks, plus a pinned runtime build helper.
+- Consolidated the GolemAgent PocketMine-MP and Axolotl-PM adapter source into `integrations/golemagent` while preserving its subtree history, v1 mailbox contract and separate Golem runtime license. Added suite-owned PHP syntax, personality and plugin PHAR checks, plus a pinned runtime build helper. Corrected the imported runtime patch and lock after reproducing the pinned Golem build.
 - Redirected the archived standalone GolemAgent repository to the in-tree source and setup documentation. Its existing tags and assets remain historical records.
 - Added a pinned feature parity review for all 11 Bedrock references and replaced competitor audit tickets with prioritized implementation tasks for verified gaps. The roadmap now covers launcher-style Bedrock version profiles, isolated BDS test instances, GolemAgent repository consolidation, Golem server adapters, packet inspection, world import, cross-platform desktop support and agent APIs. Realm and friend-session targets have feasibility gates before implementation.
 
