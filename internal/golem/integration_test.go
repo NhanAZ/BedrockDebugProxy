@@ -13,7 +13,7 @@ import (
 )
 
 // Set BDP_GOLEM_TEST_DATA only for an operator-selected disposable server and
-// BDP_GOLEM_TEST_FIXTURES to a checkout of NhanAZ-Plugins/GolemAgent.
+// BDP_GOLEM_TEST_FIXTURES to the in-tree integrations/golemagent directory.
 // The fixture resets its simulated players and changes its flat test world.
 func TestDevelopmentServerIntegration(t *testing.T) {
 	directory := os.Getenv("BDP_GOLEM_TEST_DATA")

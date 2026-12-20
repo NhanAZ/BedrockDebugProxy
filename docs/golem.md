@@ -132,7 +132,7 @@ Scenarios are optional. Use [interactive control](#interactive-agent-control) to
 
 Save a scenario as `scenario.jsonl` and run it with `--input scenario.jsonl`. Start with a dedicated test session because `reset` disconnects all players owned by the companion.
 
-This example inspects two players using built-in server operations. It requires no additional gameplay plugin. The companion repository also includes a two-player example in `examples/basic.jsonl`.
+This example inspects two players using built-in server operations. It requires no additional gameplay plugin. The in-tree adapter also includes a two-player example in [`integrations/golemagent/examples/basic.jsonl`](../integrations/golemagent/examples/basic.jsonl).
 
 ```jsonl
 {"op":"spawn","args":{"name":"Scout"}}
@@ -205,8 +205,7 @@ There is no real Xbox handshake, client rendering, pack transfer, transport capt
 
 The normal `tools/quality.ps1` gate tests the Go mailbox and CLI. When PHP is installed it also checks companion syntax, deterministic personality regressions and packaging. A PHP-less environment skips that optional companion check explicitly. The full server suite requires an isolated server and is separate from the network proxy gate.
 
-Copy `tests/smoke.php` from the companion repository into the companion's
-scripts directory, then run:
+Copy `integrations/golemagent/tests/smoke.php` from the suite root into GolemAgent's `scripts` directory, then run:
 
 ```powershell
 bin/bedrock-engineering-suite.exe golem --data $data --timeout 60s --request '{"op":"script","args":{"file":"smoke.php"}}'
