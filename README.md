@@ -231,6 +231,7 @@ Run `tools/format.ps1` and `tools/quality.ps1` before contributing. See [Contrib
 | Protocol definitions | [Bedrock 1.26.70 evidence and known differences](docs/research/protocol-1.26.70.md) and [protocol update process](docs/protocol-updates.md) |
 | Capture storage and export | [Manifest, events and blobs](docs/capture-format.md), [analysis and export](docs/analysis-and-export.md) and [BedrockPackArchive](cmd/bedrock-pack-archive/README.md) |
 | Automation and testing | [Network client](docs/golem-network.md), [Golem MCP](docs/golem-mcp.md) and [server-side player simulation](docs/golem.md) |
+| Product direction | [Roadmap and implementation queue](docs/roadmap.md), [current feature parity audit](docs/research/parity-audit-2026-12-20.md) and [roadmap feasibility evidence](docs/research/roadmap-feasibility-2026-12-20.md) |
 
 To cite Bedrock Engineering Suite, use the [software citation](CITATION.cff) and link the release or commit you examined. For a claim about a field or command, link the relevant source file or guide at that revision. Protocol-client validation covers the tested connection and spawn flow. It does not establish retail rendering or gameplay.
 
