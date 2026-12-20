@@ -11,8 +11,8 @@ Give the single theme-aware desktop preview in the README subtle rounded corners
 ## Scope
 
 - `README.md` points its existing `<picture>` block to rounded dark and light preview variants.
-- `docs/images/desktop-preview-dark.png` and `docs/images/desktop-preview-light.png` apply an 18-pixel antialiased alpha mask to the four outer corners of the existing screenshots.
-- The source screenshots remain unchanged. The dark source continues to serve the desktop guide.
+- `docs/images/desktop-preview-dark.png` and `docs/images/desktop-preview-light.png` apply an 18-pixel antialiased alpha mask to the four outer corners of the current README screenshots.
+- `docs/images/desktop.png` remains the standalone image used by the desktop guide.
 
 No runtime behavior changed.
 
@@ -22,10 +22,10 @@ The GitHub Markdown rendering API removes inline `style`, `class`, and `border-r
 
 ## Validation
 
-- Automated checks: `git diff --check` passed. The image transformation check confirmed 1320 by 835 dimensions, unchanged RGB values, unchanged interior alpha, and rounded transparent corner pixels. The GitHub Markdown API retained the theme-aware `<picture>` source and fallback image references.
+- Automated checks: `git diff --check` passed. The current 1920 by 1020 preview files match the committed screenshot RGB values exactly. Interior alpha is unchanged, and all four corners have transparent and antialiased pixels. The GitHub Markdown API retained the theme-aware `<picture>` source and fallback image references.
 - Live validation: `not_observed`
 - Capture or report: `none`
 
 ## Limitations and follow-up
 
-The corner treatment is baked into README-specific PNG variants because GitHub sanitizes inline CSS from README HTML. The original screenshots remain available for other documentation. No runtime impact.
+The corner treatment is baked into README-specific PNG variants because GitHub sanitizes inline CSS from README HTML. A project rename recaptured both README images and replaced their rounded alpha masks with opaque square corners. The 18-pixel mask has now been restored to the new light and dark screenshots without changing their RGB content. No runtime impact.

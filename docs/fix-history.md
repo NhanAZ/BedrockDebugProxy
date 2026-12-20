@@ -1638,6 +1638,14 @@ The transfer dial refreshes its route hint independently of the earlier probe. I
 - Evidence and validation: a synthetic TLS endpoint returning HTTP 503 verifies that the warning precedes fallback, retains the error and timeout, and does not fail the capture. The canonical quality gate and paired BedrockPackArchive compatibility check are recorded in [AUDIT-0265](audits/AUDIT-0265-transfer-probe-fallback-diagnostics.md).
 - Status: behavior change is intentionally limited to capture and operator visibility. The reason for any live HTTPS probe failure remains undetermined and no retry or transport preference change is implied.
 
+### FIX-0153 - Restore rounded README preview corners
+
+- Symptom: the light and dark dashboard previews had square outer corners after their screenshots were recaptured for the project rename.
+- Root cause: replacing the README preview PNGs with fresh window captures removed their existing rounded alpha masks.
+- Implementation: reapply an 18-pixel antialiased transparent alpha mask to all four corners of both 1920 by 1020 preview images. Keep the screenshot RGB content, single `<picture>` block, and GitHub color-scheme selection unchanged.
+- Evidence and validation: `README.md` still uses the theme-aware `<picture>` block. The GitHub Markdown rendering API strips inline style attributes, so rounding the PNG corners is required. Image inspection confirms zero RGB differences from the committed screenshots, unchanged interior alpha, and transparent antialiased corner pixels. `git diff --check` passes.
+- Status: documentation-only visual correction. Runtime behavior is unchanged.
+
 ## Ordering safety contract
 
 The deferred-packet change is deliberately narrow. `expectedIDs` remains the only authority for what the current login state accepts. The queue scan selects the earliest packet that is currently expected, leaves packets for later states queued, and never mutates or reorders bytes on the wire. The regression tests cover canonical resource-pack order, featured early `ResourcePacksInfo`, a later-phase packet queued ahead of the current phase, and all six permutations of the three login packets.
