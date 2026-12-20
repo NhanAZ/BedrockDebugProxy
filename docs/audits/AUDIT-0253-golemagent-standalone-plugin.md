@@ -59,3 +59,7 @@ quality paths. This entry records the earlier split and remains unchanged as
 history. Current source location and build instructions are documented in
 [`docs/golem.md`](../golem.md) and
 [`integrations/golemagent/README.md`](../../integrations/golemagent/README.md).
+The former standalone repository now redirects to the in-tree source and is
+archived. Its existing tags and release assets remain historical records.
+The redirect was committed on 2026-12-20 in
+[`5968cbce`](https://github.com/NhanAZ-Plugins/GolemAgent/commit/5968cbce6232355916b945ef37c81509a8516d9f).

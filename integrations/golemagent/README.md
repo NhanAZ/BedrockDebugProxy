@@ -2,7 +2,7 @@
 
 GolemAgent is the PocketMine-MP and Axolotl-PM adapter for Bedrock Engineering Suite's Golem workflows. It creates server-side simulated players for local development and test servers. It does not connect to a Bedrock server over RakNet.
 
-The source, test fixtures, example, runtime lock and compatibility patch are maintained in this repository. The former standalone repository's README will point to this path during the repository transition.
+The source, test fixtures, example, runtime lock and compatibility patch are maintained in this repository. The former standalone repository is archived, and its README points to this path.
 
 ## Build
 

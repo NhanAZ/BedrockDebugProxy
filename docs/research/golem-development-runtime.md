@@ -4,7 +4,7 @@ Reviewed on 2026-10-15. This is a new development workflow. No packet definition
 
 ## Consolidation follow-up
 
-On 2026-12-20, the GolemAgent source was consolidated under `integrations/golemagent` with the original subtree history and subsequent standalone source changes. Its plugin namespace, data folder and `bedrockdebugproxy.golem.v1` contract are preserved. The pinned runtime and its separate MIT notice remain external and are verified by the plugin's source lock. The suite now owns the adapter build and PHP quality checks. A clean pair of runtime and plugin PHAR files has not been produced in this environment because the pinned runtime source is unavailable locally. Do not treat the runtime patch application or disposable-server behavior as live-verified until the build helper and server checks complete.
+On 2026-12-20, the GolemAgent source was consolidated under `integrations/golemagent` with the original subtree history and subsequent standalone source changes. Its plugin namespace, data folder and `bedrockdebugproxy.golem.v1` contract are preserved. The pinned runtime and its separate MIT notice remain external and are verified by the plugin's source lock. The suite now owns the adapter build and PHP quality checks. The standalone [GolemAgent repository](https://github.com/NhanAZ-Plugins/GolemAgent) now redirects to the suite and is archived. A clean pair of runtime and plugin PHAR files has not been produced in this environment because the pinned runtime source is unavailable locally. Do not treat the runtime patch application or disposable-server behavior as live-verified until the build helper and server checks complete.
 
 ## Sources
 
