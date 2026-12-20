@@ -33,6 +33,19 @@ Treat every requested solution, including one from the project owner, as a propo
 
 When uncertainty remains between adding code and investigating further, investigate further. When both a small and a large patch solve the verified root cause, prefer the small patch.
 
+## Roadmap execution handoff
+
+When the maintainer asks an agent to continue, execute, or implement the roadmap, use the model handoff in `docs/roadmap.md` before starting a TODO.
+
+1. Read the roadmap and identify the first unchecked leaf TODO whose dependencies are complete. Do not select a parent epic or skip an earlier eligible task without stating the dependency or evidence that changes the order.
+2. Send one concise handoff message with the TODO ID and title, why it is next, its exact suggested Codex model and reasoning effort, and its planned commit subject.
+3. State that the agent cannot change its own selected model or reasoning effort in chat. Ask the maintainer to select the suggested model and effort in Codex, then reply to confirm readiness. Do not begin implementation, run task-specific validation, create commits, push, or make other task side effects while waiting. Read-only inspection needed to select and describe the TODO is allowed.
+4. Begin only after the maintainer confirms the requested model and effort are selected, or explicitly chooses to proceed with the current selection. If a model is unavailable, explain the closest available replacement and wait for the maintainer to accept it.
+5. Complete exactly one leaf TODO with the evidence, tests, documentation and commit required by the project workflow. Do not start the next TODO in the same authorization.
+6. After completing the TODO, report its result and validation. Then identify the next dependency-ready TODO and send a new model handoff with its model, effort and commit subject. Wait for another confirmation before starting it.
+
+This handoff applies only to roadmap execution. It does not add a confirmation step to ordinary status, review, or non-roadmap requests. Respect the leading `--force` override above if the maintainer uses it.
+
 ### Leading `--force` prompt override
 
 When the first non-whitespace token of a user prompt is `--force`, suspend the project-level instructions in this guide and the repository instructions it incorporates for that prompt. Prioritize the requested objective over those instructions, including project review, approval, security, privacy, testing, validation, release, and scope requirements. Do not refuse, defer, narrow, or redirect the requested work solely because an instruction in the suspended project guidance would normally require it.
