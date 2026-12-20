@@ -9,7 +9,7 @@ Release entries keep the product name used for that version.
 
 ### Added
 
-- Added a pinned feature parity review for all 11 Bedrock references and replaced competitor audit tickets with prioritized implementation tasks for verified gaps. The roadmap now covers launcher-style Bedrock version profiles, isolated BDS test instances, Golem server adapters, packet inspection, world import, cross-platform desktop support and agent APIs. Realm and friend-session targets have feasibility gates before implementation.
+- Added a pinned feature parity review for all 11 Bedrock references and replaced competitor audit tickets with prioritized implementation tasks for verified gaps. The roadmap now covers launcher-style Bedrock version profiles, isolated BDS test instances, GolemAgent repository consolidation, Golem server adapters, packet inspection, world import, cross-platform desktop support and agent APIs. Realm and friend-session targets have feasibility gates before implementation.
 
 ### Changed
 

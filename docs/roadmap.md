@@ -34,7 +34,7 @@ The old P0-A02 through P0-A13 audit queue has been removed. Do not create a new 
 
 ### P0-B. Keep one verified Golem target ledger
 
-The Bedrock Wiki active-software page reviewed on 2026-12-20 lists Allay, Altay, Amber, BasaltBE, BetterAltay, Chorus, Cloudburst, Cloudburst Nukkit, Dragonfly, Endstone, JSPrismarine, LeviLamina, Lumi, Nukkit PetteriM1 Edition, Nukkit-MOT, PowerNukkitX, PumpkinMC, Serenity and Vedrock. Its status for PocketMine-MP conflicts with this repository's existing integration. Treat the [wiki list](https://wiki.bedrock.dev/servers/server-software#active-software) as discovery input. Verify current status from each upstream before implementing an adapter.
+The Bedrock Wiki active-software page reviewed on 2026-12-20 lists Allay, Altay, Amber, BasaltBE, BetterAltay, Chorus, Cloudburst, Cloudburst Nukkit, Dragonfly, Endstone, JSPrismarine, LeviLamina, Lumi, Nukkit PetteriM1 Edition, Nukkit-MOT, PowerNukkitX, PumpkinMC, Serenity and Vedrock. Its status for PocketMine-MP conflicts with this repository's existing integration. Treat the [wiki list](https://wiki.bedrock.dev/servers/server-software#active-software) as discovery input. Verify current status from each upstream before implementing an adapter. The existing PocketMine-MP and Axolotl-PM companion is inventoried and consolidated through P0-E and P1-E, not duplicated as a new P2-A adapter.
 
 - [ ] **P0-B01. Verify one server support ledger.** Commit `research: verify Bedrock server adapter targets`. Put all candidates in one table with upstream URL, immutable revision, license, maintenance status, Bedrock protocol, extension surface, local test route and Golem integration status. Mark unsupported or unverified facts explicitly. Do not make a no-op adapter for a project without a supported extension point.
 - [ ] **P0-B02. Order adapter implementation by usable test evidence.** Commit `docs: prioritize Golem server adapters`. Rank confirmed active targets by user impact, supported extension surface, protocol compatibility and repeatable disposable test setup. Keep every confirmed active target in the ledger.
@@ -54,6 +54,13 @@ These are feasibility decisions. Do not describe Realm or friend-session APIs as
 
 - [ ] **P0-D01. Verify the Bedrock Realm discovery and join route.** Commit `research: verify Bedrock Realm target support`. Inspect current first-party references and the client behavior needed to list and join one explicitly selected Realm. Record endpoint provenance, token audience and scopes, version requirements, error cases, policy constraints and whether the route is stable enough to support. If the evidence does not establish a supported route, mark Realm selection blocked and keep it out of implementation promises.
 - [ ] **P0-D02. Verify the Xbox friend-session join route.** Commit `research: verify friend-session target support`. Determine what identifier the operator must supply, where it comes from, which authenticated service route resolves it, and whether an explicit join is supported. Do not enumerate friends, persist session tokens or capture private service responses. If the route cannot be verified, mark it blocked and retain direct server targets and any independently verified routes as the supported scope.
+
+### P0-E. Plan the GolemAgent repository consolidation
+
+GolemAgent remains a PocketMine-MP and Axolotl-PM companion adapter. Consolidating its repository does not make its PHP plugin a universal adapter for other server software. Keep this work separate from the multi-server adapter ledger in P0-B.
+
+- [ ] **P0-E01. Inventory GolemAgent at its current upstream revision.** Commit `research: audit GolemAgent consolidation scope`. Review every source, build file, fixture, example, action, scenario, data contract, dependency, license and workflow at the exact revision. Map each capability to existing BES code and tests. Classify it as migrate, retain as a PMMP/Axolotl adapter, replace with a shared Golem capability, or exclude with a reason. Record mailbox authority and trusted-script boundaries.
+- [ ] **P0-E02. Define the monorepo migration and compatibility plan.** Commit `docs: plan GolemAgent consolidation`. Select the in-tree adapter path, history-preservation approach, runtime build source, release artifact shape and contract transition. Map `bedrockdebugproxy.golem.v1` requests and journals to the shared Golem contract in P1-B. Specify which old workflows must keep working and how the separate repository will point users to the suite after migration.
 
 ## P1. Deliver versioned Bedrock profiles and stable agent contracts
 
@@ -113,11 +120,26 @@ BDS is a protocol test target, not a Golem server-side adapter. Use it to exerci
 - [ ] **P1-D09. Add desktop controls for BDS test instances.** Commit `feat(desktop): manage BDS test instances`. Let the user select a build, create an isolated instance, start or stop it and inspect its log through the shared server management contract.
 - [ ] **P1-D10. Publish the BDS test compatibility matrix.** Commit `docs: publish BDS test compatibility matrix`. Map exact BDS builds and platforms to client version profiles and exercised flows. Mark unavailable historical downloads and untested combinations explicitly.
 
+### P1-E. Consolidate GolemAgent into the suite
+
+This epic depends on the decisions in P0-E and on the versioned Golem contracts in P1-B. Complete P1-E01 before P1-E02 so the build only reproduces reviewed source and runtime inputs. P1-E03 depends on P1-B01 and P1-B02. P1-E04 depends on P1-B03 and P1-B04. CLI, MCP and desktop integration use the contracts in P1-B05 through P1-B09. Keep the PHP companion as a PMMP/Axolotl-specific adapter. Preserve the security boundary that mailbox write access grants server authority and that trusted PHP scripts are not a sandbox. Keep code, notices, fixtures and build provenance together.
+
+- [ ] **P1-E01. Import the GolemAgent source with provenance.** Commit `build(golem): import GolemAgent adapter source`. Bring the selected source revision into the in-tree adapter path from P0-E02. Preserve author and copyright notices, the GPL-3.0-or-later terms, the separate MIT runtime license and the original subtree history where practical. Update `THIRD_PARTY_NOTICES.md` in the same commit. Do not import build outputs or authentication state.
+- [ ] **P1-E02. Reproduce the pinned PHP runtime build.** Commit `build(golem): reproduce the pinned PMMP runtime`. Build the Golem runtime and companion PHAR from the exact lock revision and reviewed patch. Verify source hashes and build inputs. Test clean build, modified-source rejection and missing-toolchain diagnostics.
+- [ ] **P1-E03. Map the v1 mailbox contract to shared Golem actions.** Commit `feat(golem): adapt GolemAgent mailbox to shared actions`. Translate supported requests, structured responses, events and append-only simulation evidence through the shared contract. Preserve request ordering and report unsupported actions explicitly. Keep a versioned compatibility path for existing v1 clients until its documented removal condition is met.
+- [ ] **P1-E04. Preserve PMMP and Axolotl behavior in conformance fixtures.** Commit `test(golem): cover migrated PMMP adapters`. Test supported actions, startup readiness, mailbox permissions, malformed and interrupted requests, restart recovery, journal integrity and trusted-script boundaries against exact supported server versions.
+- [ ] **P1-E05. Integrate adapter build and selection into the CLI workflow.** Commit `feat(cli): use the migrated Golem server adapter`. Let existing Golem test workflows build or select the adapter and expose typed build, install, startup and server-response failures. Do not add unrelated one-purpose commands.
+- [ ] **P1-E06. Integrate adapter management into MCP.** Commit `feat(mcp): manage Golem server adapters`. Expose versioned capabilities for selecting, validating and using the migrated server adapter. Keep mailbox paths and private server data out of tool responses unless required for the requested simulation evidence.
+- [ ] **P1-E07. Integrate adapter management into the desktop Golem workflow.** Commit `feat(desktop): manage Golem server adapters`. Show adapter identity, supported server versions, build status, readiness and bounded simulation diagnostics through the shared Golem contract.
+- [ ] **P1-E08. Migrate GolemAgent build, test and user documentation.** Commit `docs: migrate GolemAgent workflows into the suite`. Document the in-tree adapter, supported PMMP and Axolotl versions, runtime provenance, mailbox security boundary, scenarios and migration from the standalone repository.
+- [ ] **P1-E09. Publish the migrated adapter through the suite release workflow.** Commit `build(release): package the Golem server adapter`. Build reproducible source and PHAR artifacts with required notices and hashes. Verify that release artifacts match the tested adapter and exact server support matrix.
+- [ ] **P1-E10. Prepare the standalone repository transition.** Commit `docs: prepare GolemAgent repository transition`. Verify suite links, migration instructions and release availability. Prepare a clear redirect and read-only or archived state for the standalone repository. Perform the external repository change only after explicit maintainer authorization.
+
 ## P2. Expand Golem and feature coverage
 
 ### P2-A. Implement server software adapters
 
-Each row is one adapter commit. Start by checking the current upstream revision, license, server version, Bedrock protocol and documented extension surface. Record those facts in the adapter change, implement only a supported integration, and pass P1-B03 against a disposable server. Do not claim one fork supports another fork unless both pass their own compatibility suite.
+Each row is one adapter commit. The GolemAgent/PocketMine-MP and Axolotl-PM adapter migration is tracked in P1-E. BDS is a network test target in P1-D, not a plugin adapter. For every other row, check the current upstream revision, license, server version, Bedrock protocol and documented extension surface. Record those facts in the adapter change, implement only a supported integration, and pass P1-B03 against a disposable server. Do not claim one fork supports another fork unless both pass their own compatibility suite.
 
 | TODO | Server software | Commit subject |
 | --- | --- | --- |
@@ -225,13 +247,14 @@ The desktop app remains the primary Windows GUI. Keep the shared packet viewer a
 ## Recommended execution order
 
 1. Complete P0-C01 and P0-C02 before defining the version profile catalog. The eleven-project source audit in P0-A01 is complete.
-2. Complete P0-D01 and P0-D02 before promising Realm or friend-session targets. Complete the P0-B ledger to rank server adapter work by current support and repeatable test evidence.
+2. Complete P0-D01 and P0-D02 before promising Realm or friend-session targets. Complete P0-B01 and P0-B02 to rank other server adapter work by current support and repeatable test evidence. Complete P0-E01 and P0-E02 before moving GolemAgent source or build workflows.
 3. Complete P1-A in dependency order. This establishes launcher-style Bedrock version profiles and one pinned runtime model across CLI, desktop, proxy, Golem and MCP.
 4. Complete P1-B contracts so Golem and agent workflows have a stable interface. Complete P1-D01 through P1-D05 to create isolated BDS test instances.
 5. Complete P1-C01 through P1-C05. They close the highest-impact packet filtering and byte navigation gaps.
-6. Complete P1-D06 through P1-D10 and use BDS as the network baseline. Then start one P2-A server adapter selected by P0-B02 per commit. Keep BDS separate from plugin adapters.
-7. Complete P2-C large-world baselines and save integrity work before adding external save inputs. Work through P2-B import tasks in dependency order, then P2-D world tasks and target tasks whose P0 feasibility gates passed, then P2-E API tasks.
-8. Complete P3 platform work and passive capture after the shared workflow is stable. Evaluate each platform's capture dependency and redistribution terms before packaging. Keep release evidence current after each supported protocol or platform change.
+6. Complete P1-E01 through P1-E04 after the shared Golem contracts are stable. Complete P1-D06 through P1-D10 and validate Golem network mode against BDS.
+7. Complete P1-E05 through P1-E09 to expose, package and document the migrated server adapter. Prepare the separate repository transition in P1-E10. Then start one other P2-A adapter selected by P0-B02 per commit.
+8. Complete P2-C large-world baselines and save integrity work before adding external save inputs. Work through P2-B import tasks in dependency order, then P2-D world tasks and target tasks whose P0 feasibility gates passed, then P2-E API tasks.
+9. Complete P3 platform work and passive capture after the shared workflow is stable. Evaluate each platform's capture dependency and redistribution terms before packaging. Keep release evidence current after each supported protocol or platform change.
 
 ## Quota-sized work rule
 

@@ -41,7 +41,7 @@ At the reviewed baseline the native protocol is Bedrock 1.26.70, protocol 2259, 
 
 ## Implementation tracking
 
-The commit-sized implementation queue, dependencies, feasibility gates and acceptance criteria live in the [Bedrock Engineering Suite roadmap](../roadmap.md). Keep this audit focused on the reviewed source revisions, observed feature coverage, evidence and scope decisions. Do not maintain a second copy of the implementation queue here.
+The commit-sized implementation queue, dependencies, feasibility gates and acceptance criteria live in the [Bedrock Engineering Suite roadmap](../roadmap.md). GolemAgent source inventory and consolidation are tracked under P0-E and P1-E. Keep this audit focused on the reviewed source revisions, observed feature coverage, evidence and scope decisions. Do not maintain a second copy of the implementation queue here.
 
 ## Deliberate exclusions
 
