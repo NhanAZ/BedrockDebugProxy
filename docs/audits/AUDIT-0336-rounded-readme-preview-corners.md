@@ -11,7 +11,7 @@ Give the single theme-aware desktop preview in the README subtle rounded corners
 ## Scope
 
 - `README.md` points its existing `<picture>` block to rounded dark and light preview variants.
-- `docs/images/desktop-preview-dark.png` and `docs/images/desktop-preview-light.png` apply an 18-pixel antialiased alpha mask to the four outer corners of the current README screenshots.
+- `docs/images/desktop-preview-dark.png` and `docs/images/desktop-preview-light.png` apply a 36-pixel antialiased alpha mask to the four outer corners of the current README screenshots. The larger radius remains visible at the README's rendered width.
 - `docs/images/desktop.png` remains the standalone image used by the desktop guide.
 
 No runtime behavior changed.
@@ -22,10 +22,10 @@ The GitHub Markdown rendering API removes inline `style`, `class`, and `border-r
 
 ## Validation
 
-- Automated checks: `git diff --check` passed. The current 1920 by 1020 preview files match the committed screenshot RGB values exactly. Interior alpha is unchanged, and all four corners have transparent and antialiased pixels. The GitHub Markdown API retained the theme-aware `<picture>` source and fallback image references.
+- Automated checks: `git diff --check` passed. The current 1920 by 1020 preview files match the committed screenshot RGB values exactly. Interior alpha is unchanged, and all four corners have transparent and antialiased pixels. The 36-pixel source radius scales to about 20 pixels at the current README display width. The GitHub Markdown API retained the theme-aware `<picture>` source and fallback image references.
 - Live validation: `not_observed`
 - Capture or report: `none`
 
 ## Limitations and follow-up
 
-The corner treatment is baked into README-specific PNG variants because GitHub sanitizes inline CSS from README HTML. A project rename recaptured both README images and replaced their rounded alpha masks with opaque square corners. The 18-pixel mask has now been restored to the new light and dark screenshots without changing their RGB content. No runtime impact.
+The corner treatment is baked into README-specific PNG variants because GitHub sanitizes inline CSS from README HTML. A project rename recaptured both README images and replaced their rounded alpha masks with opaque square corners. The corner mask has now been restored to the new light and dark screenshots without changing their RGB content. The source radius was increased from 18 to 36 pixels after the first result appeared too subtle at the rendered width. No runtime impact.

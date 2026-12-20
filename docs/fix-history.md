@@ -1642,8 +1642,8 @@ The transfer dial refreshes its route hint independently of the earlier probe. I
 
 - Symptom: the light and dark dashboard previews had square outer corners after their screenshots were recaptured for the project rename.
 - Root cause: replacing the README preview PNGs with fresh window captures removed their existing rounded alpha masks.
-- Implementation: reapply an 18-pixel antialiased transparent alpha mask to all four corners of both 1920 by 1020 preview images. Keep the screenshot RGB content, single `<picture>` block, and GitHub color-scheme selection unchanged.
-- Evidence and validation: `README.md` still uses the theme-aware `<picture>` block. The GitHub Markdown rendering API strips inline style attributes, so rounding the PNG corners is required. Image inspection confirms zero RGB differences from the committed screenshots, unchanged interior alpha, and transparent antialiased corner pixels. `git diff --check` passes.
+- Implementation: apply a 36-pixel antialiased transparent alpha mask to all four corners of both 1920 by 1020 preview images. Keep the screenshot RGB content, single `<picture>` block, and GitHub color-scheme selection unchanged.
+- Evidence and validation: `README.md` still uses the theme-aware `<picture>` block. The GitHub Markdown rendering API strips inline style attributes, so rounding the PNG corners is required. The initial 18-pixel radius scaled to about 10 pixels and was difficult to see. The 36-pixel radius scales to about 20 pixels. Image inspection confirms zero RGB differences from the committed screenshots, unchanged interior alpha, and transparent antialiased corner pixels. `git diff --check` passes.
 - Status: documentation-only visual correction. Runtime behavior is unchanged.
 
 ## Ordering safety contract
