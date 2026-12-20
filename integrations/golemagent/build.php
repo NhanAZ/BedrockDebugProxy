@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // No downloads or source execution. Package only this companion plugin.
 if($argc !== 2 || ini_get('phar.readonly') === '1'){
-	fwrite(STDERR, "Usage: php -d phar.readonly=0 dev/golem-agent/build.php OUTPUT.phar\n");
+	fwrite(STDERR, "Usage: php -d phar.readonly=0 integrations/golemagent/build.php OUTPUT.phar\n");
 	exit(2);
 }
 $output = $argv[1];

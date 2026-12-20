@@ -97,6 +97,7 @@ return static function(Agent $agent, array $params) : Generator{
 		$check($call('hunger') <= 10, 'set hunger');
 		$call('health', ['value' => 20]);
 		$call('hold', ['item' => 'diamond_sword']);
+		$call('gamemode', ['mode' => 'survival'], 'AgentTwo');
 		yield $call('wait', ['ticks' => 65]);
 		$victimHealth = $two->player()->getHealth();
 		$check($call('attack', ['target' => 'AgentTwo']) === true && $two->player()->getHealth() < $victimHealth, 'attack damages player');

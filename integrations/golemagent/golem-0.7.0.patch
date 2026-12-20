@@ -2,8 +2,43 @@ diff --git a/src/Runtime/Network/GolemSession.php b/src/Runtime/Network/GolemSes
 index c8e5f8a..7a3a39d 100644
 --- a/src/Runtime/Network/GolemSession.php
 +++ b/src/Runtime/Network/GolemSession.php
-@@ -120,3 +120,3 @@ final class GolemSession extends NetworkSession
+@@ -118,7 +118,7 @@ final class GolemSession extends NetworkSession
+             match (true) {
              $handler instanceof ResourcePacksPacketHandler => $this->queue(
 -                ResourcePackClientResponsePacket::create(ResourcePackClientResponsePacket::STATUS_COMPLETED, []),
 +                ResourcePackClientResponsePacket::create(class_exists(\pocketmine\network\mcpe\protocol\types\ResourcePackClientResponseStatus::class) ? \pocketmine\network\mcpe\protocol\types\ResourcePackClientResponseStatus::COMPLETED : ResourcePackClientResponsePacket::STATUS_COMPLETED, []),
              ),
+             $handler instanceof PreSpawnPacketHandler => $this->queue(
+                 RequestChunkRadiusPacket::create(self::VIEW_DISTANCE, self::VIEW_DISTANCE),
+diff --git a/src/Runtime/Network/Hud.php b/src/Runtime/Network/Hud.php
+index 81c153f..35a4870 100644
+--- a/src/Runtime/Network/Hud.php
++++ b/src/Runtime/Network/Hud.php
+@@ -40,7 +40,9 @@ final class Hud
+             $sidebar = null;
+         }
+     } elseif ($packet instanceof SetScorePacket) {
+-        foreach ($packet->entries as $entry) {
++        $packetFields = get_object_vars($packet);
++        $entries = method_exists($packet, 'getEntries') ? $packet->getEntries() : ($packetFields['entries'] ?? []);
++        foreach ($entries as $entry) {
+             if (self::isRemoval($packet, $entry)) {
+                 unset($scores[$entry->objectiveName][$entry->scoreboardId]);
+             } else {
+@@ -74,9 +76,18 @@ final class Hud
+         if (array_key_exists('type', $packetFields)) {
+             return $packetFields['type'] === 1;
+         }
++        $action = $entry->action ?? null;
++        if ($action instanceof \BackedEnum) {
++            return $action->name === 'REMOVE';
++        }
++        $entryFields = get_object_vars($entry);
+         $perEntry = ScorePacketEntry::class . '::TYPE_REMOVE';
+-        return defined($perEntry) && $entry->type === constant($perEntry);
++        if (!array_key_exists('type', $entryFields)) {
++            return false;
++        }
++
++        return defined($perEntry) ? $entryFields['type'] === constant($perEntry) : $entryFields['type'] === 1;
+     }
