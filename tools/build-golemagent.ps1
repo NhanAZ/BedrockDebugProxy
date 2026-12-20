@@ -57,10 +57,6 @@ $runtimeRoot = Join-Path $workRoot "runtime"
 $runtimeRevision = "18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31"
 $runtimeSource = "https://github.com/achedon12/golem.git"
 
-if (Test-Path -LiteralPath $runtimeRoot) {
-    throw "The runtime checkout already exists at $runtimeRoot. Inspect or move it before building."
-}
-
 $outputPaths = @(
     (Join-Path $outputRoot "Golem.phar"),
     (Join-Path $outputRoot "GolemAgent.phar"),
@@ -73,7 +69,19 @@ foreach ($path in $outputPaths) {
 }
 
 New-Item -ItemType Directory -Force -Path $workRoot, $outputRoot | Out-Null
-Invoke-BuildCommand "clone Golem source" $git.Source @("clone", "--no-checkout", $runtimeSource, $runtimeRoot)
+if (Test-Path -LiteralPath $runtimeRoot) {
+    $existingRevision = @(& $git.Source -C $runtimeRoot rev-parse HEAD)
+    if ($LASTEXITCODE -ne 0 -or $existingRevision[0] -ne $runtimeRevision) {
+        throw "The existing runtime checkout at $runtimeRoot is not the pinned revision. Inspect or move it before building."
+    }
+    $existingStatus = @(& $git.Source -C $runtimeRoot status --porcelain)
+    if ($LASTEXITCODE -ne 0 -or $existingStatus.Count -ne 0) {
+        throw "The existing runtime checkout at $runtimeRoot has local changes. Inspect or move it before building."
+    }
+    Write-Host "Reusing clean pinned runtime checkout at $runtimeRoot."
+} else {
+    Invoke-BuildCommand "clone Golem source" $git.Source @("clone", "--no-checkout", $runtimeSource, $runtimeRoot)
+}
 Invoke-BuildCommand "select pinned Golem revision" $git.Source @("-C", $runtimeRoot, "checkout", "--detach", $runtimeRevision)
 $checkedOutRevision = @(& $git.Source -C $runtimeRoot rev-parse HEAD)
 if ($LASTEXITCODE -ne 0 -or $checkedOutRevision[0] -ne $runtimeRevision) {

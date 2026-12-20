@@ -17,7 +17,7 @@ This is an administrative development tool. Use a disposable server and world. T
 
 Choose a test server that can load both plugins. The instructions below describe the Golem runtime patch for PocketMine-MP and Axolotl-PM. Check the plugin versions and run `capabilities` before relying on a particular action.
 
-Build the pinned Golem runtime and the in-tree GolemAgent adapter from the suite root. The helper checks out the reviewed runtime revision, verifies and applies the compatibility patch, checks every runtime source hash and builds both PHAR files. It stops if its checkout or output files already exist.
+Build the pinned Golem runtime and the in-tree GolemAgent adapter from the suite root. The helper checks out the reviewed runtime revision, verifies and applies the compatibility patch, checks every runtime source hash and builds both PHAR files. It reuses an existing checkout only when it is clean and at the pinned revision. It stops if the checkout has local changes or uses another revision. Existing output files are preserved and cause the script to stop.
 
 ```powershell
 ./tools/build-golemagent.ps1

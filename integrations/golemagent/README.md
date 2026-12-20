@@ -12,7 +12,7 @@ From the suite root, use the pinned build helper to fetch and verify the Golem r
 ./tools/build-golemagent.ps1
 ```
 
-The default outputs are written to `bin/golemagent`. The build workspace is `.local/golemagent-build`. Existing output files or a pre-existing runtime checkout are preserved and cause the script to stop. PHP 8.4 or newer and Git are required. See [the Golem guide](../../docs/golem.md) for server setup and use.
+The default outputs are written to `bin/golemagent`. The build workspace is `.local/golemagent-build`. The script reuses an existing runtime checkout only when it is clean and at the pinned revision. It stops if that checkout has local changes or uses another revision. Existing output files are preserved and cause the script to stop. PHP 8.4 or newer and Git are required. See [the Golem guide](../../docs/golem.md) for server setup and use.
 
 The adapter build can also be run by itself after a compatible runtime is installed:
 
