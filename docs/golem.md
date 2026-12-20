@@ -17,28 +17,13 @@ This is an administrative development tool. Use a disposable server and world. T
 
 Choose a test server that can load both plugins. The instructions below describe the Golem runtime patch for PocketMine-MP and Axolotl-PM. Check the plugin versions and run `capabilities` before relying on a particular action.
 
-Use the PHP binary required by your server and install the standalone
-[GolemAgent plugin](https://github.com/NhanAZ-Plugins/GolemAgent) alongside the
-pinned Golem runtime. The plugin is maintained outside Bedrock Engineering Suite so
-the Go protocol client and the optional PocketMine/Axolotl companion have
-independent release lifecycles.
-
-Build the two PHAR files from clean pinned checkouts. The output paths must
-not already exist.
+Build the pinned Golem runtime and the in-tree GolemAgent adapter from the suite root. The helper checks out the reviewed runtime revision, verifies and applies the compatibility patch, checks every runtime source hash and builds both PHAR files. It stops if its checkout or output files already exist.
 
 ```powershell
-New-Item -ItemType Directory -Force .local/golem-build | Out-Null
-git clone https://github.com/NhanAZ-Plugins/GolemAgent.git .local/golem-agent
-git clone https://github.com/achedon12/golem.git .local/golem-build/runtime
-git -C .local/golem-build/runtime checkout --detach 18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31
-$patch = (Resolve-Path .local/golem-agent/golem-0.7.0.patch).Path
-git -C .local/golem-build/runtime apply --check $patch
-git -C .local/golem-build/runtime apply $patch
-php -d phar.readonly=0 .local/golem-build/runtime/.github/scripts/build-phar.php .local/golem-build/Golem.phar
-php -d phar.readonly=0 .local/golem-agent/build.php .local/golem-build/GolemAgent.phar
+./tools/build-golemagent.ps1
 ```
 
-Copy both PHAR files into the disposable server's plugins directory and start it. GolemAgent verifies the runtime source against `runtime-lock.json`. A mismatch disables the companion with an error. The patch supports the current Axolotl resource-pack response enum and the legacy PocketMine constant. It affects only simulation, not network pack negotiation.
+Copy `bin/golemagent/Golem.phar` and `bin/golemagent/GolemAgent.phar` into the disposable server's plugins directory and start it. GolemAgent verifies the runtime source against `integrations/golemagent/runtime-lock.json` again at plugin startup. A mismatch disables the companion with an error. The patch supports the current Axolotl resource-pack response enum and the legacy PocketMine constant. It affects only simulation, not network pack negotiation.
 
 Find GolemAgent's data directory. With current server defaults it is `SERVER_DATA/plugin_data/GolemAgent`. Servers configured for legacy plugin data may use `PLUGINS/GolemAgent`. Successful startup creates `ready.json`, `requests`, `responses`, and `scripts` there. Use that directory for `--data`.
 
@@ -229,10 +214,10 @@ bin/bedrock-engineering-suite.exe golem --data $data --timeout 60s --request '{"
 
 This fixture changes a small flat-world area and exercises player actions, event delivery, negative inputs, forms, inventory transactions, HUD observations and cleanup. Use it only in a disposable world. See the commit audit for the exact server revision and verified results. Real network login, public-server checks and retail gameplay are not part of this local simulation feature's evidence.
 
-For reproducible Go-to-PHP integration checks, set `BDP_GOLEM_TEST_DATA` to the absolute data directory of that disposable companion and `BDP_GOLEM_TEST_FIXTURES` to the standalone companion checkout. Run these commands sequentially because both tests control the same owned players:
+For reproducible Go-to-PHP integration checks, set `BDP_GOLEM_TEST_DATA` to the absolute data directory of that disposable companion and `BDP_GOLEM_TEST_FIXTURES` to the in-tree adapter directory. Run these commands sequentially because both tests control the same owned players:
 
 ```powershell
-$env:BDP_GOLEM_TEST_FIXTURES = (Resolve-Path .local/golem-agent).Path
+$env:BDP_GOLEM_TEST_FIXTURES = (Resolve-Path integrations/golemagent).Path
 $env:BDP_GOLEM_TEST_DATA = (Resolve-Path C:/dev-server/plugin_data/GolemAgent).Path
 go test -count=1 -run TestDevelopmentServerIntegration -v ./internal/golem
 go test -count=1 -run TestGolemInteractiveServerControl -v ./cmd/bedrock-engineering-suite

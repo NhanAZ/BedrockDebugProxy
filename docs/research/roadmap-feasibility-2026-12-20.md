@@ -46,6 +46,10 @@ This audit is source and history based. The runtime source is not checked out lo
 
 Consolidation means moving the companion and its supported workflow under the suite's source and release stewardship. It does not mean one PHP plugin will run on every server software. Treat it as the PMMP/Axolotl server adapter and keep other adapters independent.
 
+### Consolidation execution status
+
+The selected GolemAgent source and its later reviewed source changes are now present under `integrations/golemagent`. The import preserves the original subtree history, plugin namespace, data folder, v1 mailbox schema, runtime lock and separate MIT notice. The suite owns the build helper, PHP checks and setup documentation. Local validation passed PHP syntax, 214 personality assertions and adapter PHAR content checks. The external pinned runtime source is not available in this checkout, so the patch application, runtime source hashes, paired PHAR build and disposable-server behavior remain unverified. Keep those limitations visible until the exact build completes.
+
 ## Offline packet capture import and passive capture
 
 The `pcapgo` documentation at [`google/gopacket` revision `b7d9dbd15ae4c4621a62119b0c682dc23061a8bc`](https://github.com/google/gopacket/blob/b7d9dbd15ae4c4621a62119b0c682dc23061a8bc/pcapgo/doc.go) describes PCAP and PCAPNG readers that do not require C libpcap. This is a candidate for offline import only. Dependency maintenance, license, malformed-input behavior, timestamp handling and resource bounds still need review before adoption.

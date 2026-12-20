@@ -49,3 +49,13 @@ The current BedrockDebugProxy Go `golem` command still controls this plugin's
 mailbox for compatibility. It is not yet the desired Go Bedrock network bot.
 Implement and validate that network-client Golem before removing the bridge or
 changing the release workflow to use it.
+
+## Consolidation follow-up
+
+The standalone source was later imported into `integrations/golemagent` with
+its subtree history preserved. The plugin namespace, data folder and v1 mailbox
+contract remain compatible. The in-tree adapter now has suite-owned build and
+quality paths. This entry records the earlier split and remains unchanged as
+history. Current source location and build instructions are documented in
+[`docs/golem.md`](../golem.md) and
+[`integrations/golemagent/README.md`](../../integrations/golemagent/README.md).

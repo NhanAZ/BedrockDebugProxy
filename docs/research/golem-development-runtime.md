@@ -2,6 +2,10 @@
 
 Reviewed on 2026-10-15. This is a new development workflow. No packet definitions or wire behavior are added.
 
+## Consolidation follow-up
+
+On 2026-12-20, the GolemAgent source was consolidated under `integrations/golemagent` with the original subtree history and subsequent standalone source changes. Its plugin namespace, data folder and `bedrockdebugproxy.golem.v1` contract are preserved. The pinned runtime and its separate MIT notice remain external and are verified by the plugin's source lock. The suite now owns the adapter build and PHP quality checks. A clean pair of runtime and plugin PHAR files has not been produced in this environment because the pinned runtime source is unavailable locally. Do not treat the runtime patch application or disposable-server behavior as live-verified until the build helper and server checks complete.
+
 ## Sources
 
 - [achedon12/golem](https://github.com/achedon12/golem/tree/18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31), revision `18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31`, version 0.7.0. The [MIT license](https://github.com/achedon12/golem/blob/18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31/LICENSE), [Golem API](https://github.com/achedon12/golem/blob/18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31/src/Golem.php), [factory](https://github.com/achedon12/golem/blob/18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31/src/Runtime/GolemFactory.php), [session](https://github.com/achedon12/golem/blob/18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31/src/Runtime/Network/GolemSession.php), and [limitations](https://github.com/achedon12/golem/blob/18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31/docs/how-it-works.md) were read at that revision. Runtime use is a dependency, not independently implemented simulation. Its license stays in its separately built PHAR.
