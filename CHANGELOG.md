@@ -6,6 +6,16 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-20
+
+### Security
+
+- Updated the Windows desktop module's indirect `github.com/labstack/echo/v4` dependency to v4.16.3. This version includes upstream fixes for [GHSA-246p-cpwv-v3jq](https://github.com/labstack/echo/security/advisories/GHSA-246p-cpwv-v3jq) and [GHSA-99jh-6h7p-pp36](https://github.com/labstack/echo/security/advisories/GHSA-99jh-6h7p-pp36), which affect client IP handling in Echo configurations that use the vulnerable defaults.
+
+### Changed
+
+- Made the README desktop preview adapt to GitHub's light and dark themes.
+
 ## [0.9.0] - 2026-12-20
 
 ### Added

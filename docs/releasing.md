@@ -172,6 +172,8 @@ Replace every angle-bracket field with verified content. Keep the HTML details a
 - Proxy, viewer, and Golem MCP | [`bedrock-debug-proxy.exe`](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/bedrock-debug-proxy.exe) | [SHA-256](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/bedrock-debug-proxy.exe.sha256)
 - Pack import and collection | [`bedrock-pack-archive.exe`](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/bedrock-pack-archive.exe) | [SHA-256](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/bedrock-pack-archive.exe.sha256)
 
+Extract the entire ZIP to a trusted folder and open `BedrockDebugProxy.exe`. The desktop app requires the Microsoft Edge WebView2 Runtime. Golem validation reports also require PowerShell 7 and the included `tools` directory. See the [desktop guide](https://github.com/NhanAZ/BedrockDebugProxy/blob/v<version>/docs/desktop.md).
+
 The assets include six sanitized reports, the GPL-3.0-or-later license, and third-party notices. Keep captures, credentials, and extracted packs private.
 
 <details>
