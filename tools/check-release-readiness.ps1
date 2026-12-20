@@ -53,11 +53,15 @@ try {
         if ($LASTEXITCODE -ne 0) {
             throw "Could not inspect the candidate revision diff."
         }
+        $allowedReleaseTools = @(
+            "tools/check-release-readiness.ps1"
+            "tools/create-validation-bundle.ps1"
+        )
         $nonDocumentationPaths = @($changedPaths | Where-Object {
-                $_ -and $_ -notmatch '^(AGENTS|CHANGELOG|CONTRIBUTING)\.md$' -and $_ -notmatch '^docs/.+\.md$' -and $_ -ne 'tools/check-release-readiness.ps1'
+                $_ -and $_ -notmatch '^(AGENTS|CHANGELOG|CONTRIBUTING)\.md$' -and $_ -notmatch '^docs/.+\.md$' -and $_ -notin $allowedReleaseTools
             })
         if ($nonDocumentationPaths.Count -ne 0) {
-            throw "ValidatedRevision can only be reused when every candidate change is approved documentation or the release checker. The following paths are outside that scope ($([string]::Join(', ', $nonDocumentationPaths)))."
+            throw "ValidatedRevision can only be reused when every candidate change is approved documentation or one of the allowlisted release tools. The following paths are outside that scope ($([string]::Join(', ', $nonDocumentationPaths)))."
         }
         $reportRevision = $ValidatedRevision
         Write-Host "Candidate $Revision reuses reports from runtime revision $ValidatedRevision under the documentation-only rule."

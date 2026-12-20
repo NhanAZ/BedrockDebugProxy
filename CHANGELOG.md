@@ -6,6 +6,10 @@ Detailed rationale remains in [`docs/audits/`](docs/audits/).
 
 ## [Unreleased]
 
+### Changed
+
+- Bundle the per-server release validation reports in one machine-readable `validation.json` asset.
+
 ## [0.9.1] - 2026-12-20
 
 ### Security

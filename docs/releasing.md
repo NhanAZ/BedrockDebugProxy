@@ -138,7 +138,7 @@ The command must print `pass` for all six servers. This gate verifies report str
 
 ## 5. Create the release
 
-Before tagging, confirm the candidate revision and validation mode. If product code, tools other than the release checker, workflows, configuration, generated files, or another non-approved path changed after testing, start again from step 2. For a docs-only delta, set `$runtimeRevision` to the exact revision whose binary produced the reports and run the equivalence gate. Review the allowlist output explicitly rather than assuming that a documentation commit is safe. Candidate reports live under the ignored `validation/local/` directory so they do not change the tested Git tree.
+Before tagging, confirm the candidate revision and validation mode. If product code, tools other than the release checker and validation bundle generator, workflows, configuration, generated files, or another non-approved path changed after testing, start again from step 2. For a docs-only delta, set `$runtimeRevision` to the exact revision whose binary produced the reports and run the equivalence gate. Review the allowlist output explicitly rather than assuming that a documentation commit is safe. Candidate reports and their bundle live under the ignored `validation/local/` directory so they do not change the tested Git tree.
 
 ### Release description template
 
@@ -174,7 +174,7 @@ Replace every angle-bracket field with verified content. Keep the HTML details a
 
 Extract the entire ZIP to a trusted folder and open `BedrockDebugProxy.exe`. The desktop app requires the Microsoft Edge WebView2 Runtime. Golem validation reports also require PowerShell 7 and the included `tools` directory. See the [desktop guide](https://github.com/NhanAZ/BedrockDebugProxy/blob/v<version>/docs/desktop.md).
 
-The assets include six sanitized reports, the GPL-3.0-or-later license, and third-party notices. Keep captures, credentials, and extracted packs private.
+The release includes a machine-readable [`validation.json`](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/validation.json) bundle with the sanitized per-server reports. Keep captures, credentials, and extracted packs private.
 
 <details>
 <summary>Test coverage, build revisions, and SHA-256</summary>
@@ -212,7 +212,7 @@ The assets include six sanitized reports, the GPL-3.0-or-later license, and thir
 
 Check the compatibility line against the stamped binary. Read each executable's build revision with `go version -m` and compare it with the tag commit and each report's `tested_revision`. Use full commit IDs. Combine rows only when the revisions match. Split the builds if they differ. For documentation-only equivalence, identify the tested runtime and explain why its reports apply.
 
-Use the exact asset filenames and one lowercase 64-digit SHA-256 per binary. Match each digest to its checksum file. Preview the rendered Markdown before publication. Check headings, links, the expanded table, the report count and the absence of template fields or private data. Never copy counts, revisions or compatibility claims from a previous release.
+Use the exact asset filenames and one lowercase 64-digit SHA-256 per binary. Match each digest to its checksum file. Preview the rendered Markdown before publication. Check headings, links, the expanded table, the report bundle and the absence of template fields or private data. Never copy counts, revisions or compatibility claims from a previous release.
 
 ### Tag and publish
 
@@ -231,7 +231,7 @@ git push origin "v$version"
 
 Use a signed annotated tag when signing is configured. If it is not configured, stop and make an explicit maintainer decision before using an unsigned annotated tag.
 
-Use the companion from the same clean desktop build. Run its [stamped producer checks](../cmd/bedrock-pack-archive/README.md#compatibility-checks). Include both Windows executables and a SHA-256 file per binary. Verify the dependency license inventory covers both. For the proxy, create a checksum and third-party license bundle, then create the GitHub release from that exact tag. In docs-only mode, the sanitized reports come from `$validationRevision` and the notes must state that live evidence was inherited from `$runtimeRevision`. Do not describe the candidate binary as having been run in those sessions. Include concise release notes, the supported Bedrock and protocol version, important limitations, automated check status, the six-server validation result, the candidate binary and checksum, the project license and notices, the generated dependency license bundle, and the sanitized JSON reports as small release assets. Do not attach raw captures or captured third-party content.
+Use the companion from the same clean desktop build. Run its [stamped producer checks](../cmd/bedrock-pack-archive/README.md#compatibility-checks). Include both Windows executables and a SHA-256 file per binary. Verify the dependency license inventory covers both. For the proxy, create a checksum and third-party license bundle, then create the GitHub release from that exact tag. In docs-only mode, the sanitized reports come from `$validationRevision` and the notes must state that live evidence was inherited from `$runtimeRevision`. Do not describe the candidate binary as having been run in those sessions. Include concise release notes, the supported Bedrock and protocol version, important limitations, automated check status, the six-server validation result, the candidate binary and checksum, the project license and notices, the generated dependency license bundle, and one `validation.json` asset containing every sanitized per-server report. Do not attach raw captures or captured third-party content.
 
 ```powershell
 $binary = (Resolve-Path .\bin\release-desktop\bedrock-debug-proxy.exe).Path
@@ -244,7 +244,12 @@ $hashLine = "{0}  {1}" -f `
 $validationRevision = if ($revision -eq $runtimeRevision) { $revision } else { $runtimeRevision }
 $licenseBundle = ".\validation\local\$validationRevision\THIRD_PARTY_LICENSES.txt"
 .\tools\collect-third-party-licenses.ps1 -Output $licenseBundle
-$reportAssets = @(Get-ChildItem ".\validation\local\$validationRevision" -File -Filter "*.json" | ForEach-Object FullName)
+$validationReportDirectory = ".\validation\local\$validationRevision"
+$validationBundle = Join-Path $validationReportDirectory "validation.json"
+.\tools\create-validation-bundle.ps1 `
+    -ReleaseTag "v$version" `
+    -ReportsDirectory $validationReportDirectory `
+    -Output $validationBundle
 $companion = (Resolve-Path .\bin\release-desktop\bedrock-pack-archive.exe).Path
 $companionHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $companion).Hash.ToLowerInvariant()
 [System.IO.File]::WriteAllText("$companion.sha256", "$companionHash  bedrock-pack-archive.exe", [System.Text.Encoding]::ASCII)
@@ -258,7 +263,8 @@ $releaseAssets = @(
     (Resolve-Path .\LICENSE).Path
     (Resolve-Path .\THIRD_PARTY_NOTICES.md).Path
     (Resolve-Path $licenseBundle).Path
-) + $reportAssets
+    (Resolve-Path $validationBundle).Path
+)
 gh release create "v$version" `
     @releaseAssets `
     --repo NhanAZ/BedrockDebugProxy `
@@ -273,7 +279,7 @@ The release notes file must be reviewed and must not contain credentials, server
 1. Confirm the GitHub release points to the intended tag and commit.
 2. Download the published binary or build from the tag and run `version`.
 3. Compare the published body from `gh release view "v$version" --repo NhanAZ/BedrockDebugProxy --json body --jq .body` with the reviewed Markdown, allowing only line-ending differences. Inspect the rendered page and expand the technical details.
-4. Follow the changelog, comparison, CI and download links. Confirm both downloaded executables match the published SHA-256 values and checksum files. Verify the sanitized reports and license assets.
+4. Follow the changelog, comparison, CI and download links. Confirm both downloaded executables match the published SHA-256 values and checksum files. Download and parse `validation.json`, confirm its release tag and report count, and verify every report retains its server, result and tested revision. Verify the license assets.
 5. Confirm the README quick start matches the released CLI.
 6. Record any external outage, known limitation, or pending compatibility investigation in the release notes instead of silently omitting it.
 

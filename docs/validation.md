@@ -80,7 +80,7 @@ The report derives revision, timestamps, client and upstream versions, protocol 
 
 If an anomaly exists, use `-Result fail`. If a server or required flow could not be tested, use `-Result incomplete` and the applicable `not_observed` check. Never omit a failed or unavailable baseline silently. A report is evidence of one observed session, not a guarantee for other servers or later revisions.
 
-Generate candidate reports under the ignored `validation/local/<REVISION>/` directory. Upload the sanitized JSON as pull request or release evidence without adding it to the candidate commit. Committing a report would change the pull request head or release revision after the tested binary was stamped. Keep any long-term archive as a release asset or in a deliberate later documentation-only record that preserves the original `tested_revision`.
+Generate candidate reports under the ignored `validation/local/<REVISION>/` directory. Upload the per-server sanitized JSON files as pull request evidence without adding them to the candidate commit. For an official release, package every report into the single `validation.json` release asset described below. Committing a report would change the pull request head or release revision after the tested binary was stamped. Keep any long-term archive as a release asset or in a deliberate later documentation-only record that preserves the original `tested_revision`.
 
 Do not commit `.bdpcap`, raw captures, authentication state, resource-pack keys, or third-party assets.
 
@@ -134,12 +134,12 @@ The client automatically supplies `cli_session=pass` and `authenticated_upstream
 
 ### Documentation-only release delta
 
-If a candidate is created after the live matrix and the committed diff from the validated runtime revision to
-the candidate contains only Markdown documentation, the existing reports may be reused without changing their
-`tested_revision`. This is an explicit evidence-preserving exception, not permission to edit report facts. The
-validated revision must be an ancestor of the candidate, and the checker must verify that the diff contains only
-Markdown files in the root release documents or `docs/`, plus the release-readiness checker itself when its
-allowlist logic is the only non-documentation change.
+If a candidate is created after the live matrix, the existing reports may be reused without changing their
+`tested_revision` when the committed diff from the validated runtime revision contains only Markdown documentation
+and changes to the two allowlisted release tools. This is an explicit evidence-preserving exception, not permission
+to edit report facts. The validated revision must be an ancestor of the candidate, and the checker verifies that the diff contains only
+Markdown files in the root release documents or `docs/`, plus `tools/check-release-readiness.ps1` and
+`tools/create-validation-bundle.ps1`.
 
 Run the gate with both revisions:
 
@@ -150,7 +150,23 @@ Run the gate with both revisions:
 ```
 
 The release notes and audit record must identify the candidate and validated runtime revisions. Any change to
-product code, tools other than the release checker, workflows, configuration, generated files, or another
-non-approved path requires a fresh exact-revision matrix. The exception still requires a clean tree, quality gate,
-build, CI, documentation review, and
-the normal release and backup checks.
+product code, tools outside the allowlist, workflows, configuration, generated files, or another non-approved path
+requires a fresh exact-revision matrix. The exception still requires a clean tree, quality gate, build, CI,
+documentation review and the normal release and backup checks.
+
+## Release validation bundle
+
+Keep one sanitized JSON report per observed server or route in the ignored local validation directory. The GitHub release publishes those reports together in one `validation.json` asset. Generate the bundle after the release readiness gate passes with `tools/create-validation-bundle.ps1`.
+
+The bundle uses the `bedrockdebugproxy.validation-bundle.v1` schema.
+
+| Field | Meaning |
+| --- | --- |
+| `schema` | The fixed bundle schema identifier. |
+| `release_tag` | The release tag that owns the asset. |
+| `report_count` | The number of report entries. |
+| `reports` | An array of entries with `file` and `report` fields. |
+
+Each `report` field contains the complete original report object with the existing `bedrockdebugproxy.validation.v1` schema. The generator preserves each report's result, evidence and `tested_revision`. It does not combine separate routes or change report facts. The filename distinguishes multiple reports that share a `target_server`, such as the normal and Prison sessions in v0.2.1.
+
+Older releases retain the number of reports that were actually attached at publication. Do not create a missing report to make the count uniform. The bundle count must match its report array and the source reports included in the release.
