@@ -4,6 +4,8 @@ BedrockDebugProxy is a **Minecraft Bedrock packet capture and analysis tool** wr
 
 For server-side testing, use the optional [GolemAgent integration](#simulate-players-on-a-test-server) to control simulated players and check how the server responds.
 
+[![Quality gate](https://github.com/NhanAZ/BedrockDebugProxy/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/NhanAZ/BedrockDebugProxy/actions/workflows/quality.yml) [![Latest release](https://img.shields.io/github/v/release/NhanAZ/BedrockDebugProxy?display_name=tag&label=latest%20release)](https://github.com/NhanAZ/BedrockDebugProxy/releases/latest) [![Go version](https://img.shields.io/github/go-mod/go-version/NhanAZ/BedrockDebugProxy?label=Go)](go.mod) [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+
 **Bedrock 1.26.70** · **Protocol 2259** · [Windows x64 downloads](https://github.com/NhanAZ/BedrockDebugProxy/releases/latest) · [Changelog](CHANGELOG.md) · [Build from source](#build-from-source)
 
 <picture>
