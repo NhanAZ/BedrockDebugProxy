@@ -21,6 +21,10 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: Set up PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
       - name: Run quality gate with race detection
         shell: pwsh
         run: ./tools/quality.ps1 -Race
@@ -36,6 +40,10 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: Set up PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
       - name: Run tests
         run: go test -count=1 ./...
       - name: Build packages

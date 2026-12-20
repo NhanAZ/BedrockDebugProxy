@@ -81,6 +81,28 @@ try {
         throw "PowerShell source contains syntax errors."
     }
 
+    $phpCommand = Get-Command php -ErrorAction SilentlyContinue
+    if ($null -eq $phpCommand) {
+        throw "PHP 8.4 is required to validate the GolemAgent adapter."
+    }
+    $phpVersionId = @(& $phpCommand.Source -r "echo PHP_VERSION_ID;")
+    if ($LASTEXITCODE -ne 0 -or [int]$phpVersionId[0] -lt 80400) {
+        throw "PHP 8.4 or newer is required to validate the GolemAgent adapter."
+    }
+    $phpFiles = @(Get-ChildItem -LiteralPath (Join-Path $projectRoot "integrations/golemagent") -Recurse -File -Filter "*.php" |
+        ForEach-Object { $_.FullName })
+    foreach ($file in $phpFiles) {
+        Invoke-QualityCommand "PHP syntax: $([System.IO.Path]::GetRelativePath($projectRoot, $file))" $phpCommand.Source @("-l", $file)
+    }
+    Invoke-QualityCommand "GolemAgent personality checks" $phpCommand.Source @((Join-Path $projectRoot "integrations/golemagent/tests/personality.php"))
+    $adapterPhar = Join-Path ([System.IO.Path]::GetTempPath()) ("bedrock-engineering-suite-golemagent-" + [guid]::NewGuid().ToString("N") + ".phar")
+    try {
+        Invoke-QualityCommand "GolemAgent adapter PHAR build" $phpCommand.Source @("-d", "phar.readonly=0", (Join-Path $projectRoot "integrations/golemagent/build.php"), $adapterPhar)
+        Invoke-QualityCommand "GolemAgent adapter PHAR contents" $phpCommand.Source @((Join-Path $projectRoot "integrations/golemagent/tests/package.php"), $adapterPhar)
+    } finally {
+        Remove-Item -LiteralPath $adapterPhar -Force -ErrorAction SilentlyContinue
+    }
+
     $nodeCommand = Get-Command node -ErrorAction SilentlyContinue
     if ($null -eq $nodeCommand) {
         throw "Node.js is required to validate the embedded viewer JavaScript."
