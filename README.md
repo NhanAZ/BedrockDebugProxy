@@ -6,8 +6,10 @@ For server-side testing, use the optional [GolemAgent integration](#simulate-pla
 
 **Bedrock 1.26.70** · **Protocol 2259** · [Windows x64 downloads](https://github.com/NhanAZ/BedrockDebugProxy/releases/latest) · [Changelog](CHANGELOG.md) · [Build from source](#build-from-source)
 
-[![BedrockDebugProxy desktop dashboard with a synthetic capture in light mode](docs/images/desktop-light.png#gh-light-mode-only)](docs/desktop.md)
-[![BedrockDebugProxy desktop dashboard with a synthetic capture in dark mode](docs/images/desktop.png#gh-dark-mode-only)](docs/desktop.md)
+<picture>
+  <source srcset="docs/images/desktop.png" media="(prefers-color-scheme: dark)">
+  <img src="docs/images/desktop-light.png" alt="BedrockDebugProxy desktop dashboard with a synthetic capture" loading="eager">
+</picture>
 
 *The dashboard shows a synthetic capture. Open Packet viewer to inspect captured events.*
 
