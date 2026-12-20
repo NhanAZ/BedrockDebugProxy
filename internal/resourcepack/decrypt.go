@@ -236,7 +236,7 @@ func DecryptArchive(ctx context.Context, source io.ReaderAt, archiveSize int64, 
 	}
 
 	writer := zip.NewWriter(destination)
-	if err := writer.SetComment("BedrockDebugProxy decrypted resource pack"); err != nil {
+	if err := writer.SetComment("Bedrock Engineering Suite decrypted resource pack"); err != nil {
 		_ = writer.Close()
 		return Result{}, fmt.Errorf("set decrypted archive comment: %w", err)
 	}

@@ -35,7 +35,7 @@ Commit the revision, ensure the working tree is clean, run the quality gate, and
 ```powershell
 .\tools\quality.ps1
 .\tools\build.ps1 -Version dev
-.\bin\bedrock-debug-proxy.exe version
+.\bin\bedrock-engineering-suite.exe version
 ```
 
 `tools/build.ps1` refuses a dirty tree. Do not use an unstamped `go build` binary for validation evidence because its capture cannot prove which revision was tested.
@@ -45,13 +45,13 @@ Commit the revision, ensure the working tree is clean, run the quality gate, and
 For a development pull request, run the stamped binary in packs-only mode and generate the sanitized, scoped report with project tooling. There is no local listener, so no Minecraft client connection is needed.
 
 ```powershell
-.\bin\bedrock-debug-proxy.exe `
+.\bin\bedrock-engineering-suite.exe `
     run `
     --upstream "experience:The Hive" `
     --auth device `
     --packs-only
 .\tools\create-validation-report.ps1 `
-    -Binary .\bin\bedrock-debug-proxy.exe `
+    -Binary .\bin\bedrock-engineering-suite.exe `
     -Capture .\captures\<SESSION> `
     -Server "The Hive" `
     -Result incomplete `
@@ -111,7 +111,7 @@ After generating all six reports for one runtime revision, run
 Use the stamped Go network client with device authentication and `--decrypt-resource-packs`. It completes the initial login, offered packs, and spawn before reading the scenario. For release validation, provide just `quit`. Follow server-initiated Transfers needed to finish joining the selected Experience. Do not select lobby forms or items. Use a single approved account session at a time.
 
 ```powershell
-.\bin\bedrock-debug-proxy.exe golem network `
+.\bin\bedrock-engineering-suite.exe golem network `
     --server "experience:The Hive" `
     --auth device `
     --capture .local\validation\the-hive `

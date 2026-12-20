@@ -21,7 +21,7 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
 
-const saveName = "BedrockDebugProxy snapshot"
+const saveName = "Bedrock Engineering Suite snapshot"
 
 type saveReport struct {
 	CorrectedCounts   int            `json:"corrected_stack_counts"`
@@ -341,7 +341,7 @@ func (b *saveBuilder) archive(out io.Writer, dir string) error {
 	if err := put("levelname.txt", []byte(saveName)); err != nil {
 		return err
 	}
-	if err := put("bedrock-debug-proxy.json", report); err != nil {
+	if err := put("bedrock-engineering-suite.json", report); err != nil {
 		return err
 	}
 	for _, entry := range files {
@@ -405,6 +405,6 @@ func (w *World) WriteMCWorld(out, diagnostics io.Writer) (err error) {
 	if r.CustomBlocks > 0 {
 		_, _ = fmt.Fprintln(diagnostics, "Custom blocks require matching packs. No packs are included in this export.")
 	}
-	_, _ = fmt.Fprintf(diagnostics, "Generated a private snapshot. Columns %d, entities %d, unplaced entities %d, block entities %d, primary cells filled with air %d, missing biome sections filled with ID zero %d, unplaced block entities %d. See bedrock-debug-proxy.json for details.\n", r.Columns, r.Entities, r.SkippedEntities, r.Actors, r.AirCells, r.MissingBiomes, r.SkippedActors)
+	_, _ = fmt.Fprintf(diagnostics, "Generated a private snapshot. Columns %d, entities %d, unplaced entities %d, block entities %d, primary cells filled with air %d, missing biome sections filled with ID zero %d, unplaced block entities %d. See bedrock-engineering-suite.json for details.\n", r.Columns, r.Entities, r.SkippedEntities, r.Actors, r.AirCells, r.MissingBiomes, r.SkippedActors)
 	return nil
 }

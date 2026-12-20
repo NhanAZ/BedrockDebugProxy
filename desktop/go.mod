@@ -1,11 +1,11 @@
-module github.com/NhanAZ/BedrockDebugProxy/desktop
+module github.com/NhanAZ/BedrockEngineeringSuite/desktop
 
 go 1.26.0
 
 toolchain go1.27.5
 
 require (
-	github.com/NhanAZ/BedrockDebugProxy v0.0.0
+	github.com/NhanAZ/BedrockEngineeringSuite v0.0.0
 	github.com/sandertv/gophertunnel v1.61.0
 	github.com/wailsapp/wails/v2 v2.17.2
 	golang.org/x/sys v0.50.0
@@ -74,7 +74,7 @@ require (
 	golang.org/x/time v0.15.0 // indirect
 )
 
-replace github.com/NhanAZ/BedrockDebugProxy => ..
+replace github.com/NhanAZ/BedrockEngineeringSuite => ..
 
 replace github.com/sandertv/gophertunnel => ../third_party/gophertunnel
 

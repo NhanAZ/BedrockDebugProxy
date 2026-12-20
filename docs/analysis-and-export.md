@@ -30,7 +30,7 @@ The logger roles and terminal values are adapted from [PocketMine-MP MainLogger.
 
 ## Analysis contract
 
-`bedrock-debug-proxy analyze CAPTURE_DIRECTORY` verifies the capture and then emits one deterministic JSON object. The summary contains generator build identity, configured and negotiated protocol values, session milestones, capture status and completeness, manifest and observed counts, sorted event dimensions, packet combinations, content-addressed artifact totals, resource-pack metadata, grouped errors, and every verifier issue.
+`bedrock-engineering-suite analyze CAPTURE_DIRECTORY` verifies the capture and then emits one deterministic JSON object. The summary contains generator build identity, configured and negotiated protocol values, session milestones, capture status and completeness, manifest and observed counts, sorted event dimensions, packet combinations, content-addressed artifact totals, resource-pack metadata, grouped errors, and every verifier issue.
 
 The session section reports whether the upstream connected, protocol negotiation completed, spawn completed, and the session closed. It also counts connection and GameData snapshots, raw packet and transport observations, decoded and unknown packets, decode errors, structured-view errors, and all error events. These fields support revision-matched live validation without requiring a report generator to copy sensitive event payloads.
 
@@ -44,20 +44,20 @@ The command exits with status 1 after writing the summary if verification found 
 
 ## Human explanation
 
-`bedrock-debug-proxy explain CAPTURE_DIRECTORY` derives Markdown from the same typed summary. Captured text is flattened and escaped from inline code delimiters before rendering. The explanation reports verifier results, manifest limitations, traffic dimensions, resource packs, grouped errors, and the boundary between local integrity and real client or server interoperability.
+`bedrock-engineering-suite explain CAPTURE_DIRECTORY` derives Markdown from the same typed summary. Captured text is flattened and escaped from inline code delimiters before rendering. The explanation reports verifier results, manifest limitations, traffic dimensions, resource packs, grouped errors, and the boundary between local integrity and real client or server interoperability.
 
 The explanation is evidence navigation, not a protocol verdict. A valid capture can still show implementation-specific ordering, omitted optional packets, or behavior that requires comparison with the named server software and protocol version.
 
 ## Offline import
 
-`bedrock-debug-proxy import (proxypass|pcap2) INPUT NEW_DIRECTORY` converts a local, finished file to a new private v1 session. Choose one format explicitly. The destination must not exist and its parent must exist. Keep the input unchanged. No login, network traffic, remote retrieval, replay or pack extraction occurs. The viewer marks the session **Imported**. Verification checks local integrity. It cannot authenticate the source or establish gameplay completeness.
+`bedrock-engineering-suite import (proxypass|pcap2) INPUT NEW_DIRECTORY` converts a local, finished file to a new private v1 session. Choose one format explicitly. The destination must not exist and its parent must exist. Keep the input unchanged. No login, network traffic, remote retrieval, replay or pack extraction occurs. The viewer marks the session **Imported**. Verification checks local integrity. It cannot authenticate the source or establish gameplay completeness.
 
 ```powershell
-bedrock-debug-proxy import proxypass input.jsonl .\captures\observations
-bedrock-debug-proxy inspect --field '/observation/correlation=12' .\captures\observations
-bedrock-debug-proxy inspect --stage RECEIVED --field '/blocked=true' .\captures\observations
-bedrock-debug-proxy import pcap2 input.pcap2 .\captures\btcp
-bedrock-debug-proxy inspect --kind packet.raw --format stats .\captures\btcp
+bedrock-engineering-suite import proxypass input.jsonl .\captures\observations
+bedrock-engineering-suite inspect --field '/observation/correlation=12' .\captures\observations
+bedrock-engineering-suite inspect --stage RECEIVED --field '/blocked=true' .\captures\observations
+bedrock-engineering-suite import pcap2 input.pcap2 .\captures\btcp
+bedrock-engineering-suite inspect --kind packet.raw --format stats .\captures\btcp
 ```
 
 The importer validates framing before creating output. The capture ID combines the format and input SHA-256. Sequence 1 is an `import.source` event referencing the complete private source. Keep this session, byte previews and portable exports private. They can contain personal identifiers, keys, chat, login data and third-party content. Export prints a warning and reports `contains_imported_source`. The source and derived packet bodies both use disk space. The importer checks the copy against the preflight digest and verifies the completed session. The original file stays unchanged.
@@ -74,7 +74,7 @@ The input file and combined expanded packets each have a 16 GiB limit. The packe
 `inspect` streams event objects as JSON Lines by default. All filters apply together in capture order. Use `help inspect` for the full list.
 
 ```powershell
-bedrock-debug-proxy inspect --kind packet.decode_error --direction server_to_client --from-sequence 100 --limit 20 C:\path\to\capture
+bedrock-engineering-suite inspect --kind packet.decode_error --direction server_to_client --from-sequence 100 --limit 20 C:\path\to\capture
 ```
 
 | Selection | Semantics |
@@ -98,8 +98,8 @@ The command verifies the complete capture before streaming, even with a limit. M
 Use the same expression with `inspect --display-filter` and the viewer's **Exact filters > Display filter**. The viewer checks the expression before applying it to the event list, traffic totals and chart navigation. It leaves the current result in place on invalid input. Expressions may contain sensitive names or connection IDs. Keep query URLs and shell history private.
 
 ```powershell
-bedrock-debug-proxy inspect --display-filter 'failed or (received and frame.len >= 1024 and id != 0x09)' --format summary "<CAPTURE>"
-bedrock-debug-proxy inspect --display-filter 'name contains "Move" and not (hop == 2 or sent)' --format stats "<CAPTURE>"
+bedrock-engineering-suite inspect --display-filter 'failed or (received and frame.len >= 1024 and id != 0x09)' --format summary "<CAPTURE>"
+bedrock-engineering-suite inspect --display-filter 'name contains "Move" and not (hop == 2 or sent)' --format stats "<CAPTURE>"
 ```
 
 Use parentheses to group terms. Precedence from highest to lowest is `not` (`!`), `and` (`&&`), then `or` (`||`). The parser accepts at most 4096 UTF-8 bytes and 256 tokens. A comparison uses a field on the left and a literal on the right.
@@ -115,10 +115,10 @@ Predicates operate on one event. No blob means `frame.len` is unavailable. No pa
 ### Selected views
 
 ```powershell
-bedrock-debug-proxy inspect --kind packet.raw --packet-id 0x09 --min-bytes 16 --format summary "<CAPTURE>"
-bedrock-debug-proxy inspect --kind packet.decoded --field '/dimension=0' --format text "<CAPTURE>"
-bedrock-debug-proxy inspect --kind packet.raw --contains-hex 68656c6c6f --format csv "<CAPTURE>"
-bedrock-debug-proxy inspect --kind transport.payload --channel upstream --interval 1s --format stats "<CAPTURE>"
+bedrock-engineering-suite inspect --kind packet.raw --packet-id 0x09 --min-bytes 16 --format summary "<CAPTURE>"
+bedrock-engineering-suite inspect --kind packet.decoded --field '/dimension=0' --format text "<CAPTURE>"
+bedrock-engineering-suite inspect --kind packet.raw --contains-hex 68656c6c6f --format csv "<CAPTURE>"
+bedrock-engineering-suite inspect --kind transport.payload --channel upstream --interval 1s --format stats "<CAPTURE>"
 ```
 
 `--format summary` emits metadata JSON Lines including packet fields, blob length and digest when present. `text` groups metadata under each event in the terminal. On narrow screens, the header and metadata wrap between fields. Empty header fields do not leave stray separators. When redirected, it writes one compact line per event. `csv` writes metadata with a header and prefixes potential spreadsheet formulas or control-bearing cells with an apostrophe. These views omit event data, endpoint objects and error messages. They remain private. Full JSON Lines may include content keys. Shell history can also reveal search terms.
@@ -132,7 +132,7 @@ The `frames` and `world` formats write diagnostics to stderr if no observations 
 ### Observed block layers
 
 ```powershell
-bedrock-debug-proxy inspect --format world --channel upstream --to-sequence 20000 "<CAPTURE>"
+bedrock-engineering-suite inspect --format world --channel upstream --to-sequence 20000 "<CAPTURE>"
 ```
 
 Use a verified, finalized native proxy or Golem capture for protocol 2259. This offline view selects server-to-client raw AddPlayer, MovePlayer, SetActorLink, SetPassengerOfBlock, MobEffect, InventoryTransaction, ItemStackResponse, ItemRegistry, ContainerRegistryCleanup, ContainerOpen, ContainerClose, InventoryContent, InventorySlot, AddActor, AddItemActor, TakeItemActor, MobEquipment, MobArmourEquipment, UpdateAttributes, MoveActorAbsolute, MoveActorDelta, SetActorData, SetActorMotion, RemoveActor, BlockActorData, LevelChunk, SubChunk, ClientCacheMissResponse, ChangeDimension, UpdateBlock, UpdateBlockSynced and UpdateSubChunkBlocks events plus raw and decoded StartGame. Raw StartGame supplies a supplemental reference for custom blocks and does not count as a second world observation. Other filters and the limit apply to those observations. Select a prefix to keep the dimension and base data. Filtering to raw events alone loses the StartGame dimension. A dimensionless update without a selected StartGame or ChangeDimension for its flow produces an issue.
@@ -154,7 +154,7 @@ Limits are eight layers per decoded section and 8 MiB per body. Selection fails 
 ```powershell
 $module = go mod download -json github.com/df-mc/dragonfly@v0.11.7-0.20261210211247-9e625a7cfffd | ConvertFrom-Json
 $palette = Join-Path $module.Dir "server/world/block_states.nbt"
-bedrock-debug-proxy inspect --format world --channel upstream --block-palette $palette "<CAPTURE>"
+bedrock-engineering-suite inspect --format world --channel upstream --block-palette $palette "<CAPTURE>"
 ```
 
 This example obtains the [reviewed external palette](research/world-save.md) for standard 1.26.70. The CLI itself reads a local file only. Select a palette matching the captured server. The file contains consecutive unnamed network little-endian NBT compounds with name, states and version. Maximum size is 16 MiB, 65536 entries, 128 properties and 16 KiB of disk NBT per state. Keep the matching decoded StartGame in the selection. Its hash flag selects canonical network hashes or stable FNV-1 name ordering. For custom blocks keep raw StartGame too, or supply a combined palette as described below.
@@ -203,18 +203,18 @@ A mismatch prevents indexed resolution and stops save generation. Definitions ar
 Use the palette from [Block states and block entities](#block-states-and-block-entities). First inspect the JSON Lines view and its issues. In PowerShell 7.4 or later use binary redirection to a **new private path outside the capture**. Shell redirection can truncate an existing file even if export fails.
 
 ```powershell
-bedrock-debug-proxy inspect --format mcworld --channel upstream --hop 1 --block-palette $palette "<CAPTURE>" > observed.mcworld
+bedrock-engineering-suite inspect --format mcworld --channel upstream --hop 1 --block-palette $palette "<CAPTURE>" > observed.mcworld
 if ($LASTEXITCODE -ne 0) { throw "World export failed" }
 ```
 
-Open the resulting `.mcworld` with Minecraft Bedrock to import it as a separate world. The archive contains level.dat, levelname.txt, a Bedrock LevelDB directory and bedrock-debug-proxy.json. The last file and stderr identify gaps. ZIP bytes go to stdout. All input is local. A new private temporary database is removed after use. No world or profile is installed by this command.
+Open the resulting `.mcworld` with Minecraft Bedrock to import it as a separate world. The archive contains level.dat, levelname.txt, a Bedrock LevelDB directory and bedrock-engineering-suite.json. The last file and stderr identify gaps. ZIP bytes go to stdout. All input is local. A new private temporary database is removed after use. No world or profile is installed by this command.
 
 Select a verified finalized native protocol 2259 session. Keep decoded StartGame and one flow per source. The result needs an observed Overworld column. Use connection, channel, hop and an optional upper sequence bound to isolate the observations. A missing palette or air state, unbound custom registry, unsupported dimension, layer above one, ambiguous mode or unresolved retained ID stops export.
 
 Supply up to 32 capture directories in observation order to compose one world. Every selection uses the same flags, with filters and limits applied separately to each source.
 
 ```powershell
-bedrock-debug-proxy inspect --format mcworld --channel upstream --block-palette $palette "<FIRST_CAPTURE>" "<SECOND_CAPTURE>" > merged.mcworld
+bedrock-engineering-suite inspect --format mcworld --channel upstream --block-palette $palette "<FIRST_CAPTURE>" "<SECOND_CAPTURE>" > merged.mcworld
 if ($LASTEXITCODE -ne 0) { throw "World merge failed" }
 ```
 
@@ -237,7 +237,7 @@ The archive contains no player profiles, behavior packs, scripts or original see
 `inspect --format maps` reads a finalized, verified native proxy or Golem capture at the current protocol (2259). It selects server-to-client `packet.raw` ClientBoundMapItemData bodies before applying the other filters and limit. It never requests maps or writes to the capture. A filtered report describes only the selected updates. Use an upper sequence bound to see state at a point in time. Imported sessions lack the required native protocol evidence.
 
 ```powershell
-$report = bedrock-debug-proxy inspect --format maps --channel upstream --to-sequence 20000 "<CAPTURE>" | ConvertFrom-Json
+$report = bedrock-engineering-suite inspect --format maps --channel upstream --to-sequence 20000 "<CAPTURE>" | ConvertFrom-Json
 $report.tiles | Select-Object map_id, dimension, connection_id, observed_pixels
 $report.rejected
 ```
@@ -259,8 +259,8 @@ if ($report.tiles.Count -gt 0) {
 ### Wire fields
 
 ```powershell
-bedrock-debug-proxy inspect --format fields --sequence 15 "<CAPTURE>"
-bedrock-debug-proxy inspect --format fields --kind transport.datagram "<CAPTURE>"
+bedrock-engineering-suite inspect --format fields --sequence 15 "<CAPTURE>"
+bedrock-engineering-suite inspect --format fields --kind transport.datagram "<CAPTURE>"
 ```
 
 On a finalized verified capture, this format selects only `packet.raw` and `transport.datagram` and emits JSON Lines with sequence, SHA-256, size, spans, linked byte count and any issue. A span covers `[offset, offset + length)` in the original blob. Offsets are zero-based. A string or byte array includes its length prefix and displays its content size. Integer values are decimal strings. Missing bytes, bodies above 4 MiB and unsupported packets produce diagnostic rows. A decode failure keeps the successfully read prefix. The limit is 256 spans per observation. For nested fields the tracer retains up to 256 pending reads and visits up to 1024 values through eight levels. The `limited` flag signals when any of these bounds affected the trace. Unlinked bytes are the size minus linked_bytes.
@@ -274,14 +274,14 @@ The native protocol 2259 adapter traces direct and nested fields on selected log
 Filter by `/class` for `data`, `ack`, `nack`, `empty`, `unknown` or `unconnected_or_unknown`. The [capture boundary](capture-format.md#raknet-socket-observations) explains the difference between attempted writes and delivery. The Upper PDU export uses generic data without fabricated network headers.
 
 ```powershell
-bedrock-debug-proxy inspect --kind transport.datagram --field '/class="nack"' "<CAPTURE>"
-bedrock-debug-proxy inspect --kind transport.datagram --channel upstream --format pcapng "<CAPTURE>" > raknet.pcapng
+bedrock-engineering-suite inspect --kind transport.datagram --field '/class="nack"' "<CAPTURE>"
+bedrock-engineering-suite inspect --kind transport.datagram --channel upstream --format pcapng "<CAPTURE>" > raknet.pcapng
 ```
 
 ### RakNet message reassembly
 
 ```powershell
-bedrock-debug-proxy inspect --format frames --channel upstream "<CAPTURE>"
+bedrock-engineering-suite inspect --format frames --channel upstream "<CAPTURE>"
 ```
 
 Select a verified, finalized capture made with `--raknet-datagrams`. The command applies filters and the event limit to datagrams before grouping. Keep the output private. It can include sensitive session data. The first JSON line is `frames.summary`. Check its `issues` even on success. The datagram count includes ACK, NACK and unconnected traffic. Only data datagrams contribute messages. A malformed frame, a possible short buffer, a socket error, a byte count mismatch or a datagram exceeding 256 wire spans excludes that datagram with an issue. Inspect original bytes with `--format fields` and `--format raw`.
@@ -295,8 +295,8 @@ The [grouping rules](research/wire-fields.md#ordered-message-reconstruction) can
 Use a binary-safe redirect such as PowerShell 7.4 or later. Choose a fresh private destination outside the capture. Shell redirection can overwrite an existing file. Never redirect into the capture directory.
 
 ```powershell
-bedrock-debug-proxy inspect --sequence 42 --format raw "<CAPTURE>" > observation.bin
-bedrock-debug-proxy inspect --kind packet.raw --channel upstream --format pcapng "<CAPTURE>" > upstream.pcapng
+bedrock-engineering-suite inspect --sequence 42 --format raw "<CAPTURE>" > observation.bin
+bedrock-engineering-suite inspect --kind packet.raw --channel upstream --format pcapng "<CAPTURE>" > upstream.pcapng
 tshark -r upstream.pcapng -T fields -e frame.time_epoch -e frame.comment -e data.data
 ```
 
@@ -306,9 +306,9 @@ PCAPNG uses Wireshark Upper PDU link type 252 and the data dissector. Each frame
 
 ## Local capture viewer
 
-`bedrock-debug-proxy view CAPTURE_DIRECTORY` verifies and indexes a finalized capture, starts a temporary HTTP server on an automatically selected IPv4 loopback port, and opens the default browser. Use `--no-open` to print the URL without starting a browser.
+`bedrock-engineering-suite view CAPTURE_DIRECTORY` verifies and indexes a finalized capture, starts a temporary HTTP server on an automatically selected IPv4 loopback port, and opens the default browser. Use `--no-open` to print the URL without starting a browser.
 
-Use `bedrock-debug-proxy view --live CAPTURE_DIRECTORY` to follow a session recorded by the proxy, `golem network --capture` or MCP network mode. For the proxy, `run --web-viewer` starts the live viewer and opens the browser automatically. The page refreshes once per second while the manifest is open. "Follow live" keeps the newest matching page visible, selects the newest matching event, and scrolls that row into view. It can be disabled to inspect earlier pages or events.
+Use `bedrock-engineering-suite view --live CAPTURE_DIRECTORY` to follow a session recorded by the proxy, `golem network --capture` or MCP network mode. For the proxy, `run --web-viewer` starts the live viewer and opens the browser automatically. The page refreshes once per second while the manifest is open. "Follow live" keeps the newest matching page visible, selects the newest matching event, and scrolls that row into view. It can be disabled to inspect earlier pages or events.
 
 Open **Session** to check integrity and completeness separately. A verified capture can still be incomplete. Read its limitations and check the dropped, truncated, decode error and write error counts. During verification the viewer shows progress and announces the status change when verification succeeds. If verification fails, **Inspect issues** opens the full list. Escape returns to the button that opened the panel.
 
@@ -353,8 +353,8 @@ Use the bookmark button beside an event number. Up to 512 marks survive browsing
 **Download marked JSONL** includes all marks, even those hidden by filters. It copies the exact event lines in capture order, preserving unknown fields and large integers. Blob references still point into the original capture. This private selection may contain keys and personal data. It is not a standalone capture. For larger selections or other output formats, choose **Copy inspect argument** and use it in a command such as the following.
 
 ```powershell
-bedrock-debug-proxy inspect --sequences 2,106 --format csv "<CAPTURE>"
-bedrock-debug-proxy inspect --exclude-ids 0,9,0x13 --exclude-connection c2 --format stats "<CAPTURE>"
+bedrock-engineering-suite inspect --sequences 2,106 --format csv "<CAPTURE>"
+bedrock-engineering-suite inspect --exclude-ids 0,9,0x13 --exclude-connection c2 --format stats "<CAPTURE>"
 ```
 
 With exactly two marks, **Compare marked events** displays changes under `event.data` as JSON Pointer paths. Objects compare in sorted key order. Arrays compare by position. New or removed subtrees appear as a single change. Missing values differ from null. Numeric tokens retain exact spelling. Values over 256 encoded bytes are visibly abbreviated. Traversal stops with a notice at depth over 96, paths over 1024 bytes or more than 128 differences. This compares captured structured values and does not infer which bytes encoded a field.
@@ -378,12 +378,12 @@ The loopback-only `api/traffic` request reads immutable index metadata and uses 
 `export` accepts a finalized capture (`closed` or `failed`) with no verifier issues. It refuses an `open` manifest. Choose a new private file outside the source directory.
 
 ```powershell
-bedrock-debug-proxy export "<CAPTURE>" .\session.bdpcap
+bedrock-engineering-suite export "<CAPTURE>" .\session.bdpcap
 ```
 
 The result is a deterministic, uncompressed ZIP. Standard output reports the absolute path, SHA-256, byte length, entry count and `contains_decrypted_resource_packs` as JSON. For imported captures it also reports `contains_imported_source`. Review warnings on stderr. The archive can contain private source files, credentials and third-party assets.
 
-To reopen a trusted `.bdpcap`, extract it with a ZIP reader into a new private directory. Run `bedrock-debug-proxy verify` on the directory containing `manifest.json` before opening it with `view`. The `import` command converts foreign packet formats only.
+To reopen a trusted `.bdpcap`, extract it with a ZIP reader into a new private directory. Run `bedrock-engineering-suite verify` on the directory containing `manifest.json` before opening it with `view`. The `import` command converts foreign packet formats only.
 
 Automatic `artifacts/` folders are disposable convenience views and are not included in `.bdpcap`. Their source events and blobs remain part of the canonical export.
 

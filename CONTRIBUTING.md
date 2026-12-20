@@ -35,7 +35,7 @@ This file is the shortest path from a local change to a merge-ready pull request
 
    ```powershell
    .\tools\build.ps1 -Version pr
-   .\bin\bedrock-debug-proxy.exe version
+   .\bin\bedrock-engineering-suite.exe version
    ```
 
    Follow the packs-only capture and report steps in [`docs/validation.md`](docs/validation.md). Its report is expected to say `incomplete` because it does not spawn a player. Upload the sanitized report as a pull request artifact or provide it through the review system without adding it to the candidate commit. Keep the raw capture local.

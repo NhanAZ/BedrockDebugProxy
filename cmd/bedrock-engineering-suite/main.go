@@ -17,18 +17,18 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/analysis"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/artifacts"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/authcache"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/buildinfo"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capturearchive"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/captureimport"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/experience"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/proxy"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/viewer"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/analysis"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/artifacts"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/authcache"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrock"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/buildinfo"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capturearchive"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/captureimport"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/experience"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/proxy"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/terminal"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/viewer"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"golang.org/x/oauth2"
 )
@@ -79,7 +79,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "export":
 		return runExport(args[1:], stdout, stderr)
 	case "version":
-		_, _ = fmt.Fprintf(stdout, "bedrock-debug-proxy %s", buildinfo.Version)
+		_, _ = fmt.Fprintf(stdout, "bedrock-engineering-suite %s", buildinfo.Version)
 		if buildinfo.Commit != "" {
 			_, _ = fmt.Fprintf(stdout, " (%s)", buildinfo.Commit)
 		}
@@ -310,7 +310,7 @@ func runAccounts(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	if len(accounts) == 0 {
-		terminal.Log(stdout, "INFO", "No accounts configured. Run bedrock-debug-proxy login.")
+		terminal.Log(stdout, "INFO", "No accounts configured. Run bedrock-engineering-suite login.")
 		return 0
 	}
 	console := terminal.New(stdout)
@@ -562,7 +562,7 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 		captureValues["listen_address"] = *listen
 	}
 	recorder, err := capture.New(exactCapturePath, capture.Options{
-		GeneratorName: "bedrock-debug-proxy",
+		GeneratorName: "bedrock-engineering-suite",
 		Version:       buildinfo.Version,
 		Commit:        buildinfo.Commit,
 		SyncEachEvent: *syncEachEvent,
@@ -732,7 +732,7 @@ func runVerify(args []string, stdout, stderr io.Writer) int {
 		return code
 	}
 	if flags.NArg() != 1 {
-		terminal.New(stderr).Usage("bedrock-debug-proxy verify CAPTURE_DIRECTORY")
+		terminal.New(stderr).Usage("bedrock-engineering-suite verify CAPTURE_DIRECTORY")
 		return 2
 	}
 	result, err := capture.VerifyWithProgress(flags.Arg(0), func(progress capture.VerificationProgress) {
@@ -806,7 +806,7 @@ func runView(args []string, stdout, stderr io.Writer) int {
 		return code
 	}
 	if flags.NArg() != 1 {
-		terminal.New(stderr).Usage("bedrock-debug-proxy view [--live] [--no-open] CAPTURE_DIRECTORY")
+		terminal.New(stderr).Usage("bedrock-engineering-suite view [--live] [--no-open] CAPTURE_DIRECTORY")
 		return 2
 	}
 	var captureViewer *viewer.Viewer
@@ -859,7 +859,7 @@ func runView(args []string, stdout, stderr io.Writer) int {
 
 func runAnalyze(args []string, stdout, stderr io.Writer) int {
 	if len(args) != 1 {
-		terminal.New(stderr).Usage("bedrock-debug-proxy analyze CAPTURE_DIRECTORY")
+		terminal.New(stderr).Usage("bedrock-engineering-suite analyze CAPTURE_DIRECTORY")
 		return 2
 	}
 	summary, err := analysis.Analyze(args[0])
@@ -879,7 +879,7 @@ func runAnalyze(args []string, stdout, stderr io.Writer) int {
 
 func runExplain(args []string, stdout, stderr io.Writer) int {
 	if len(args) != 1 {
-		terminal.New(stderr).Usage("bedrock-debug-proxy explain CAPTURE_DIRECTORY")
+		terminal.New(stderr).Usage("bedrock-engineering-suite explain CAPTURE_DIRECTORY")
 		return 2
 	}
 	summary, err := analysis.Analyze(args[0])
@@ -919,7 +919,7 @@ func runImport(args []string, stdout, stderr io.Writer) int {
 
 func runExport(args []string, stdout, stderr io.Writer) int {
 	if len(args) != 2 {
-		terminal.New(stderr).Usage("bedrock-debug-proxy export CAPTURE_DIRECTORY OUTPUT.bdpcap")
+		terminal.New(stderr).Usage("bedrock-engineering-suite export CAPTURE_DIRECTORY OUTPUT.bdpcap")
 		return 2
 	}
 	result, err := capturearchive.Export(args[0], args[1])
@@ -931,7 +931,7 @@ func runExport(args []string, stdout, stderr io.Writer) int {
 		terminal.Log(stderr, "WARN", "This export includes the entire imported file, which may contain private identifiers, keys and third-party assets.")
 	}
 	if result.ContainsDecryptedResourcePacks {
-		terminal.Log(stderr, "WARN", "This local export contains decrypted resource-pack assets and keys whose ownership and redistribution rights are not granted by the BedrockDebugProxy license.")
+		terminal.Log(stderr, "WARN", "This local export contains decrypted resource-pack assets and keys whose ownership and redistribution rights are not granted by the Bedrock Engineering Suite license.")
 	}
 	if err := writeJSON(stdout, result); err != nil {
 		terminal.Log(stderr, "ERROR", "Write export result - %v", err)

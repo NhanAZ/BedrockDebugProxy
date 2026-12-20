@@ -79,7 +79,7 @@ func TestMCWorldRoundTrip(t *testing.T) {
 				t.Fatal(m)
 			}
 			meta = true
-		case "bedrock-debug-proxy.json":
+		case "bedrock-engineering-suite.json":
 			var report saveReport
 			if err := json.Unmarshal(p, &report); err != nil || report.Columns != 3 || report.AirCells != 48*4096-3 || report.MissingBiomes != 48 {
 				t.Fatal(report, err)

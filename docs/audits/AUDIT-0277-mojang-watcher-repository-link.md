@@ -9,7 +9,7 @@ Generate a valid protocol-update guide link in issues created by the scheduled w
 
 ## Root cause
 
-The watcher built the issue body before resolving `GITHUB_REPOSITORY`. Workflow run [45215096393](https://github.com/NhanAZ/BedrockDebugProxy/actions/runs/45215096393) created issue [#12](https://github.com/NhanAZ/BedrockDebugProxy/issues/12) with a link missing the owner and repository path.
+The watcher built the issue body before resolving `GITHUB_REPOSITORY`. Workflow run [45215096393](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/45215096393) created issue [#12](https://github.com/NhanAZ/BedrockEngineeringSuite/issues/12) with a link missing the owner and repository path.
 
 ## Scope
 

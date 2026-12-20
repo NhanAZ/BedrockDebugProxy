@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/analysis"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/analysis"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 )
 
 const maxTrafficBuckets = 48

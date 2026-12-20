@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 

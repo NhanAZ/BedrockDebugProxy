@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 )
 
 func TestExportProducesDeterministicVerifiedArchive(t *testing.T) {

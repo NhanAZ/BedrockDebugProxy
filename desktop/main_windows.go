@@ -12,9 +12,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/authcache"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/viewer"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/appdata"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/authcache"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/viewer"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -40,11 +41,11 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	root, err := os.UserConfigDir()
+	root, err := appdata.Path()
 	if err != nil {
 		panic(err)
 	}
-	app := &Desktop{dir: filepath.Dir(exe), library: filepath.Join(root, "BedrockDebugProxy", "captures")}
+	app := &Desktop{dir: filepath.Dir(exe), library: filepath.Join(root, "captures")}
 	if len(os.Args) == 3 && os.Args[1] == "--library" {
 		if path, e := filepath.Abs(os.Args[2]); e == nil {
 			app.library = path
@@ -55,9 +56,9 @@ func main() {
 		panic(err)
 	}
 	err = wails.Run(&options.App{
-		Title: "BedrockDebugProxy", Frameless: true, Width: 1240, Height: 760, MinWidth: 840, MinHeight: 610,
+		Title: "Bedrock Engineering Suite", Frameless: true, Width: 1240, Height: 760, MinWidth: 840, MinHeight: 610,
 		BackgroundColour: options.NewRGB(18, 18, 18),
-		Windows:          &windows.Options{Theme: windows.Dark, WebviewUserDataPath: filepath.Join(root, "BedrockDebugProxy", "WebView")},
+		Windows:          &windows.Options{Theme: windows.Dark, WebviewUserDataPath: filepath.Join(root, "WebView")},
 		AssetServer:      &assetserver.Options{Assets: files, Handler: http.HandlerFunc(app.api)},
 		OnStartup:        func(ctx context.Context) { app.ctx = ctx },
 		OnBeforeClose:    app.beforeClose, Bind: []interface{}{app},
@@ -75,7 +76,7 @@ func (d *Desktop) beforeClose(ctx context.Context) bool {
 	}
 	d.mu.Unlock()
 	if busy {
-		_, _ = runtime.MessageDialog(ctx, runtime.MessageDialogOptions{Type: runtime.InfoDialog, Title: "Task in progress", Message: "Stop the active task or wait for it to finish before closing BedrockDebugProxy."})
+		_, _ = runtime.MessageDialog(ctx, runtime.MessageDialogOptions{Type: runtime.InfoDialog, Title: "Task in progress", Message: "Stop the active task or wait for it to finish before closing Bedrock Engineering Suite."})
 	}
 	return busy
 }

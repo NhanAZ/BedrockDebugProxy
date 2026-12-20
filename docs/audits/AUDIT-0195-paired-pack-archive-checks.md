@@ -19,7 +19,7 @@ Record the exact BedrockDebugProxy and BedrockPackArchive commit pair and verify
 - BedrockDebugProxy runtime commit: `bb0875e97fa60b7d249d53e8b1cffc61c372cc28`.
 - BedrockPackArchive compatibility-test commit: `95c919474fb2dfa9549527a2c5f6389fdc8f165f`.
 - Both commits were pushed to their existing `main` branches. The BedrockPackArchive repository remains private.
-- BedrockDebugProxy GitHub Actions run [36143436642](https://github.com/NhanAZ/BedrockDebugProxy/actions/runs/36143436642) completed successfully. The Linux Quality gate, including race detection, and Windows compatibility tests and build both passed for the runtime commit.
+- BedrockDebugProxy GitHub Actions run [36143436642](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/36143436642) completed successfully. The Linux Quality gate, including race detection, and Windows compatibility tests and build both passed for the runtime commit.
 - BedrockPackArchive has no configured GitHub Actions workflows. Its synthetic integration test, `go vet`, and build passed locally before its push.
 
 ## Validation

@@ -2,7 +2,7 @@
 
 - Commit subject: `Fix nested go-jose dependency security alert`
 - Change type: dependency security remediation
-- Security alert: [Dependabot alert #18](https://github.com/NhanAZ/BedrockDebugProxy/security/dependabot/18)
+- Security alert: [Dependabot alert #18](https://github.com/NhanAZ/BedrockEngineeringSuite/security/dependabot/18)
 - Advisory: [GHSA-mgcc-cww5-fp2q](https://github.com/go-jose/go-jose/security/advisories/GHSA-mgcc-cww5-fp2q)
 - CVE: `CVE-2026-116587`
 

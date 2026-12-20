@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 )
 
 func TestDocumentStyleNonce(t *testing.T) {
@@ -100,10 +100,10 @@ func TestViewerServesFilteredEventsAndBlobPreview(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = response.Body.Close()
-	if response.StatusCode != http.StatusOK || !strings.Contains(string(index), "BedrockDebugProxy") {
+	if response.StatusCode != http.StatusOK || !strings.Contains(string(index), "Bedrock Engineering Suite") {
 		t.Fatalf("index status = %d, body = %s", response.StatusCode, index)
 	}
-	for _, marker := range []string{`href="./assets/app.css"`, `src="./assets/app.js"`, `href="assets/favicon-32x32.png"`, `href="assets/favicon.ico"`, `href="assets/apple-touch-icon.png"`, `href="assets/site.webmanifest"`, `<meta name="theme-color" content="#09090b"`, `<div id="root"></div>`, "BedrockDebugProxy"} {
+	for _, marker := range []string{`href="./assets/app.css"`, `src="./assets/app.js"`, `href="assets/favicon-32x32.png"`, `href="assets/favicon.ico"`, `href="assets/apple-touch-icon.png"`, `href="assets/site.webmanifest"`, `<meta name="theme-color" content="#09090b"`, `<div id="root"></div>`, "Bedrock Engineering Suite"} {
 		if !strings.Contains(string(index), marker) {
 			t.Fatalf("index is missing viewer marker %q", marker)
 		}
@@ -202,7 +202,7 @@ func TestViewerServesEmbeddedFontAssets(t *testing.T) {
 		t.Fatalf("JavaScript asset status = %d, want %d", jsResponse.StatusCode, http.StatusOK)
 	}
 	for _, marker := range []string{
-		"BedrockDebugProxy",
+		"Bedrock Engineering Suite",
 		"not_yet_decoded",
 		"Verifying capture -",
 		"This event has no content-addressed blob.",
@@ -230,7 +230,7 @@ func TestViewerServesEmbeddedFontAssets(t *testing.T) {
 		{path: "android-chrome-512x512.png", contentType: "image/png", prefix: "\x89PNG\r\n\x1a\n", sha256: "21b1cbd71b4a8f46320e80a3f121010e49acdcf74afdfe1001a75ea7498253a0"},
 		{path: "android-chrome-512x512-maskable.png", contentType: "image/png", prefix: "\x89PNG\r\n\x1a\n", sha256: "21b1cbd71b4a8f46320e80a3f121010e49acdcf74afdfe1001a75ea7498253a0"},
 		{path: "site.webmanifest", contentType: "application/manifest+json", prefix: "{", sha256: ""},
-		{path: "FRONTEND_LICENSES.txt", contentType: "text/plain; charset=utf-8", prefix: "BedrockDebugProxy embedded web-viewer", sha256: ""},
+		{path: "FRONTEND_LICENSES.txt", contentType: "text/plain; charset=utf-8", prefix: "Bedrock Engineering Suite embedded web-viewer", sha256: ""},
 		{path: "inter-latin-wght-normal.woff2", contentType: "font/woff2", prefix: "wOF2", sha256: "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62"},
 		{path: "inter-vietnamese-wght-normal.woff2", contentType: "font/woff2", prefix: "wOF2", sha256: "5c66f9e07e90c6d4ac4922cc68d60de26c17b1858e677fb5e603fce3952b3ff2"},
 		{path: "jetbrains-mono-latin-wght-normal.woff2", contentType: "font/woff2", prefix: "wOF2", sha256: "18be452724bfdc236c074ca94a249a7f41a86752c7d04ab258ce9ed5651f6a7e"},
@@ -275,7 +275,7 @@ func TestViewerServesEmbeddedFontAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = manifestResponse.Body.Close()
-	if !strings.Contains(string(manifest), `"name": "BedrockDebugProxy"`) || !strings.Contains(string(manifest), `"start_url": "../"`) || !strings.Contains(string(manifest), `"scope": "../"`) || !strings.Contains(string(manifest), `"theme_color": "#09090b"`) || !strings.Contains(string(manifest), `"background_color": "#09090b"`) {
+	if !strings.Contains(string(manifest), `"name": "Bedrock Engineering Suite"`) || !strings.Contains(string(manifest), `"start_url": "../"`) || !strings.Contains(string(manifest), `"scope": "../"`) || !strings.Contains(string(manifest), `"theme_color": "#09090b"`) || !strings.Contains(string(manifest), `"background_color": "#09090b"`) {
 		t.Fatalf("manifest does not target the token-scoped dark viewer root: %s", manifest)
 	}
 }

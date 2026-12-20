@@ -18,7 +18,7 @@ protocol implementation, validation logic, release assets, or credentials change
 
 ## Evidence and provenance
 
-The earlier revisions of [PR #2](https://github.com/NhanAZ/BedrockDebugProxy/pull/2) and [PR #3](https://github.com/NhanAZ/BedrockDebugProxy/pull/3) began with `Thanks for the update` even though both pull requests were authored by Dependabot. The revised comments use direct maintainer statements and preserve the exact review decisions.
+The earlier revisions of [PR #2](https://github.com/NhanAZ/BedrockEngineeringSuite/pull/2) and [PR #3](https://github.com/NhanAZ/BedrockEngineeringSuite/pull/3) began with `Thanks for the update` even though both pull requests were authored by Dependabot. The revised comments use direct maintainer statements and preserve the exact review decisions.
 
 ## Validation
 

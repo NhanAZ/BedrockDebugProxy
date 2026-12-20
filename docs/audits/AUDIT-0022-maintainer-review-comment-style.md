@@ -19,7 +19,7 @@ implementation, validation logic, release assets, or credentials changed.
 
 ## Evidence and provenance
 
-The guidance responds to the public comments on [PR #2](https://github.com/NhanAZ/BedrockDebugProxy/pull/2) and [PR #3](https://github.com/NhanAZ/BedrockDebugProxy/pull/3). The original text used `Review status:`,
+The guidance responds to the public comments on [PR #2](https://github.com/NhanAZ/BedrockEngineeringSuite/pull/2) and [PR #3](https://github.com/NhanAZ/BedrockEngineeringSuite/pull/3). The original text used `Review status:`,
 `Closing this PR; please`, and `Closed after review: this tag`. The revised text keeps the dependency provenance finding
 and validation outcome while removing those awkward constructions. The review decisions remain based on the immutable
 PR heads and the current dependency graph.

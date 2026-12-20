@@ -18,7 +18,7 @@ The live Experience resolver rejected `experience:Enchanted` as not found. The e
 
 ## Validation
 
-- Automated checks: `tools/quality.ps1` passed. The stamped `0.6.0` docs-candidate build and docs-only equivalence passed for `c7ef1325d9ad9f4440d0e113916cb9197a3e4e45`. Hosted run [44801909863](https://github.com/NhanAZ/BedrockDebugProxy/actions/runs/44801909863) passed both the race-enabled quality gate and Windows compatibility job.
+- Automated checks: `tools/quality.ps1` passed. The stamped `0.6.0` docs-candidate build and docs-only equivalence passed for `c7ef1325d9ad9f4440d0e113916cb9197a3e4e45`. Hosted run [44801909863](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/44801909863) passed both the race-enabled quality gate and Windows compatibility job.
 - Live validation: pass on runtime revision `84ab31396cc2b80aa094c47d924489a69581ed43` for all six required release targets. The candidate reused those reports through the verified docs-only equivalence.
 - Capture or report: six sanitized reports under the ignored `validation/local/84ab31396cc2b80aa094c47d924489a69581ed43/` directory. Every corresponding local capture passed `bedrock-debug-proxy verify`.
 

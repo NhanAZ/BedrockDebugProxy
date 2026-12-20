@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/artifacts"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/golemnet"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/artifacts"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/golemnet"
 )
 
 func TestGolemValidationChecksAcceptImmediateSpawnAndClose(t *testing.T) {

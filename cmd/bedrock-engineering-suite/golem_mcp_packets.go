@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )

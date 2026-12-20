@@ -8,7 +8,7 @@
 
 Move the reviewed Unreleased changelog entries into v0.4.0 and record the exact-revision release findings. The six sanitized retail reports for The Hive, Galaxite, Lifeboat, Mineville Zeqa, Enchanted, and CubeCraft pass at the validated runtime revision. The Enchanted session followed a minigame transfer to hop 2. The CubeCraft session used the normal read-only proxy route after the maintainer acknowledged its published proxy-policy risk. Neither acknowledgement nor a successful test is a policy exception.
 
-The runtime commit passed the local canonical quality gate and both jobs of [CI run 38701214802](https://github.com/NhanAZ/BedrockDebugProxy/actions/runs/38701214802). The exact-runtime release-readiness gate passed all six reports. Before tagging the Markdown-only candidate, rerun the quality, build, CI, and documentation-only equivalence checks at its candidate revision. The reports keep their original `tested_revision` and remain ignored locally until attached as sanitized release assets.
+The runtime commit passed the local canonical quality gate and both jobs of [CI run 38701214802](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/38701214802). The exact-runtime release-readiness gate passed all six reports. Before tagging the Markdown-only candidate, rerun the quality, build, CI, and documentation-only equivalence checks at its candidate revision. The reports keep their original `tested_revision` and remain ignored locally until attached as sanitized release assets.
 
 ## Limits
 

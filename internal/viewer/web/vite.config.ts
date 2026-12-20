@@ -35,7 +35,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         format: "iife",
-        name: "BedrockDebugProxyViewer",
+        name: "BedrockEngineeringSuiteViewer",
         inlineDynamicImports: true,
         entryFileNames: "assets/app.js",
         assetFileNames: (assetInfo) => {

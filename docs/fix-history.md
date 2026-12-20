@@ -1,6 +1,7 @@
 # Fix history
 
 This is the agent-facing index of investigated bugs and compatibility fixes. It is a navigation aid, not a replacement for Git history, architecture decisions, research notes, captures, or validation reports. Git remains the authoritative source for the complete commit history.
+Historical entries keep the product name and paths used when each fix was recorded.
 
 ## How to use this index before changing code
 
@@ -143,7 +144,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Classification: issue-template construction defect in the notification workflow.
 - Root cause: the script interpolated the process-guide URL before it copied `GITHUB_REPOSITORY` into the repository variable.
 - Implementation: resolve and validate the repository before constructing the issue body. The watcher test checks the generated link.
-- Evidence and validation: workflow run [45215096393](https://github.com/NhanAZ/BedrockDebugProxy/actions/runs/45215096393) created issue [#12](https://github.com/NhanAZ/BedrockDebugProxy/issues/12) with the malformed URL. The corrected synthetic issue case expects the complete repository link.
+- Evidence and validation: workflow run [45215096393](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/45215096393) created issue [#12](https://github.com/NhanAZ/BedrockEngineeringSuite/issues/12) with the malformed URL. The corrected synthetic issue case expects the complete repository link.
 - Status: fixed. Issue #12 now links to the correct process guide.
 
 ### FIX-0182 - Handle untitled protocol issue records
@@ -152,7 +153,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Classification: issue-list API shape handling defect in the notification workflow.
 - Root cause: strict mode raised when duplicate detection accessed `.title` directly on every non-pull-request record.
 - Implementation: inspect the `title` property safely, warn and skip records without it, and continue excluding pull requests from issue deduplication.
-- Evidence and validation: run [45200163935](https://github.com/NhanAZ/BedrockDebugProxy/actions/runs/45200163935) failed with the missing-property error. A synthetic watcher case covers an untitled API record and verifies notification creation continues. All API calls and issue creation remain mocked in the test.
+- Evidence and validation: run [45200163935](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/45200163935) failed with the missing-property error. A synthetic watcher case covers an untitled API record and verifies notification creation continues. All API calls and issue creation remain mocked in the test.
 - Status: fixed. No protocol code or runtime behavior changed.
 
 ### FIX-0181 - Bound HTTPS NetherNet transfer probes by the hop budget
@@ -182,7 +183,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Root cause: upstream dialing skipped status pings for HTTPS targets but still invoked RakNet's optional status ping through an authenticated NetherNet transport.
 - Implementation: skip `minecraft.Dialer` status pings when the selected transport reports that it does not support them. Preserve best-effort status-ping probes on RakNet transfer routes.
 - Evidence and validation: the verified OneBlockOnline capture [session-20261120T195739Z](https://github.com/BedrockDebugProxy-Captures/session-20261120T195739Z/releases/tag/capture-archive) records three offered packs and the unsupported ping diagnostic at BedrockDebugProxy `0.6.0`. The regression test verifies that dialing continues without a ping or captured `transport.ping` event. A fresh `0.6.1` packs-only session [session-20261120T210631Z](https://github.com/BedrockDebugProxy-Captures/session-20261120T210631Z/releases/tag/capture-archive) retained and imported three packs, passed capture verification, and contained no `transport.ping` event or unsupported-ping text. The six-server `0.6.1` matrix passed at runtime revision `9a30db76d47111344230c167824b9c57a56bad04`.
-- Status: fixed in commit [`9a30db7`](https://github.com/NhanAZ/BedrockDebugProxy/commit/9a30db76d47111344230c167824b9c57a56bad04), recorded by [AUDIT-0271](audits/AUDIT-0271-nethernet-status-ping.md). The exact stamped-producer fixture passed in BedrockPackArchive commit [`902cb09`](https://github.com/NhanAZ-Tools/BedrockPackArchive/commit/902cb0993cc6d573a73814fd753c0e1daa59fca7). The six-server `0.6.1` release gate also passed. The fresh 14-Experience snapshot batch remains pending.
+- Status: fixed in commit [`9a30db7`](https://github.com/NhanAZ/BedrockEngineeringSuite/commit/9a30db76d47111344230c167824b9c57a56bad04), recorded by [AUDIT-0271](audits/AUDIT-0271-nethernet-status-ping.md). The exact stamped-producer fixture passed in BedrockPackArchive commit [`902cb09`](https://github.com/NhanAZ-Tools/BedrockPackArchive/commit/902cb0993cc6d573a73814fd753c0e1daa59fca7). The six-server `0.6.1` release gate also passed. The fresh 14-Experience snapshot batch remains pending.
 
 ### FIX-0178 - Synchronize stationary input test metrics
 
@@ -190,7 +191,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Classification: test synchronization race, not a network client behavior failure.
 - Root cause: the test observed a packet in the server reader before the sending goroutine returned from `Flush` and updated the client's report counter.
 - Implementation: wait for the report counter to reflect the already received packets before asserting the retained snapshot.
-- Evidence and validation: hosted run [44798722087](https://github.com/NhanAZ/BedrockDebugProxy/actions/runs/44798722087) failed at this assertion, while the Windows compatibility job passed. The focused race-enabled regression passed 50 repetitions. Local `tools/quality.ps1 -Race` passed, and hosted run [44799947359](https://github.com/NhanAZ/BedrockDebugProxy/actions/runs/44799947359) passed both jobs.
+- Evidence and validation: hosted run [44798722087](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/44798722087) failed at this assertion, while the Windows compatibility job passed. The focused race-enabled regression passed 50 repetitions. Local `tools/quality.ps1 -Race` passed, and hosted run [44799947359](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/44799947359) passed both jobs.
 - Status: fixed and verified in commit `84ab313`.
 
 ### FIX-0177 - Use finalized capture state for Golem release reports
@@ -374,7 +375,7 @@ Chrome reported two blocked style elements when opening a direction filter. This
 - Classification: a toolchain integration incompatibility exposed by the Go maintenance update.
 - Root cause: govulncheck v1.1.4 uses x/tools v0.29.0 and cannot build SSA for this Linux-selected Go 1.27.2 source graph. The old scanner's Windows scan passed and did not establish Linux compatibility.
 - Implementation: select reviewed stable govulncheck v1.9.0 with x/tools v0.52.0 in the canonical gate. Preserve source and symbol-level scanning, normal failure propagation, and all existing quality checks.
-- Evidence and validation: [the failing exact-revision CI run](https://github.com/NhanAZ/BedrockDebugProxy/actions/runs/38614252382), the same panic in a Linux-target local analysis, and [the research note](research/govulncheck-go127-linux.md). [AUDIT-0214](audits/AUDIT-0214-govulncheck-go127-linux.md) records validation status.
+- Evidence and validation: [the failing exact-revision CI run](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/38614252382), the same panic in a Linux-target local analysis, and [the research note](research/govulncheck-go127-linux.md). [AUDIT-0214](audits/AUDIT-0214-govulncheck-go127-linux.md) records validation status.
 - Status: new-scanner regression and fresh CI results are recorded in the audit. Runtime, capture, and consumer behavior are unchanged.
 
 ### FIX-0156 - Supply valid defaults for generated login skins

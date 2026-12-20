@@ -45,7 +45,7 @@ async function setup(page) {
             Version: "1.26.70",
             Protocol: 2259,
             Library: "C:\\Sessions",
-            Proxy: "C:\\Tools\\bedrock-debug-proxy.exe",
+            Proxy: "C:\\Tools\\bedrock-engineering-suite.exe",
           }),
           Sessions: async () => ({
             Sessions: [
@@ -143,6 +143,9 @@ test("form options and ordered world overlays preserve arguments", async ({ page
 test("window controls stay available in both views and use the bundled logo", async ({ page }) => {
   const errors = await setup(page);
   const button = (name) => page.getByRole("button", { name, exact: true });
+  await expect(page.locator(".brand-name span")).toHaveText(["Bedrock", "Engineering Suite"]);
+  await expect(page.locator(".brand-name")).toHaveCSS("white-space", "nowrap");
+  await expect(page.locator(".brand-name span:last-child")).toHaveCSS("text-transform", "uppercase");
   await expect(page.locator(".brand img")).toHaveAttribute("src", "./assets/original-logo.png", {
     timeout: 2000,
   });

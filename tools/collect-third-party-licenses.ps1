@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Package = "./cmd/bedrock-debug-proxy",
+    [string]$Package = "./cmd/bedrock-engineering-suite",
     [string]$Output = ""
 )
 
@@ -19,7 +19,7 @@ try {
     }
     $dependencyTemplate = '{{with .Module}}{{if .Path}}{{.Path}}{{end}}{{end}}'
     $compiledModules = @(& go list @tags -deps -f $dependencyTemplate $target | Where-Object {
-            -not [string]::IsNullOrWhiteSpace($_) -and $_ -notin @("github.com/NhanAZ/BedrockDebugProxy", "github.com/NhanAZ/BedrockDebugProxy/desktop")
+            -not [string]::IsNullOrWhiteSpace($_) -and $_ -notin @("github.com/NhanAZ/BedrockEngineeringSuite", "github.com/NhanAZ/BedrockEngineeringSuite/desktop")
         } | Sort-Object -Unique)
     if ($LASTEXITCODE -ne 0) {
         throw "List compiled dependencies failed with exit code $LASTEXITCODE."
@@ -88,7 +88,7 @@ try {
         }
 
         $sections = [System.Collections.Generic.List[string]]::new()
-        $sections.Add("BedrockDebugProxy third-party license bundle")
+        $sections.Add("Bedrock Engineering Suite third-party license bundle")
         $sections.Add("Compiled package $Package")
         $sections.Add("This generated file reproduces license, notice, patent, copyright, and attribution files from the exact Go modules compiled into the release package.")
         foreach ($item in $inventory) {

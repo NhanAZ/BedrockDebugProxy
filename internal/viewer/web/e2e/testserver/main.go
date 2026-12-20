@@ -12,8 +12,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/viewer"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/viewer"
 )
 
 func main() {
@@ -23,7 +23,7 @@ func main() {
 }
 
 func run() (runErr error) {
-	root, err := os.MkdirTemp("", "bedrock-debug-proxy-viewer-playwright-")
+	root, err := os.MkdirTemp("", "bedrock-engineering-suite-viewer-playwright-")
 	if err != nil {
 		return err
 	}

@@ -7,7 +7,7 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/analysis"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/analysis"
 )
 
 // Serve original JSON lines, preserving integer precision, whitespace and

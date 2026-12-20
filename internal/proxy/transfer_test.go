@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrock"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/google/uuid"
 	"github.com/sandertv/gophertunnel/minecraft"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/login"

@@ -1,4 +1,4 @@
-# BedrockDebugProxy patch
+# Bedrock Engineering Suite patch
 
 This directory is based on Sandertv go-raknet `v1.15.2-0.20260705184311-0d1fd09e2cf6` and retains its MIT license.
 

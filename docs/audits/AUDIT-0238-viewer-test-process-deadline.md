@@ -1,6 +1,6 @@
 # AUDIT-0238 - Allow bounded CI startup time for the viewer test
 
-The Windows compatibility job in [Quality run 39450934911](https://github.com/NhanAZ/BedrockDebugProxy/actions/runs/39450934911) failed the new JavaScript rendering regression after 10.04 seconds, with process exit status 1 and no child output. This matches its ten-second deadline. The log does not establish whether Node startup or stdin handling caused the delay.
+The Windows compatibility job in [Quality run 39450934911](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/39450934911) failed the new JavaScript rendering regression after 10.04 seconds, with process exit status 1 and no child output. This matches its ten-second deadline. The log does not establish whether Node startup or stdin handling caused the delay.
 
 The test now uses the one-minute subprocess deadline already used by other executable-based tests, inherits the test context, and includes the context error in failure diagnostics. Its embedded source, input, function extraction, and assertions are unchanged. Production code and the capture contract are unchanged.
 

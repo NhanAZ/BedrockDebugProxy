@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 )
 
 var archiveTime = time.Date(1980, time.January, 1, 0, 0, 0, 0, time.UTC)

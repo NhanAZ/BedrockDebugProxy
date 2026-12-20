@@ -19,13 +19,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/artifacts"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/buildinfo"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/experience"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/golemnet"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/artifacts"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrock"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/buildinfo"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/experience"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/golemnet"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/terminal"
 	"github.com/google/uuid"
 	"github.com/sandertv/gophertunnel/minecraft"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
@@ -240,7 +240,7 @@ func startNetworkSession(ctx context.Context, opts networkOptions, tokenSource o
 			limits = append(limits, bedrock.DatagramBoundary)
 		}
 		recorder, err = capture.New(capturePath, capture.Options{
-			GeneratorName: "bedrock-debug-proxy-golem",
+			GeneratorName: "bedrock-engineering-suite-golem",
 			Version:       buildinfo.Version,
 			Commit:        buildinfo.Commit,
 			RawLayers:     layers,

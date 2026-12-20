@@ -13,7 +13,7 @@ $baselinePath = Join-Path $projectRoot "docs/protocol-updates.md"
 $apiHeaders = @{
     Accept = "application/vnd.github+json"
     "X-GitHub-Api-Version" = "2022-11-28"
-    "User-Agent" = "BedrockDebugProxy-protocol-release-check"
+    "User-Agent" = "Bedrock Engineering Suite-protocol-release-check"
 }
 if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_TOKEN)) {
     $apiHeaders.Authorization = "Bearer $($env:GITHUB_TOKEN)"

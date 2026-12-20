@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"golang.org/x/sys/windows"
 )
 
@@ -42,7 +42,7 @@ type task struct {
 }
 
 func (d *Desktop) binary(archive bool) string {
-	name := "bedrock-debug-proxy.exe"
+	name := "bedrock-engineering-suite.exe"
 	if archive {
 		name = "bedrock-pack-archive.exe"
 	}
@@ -60,12 +60,12 @@ func (d *Desktop) command(q Request) (*exec.Cmd, error) {
 	case "fetch", "archive":
 		archive = true
 		for _, a := range q.Args {
-			if strings.SplitN(strings.TrimLeft(a, "-"), "=", 2)[0] == "bedrock-debug-proxy" {
+			if strings.SplitN(strings.TrimLeft(a, "-"), "=", 2)[0] == "bedrock-engineering-suite" {
 				return nil, errors.New("the workspace chooses the trusted producer")
 			}
 		}
 		if q.Command == "fetch" || q.ExternalVerifier {
-			q.Args = append([]string{"--bedrock-debug-proxy", d.binary(false)}, q.Args...)
+			q.Args = append([]string{"--bedrock-engineering-suite", d.binary(false)}, q.Args...)
 		}
 	default:
 		return nil, errors.New("unsupported command")

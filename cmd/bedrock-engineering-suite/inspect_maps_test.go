@@ -10,15 +10,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrock"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
 func TestInspectMapTextures(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "maps")
-	r, err := capture.New(root, capture.Options{CaptureID: "texture-test", GeneratorName: "bedrock-debug-proxy-golem", Values: map[string]string{"protocol_id": "2259"}})
+	r, err := capture.New(root, capture.Options{CaptureID: "texture-test", GeneratorName: "bedrock-engineering-suite-golem", Values: map[string]string{"protocol_id": "2259"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestMapCaptureCompatibility(t *testing.T) {
 		name, version string
 		accepted      bool
 	}{
-		{"bedrock-debug-proxy", "2259", true}, {"bedrock-debug-proxy", "2225", false}, {"bedrock-debug-proxy-import", "2259", false}, {"bedrock-debug-proxy-golem", "", false},
+		{"bedrock-engineering-suite", "2259", true}, {"bedrock-engineering-suite", "2225", false}, {"bedrock-engineering-suite-import", "2259", false}, {"bedrock-engineering-suite-golem", "", false},
 	} {
 		_, err := bedrock.NewMapTextures(capture.Manifest{Generator: capture.Generator{Name: tc.name}, Options: capture.CaptureOptions{Values: map[string]string{"protocol_id": tc.version}}})
 		if (err == nil) != tc.accepted {

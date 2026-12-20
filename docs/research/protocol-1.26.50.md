@@ -13,7 +13,7 @@ The in-tree gophertunnel source is a reviewed composite rather than a direct che
 - upstream master correction through [`b8bd7357c24fcba3e32f940d1afb1d3b4e43b96d`](https://github.com/Sandertv/gophertunnel/tree/b8bd7357c24fcba3e32f940d1afb1d3b4e43b96d)
 - merged upstream `v1.62.0` at [`7a556a07335b663744b50d38062636ad8283f314`](https://github.com/Sandertv/gophertunnel/tree/7a556a07335b663744b50d38062636ad8283f314), including the final 1.26.50 corrections reviewed below
 
-The earlier 1.26.50 feature branch diverged before the final `v1.61.0` fixes. The selected in-tree copy remains a reviewed composite rather than a wholesale checkout of `v1.62.0`, because it must preserve the stable item-stack fix and the project-specific transfer, observation, and go-raknet hooks documented in [`third_party/gophertunnel/BEDROCKDEBUGPROXY_PATCH.md`](../../third_party/gophertunnel/BEDROCKDEBUGPROXY_PATCH.md). The final `v1.62.0` merge is used as the reference for the remaining protocol corrections.
+The earlier 1.26.50 feature branch diverged before the final `v1.61.0` fixes. The selected in-tree copy remains a reviewed composite rather than a wholesale checkout of `v1.62.0`, because it must preserve the stable item-stack fix and the project-specific transfer, observation, and go-raknet hooks documented in [`third_party/gophertunnel/BEDROCKENGINEERINGSUITE_PATCH.md`](../../third_party/gophertunnel/BEDROCKENGINEERINGSUITE_PATCH.md). The final `v1.62.0` merge is used as the reference for the remaining protocol corrections.
 
 ## Evidence table
 

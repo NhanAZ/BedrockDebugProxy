@@ -36,7 +36,7 @@ const EMPTY_FILTERS: FilterState = {
 
 function readInitialTheme(): "dark" | "light" {
   try {
-    const stored = window.localStorage.getItem("bdp-viewer-theme");
+    const stored = window.localStorage.getItem("bes-viewer-theme") || window.localStorage.getItem("bdp-viewer-theme");
     if (stored === "light" || stored === "dark") return stored;
   } catch {
     // Ignore storage errors in restricted contexts.
@@ -122,7 +122,7 @@ export function App() {
       themeMeta.setAttribute("content", theme === "dark" ? "#09090b" : "#ffffff");
     }
     try {
-      window.localStorage.setItem("bdp-viewer-theme", theme);
+      window.localStorage.setItem("bes-viewer-theme", theme);
     } catch {
       // Ignore storage errors.
     }

@@ -7,7 +7,7 @@ import (
 	"io"
 	"math"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 )
 
 // WritePcapngHeader declares one Wireshark Upper PDU interface with

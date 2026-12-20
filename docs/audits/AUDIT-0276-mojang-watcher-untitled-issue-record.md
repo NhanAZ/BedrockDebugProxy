@@ -9,7 +9,7 @@ Keep the scheduled Mojang protocol notification workflow from failing when its i
 
 ## Root cause
 
-The duplicate check accessed `.title` directly under PowerShell strict mode. GitHub Actions run [45200163935](https://github.com/NhanAZ/BedrockDebugProxy/actions/runs/45200163935) failed with "The property 'title' cannot be found on this object."
+The duplicate check accessed `.title` directly under PowerShell strict mode. GitHub Actions run [45200163935](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/45200163935) failed with "The property 'title' cannot be found on this object."
 
 ## Scope
 

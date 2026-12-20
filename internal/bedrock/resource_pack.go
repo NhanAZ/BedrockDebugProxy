@@ -10,8 +10,8 @@ import (
 	"net"
 	"os"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
-	packdecrypt "github.com/NhanAZ/BedrockDebugProxy/internal/resourcepack"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
+	packdecrypt "github.com/NhanAZ/BedrockEngineeringSuite/internal/resourcepack"
 	"github.com/sandertv/gophertunnel/minecraft/resource"
 )
 
@@ -111,7 +111,7 @@ func recordDecryptedResourcePack(ctx context.Context, recorder *capture.Recorder
 	// A seekable temporary file lets the capture recorder stream the derived ZIP
 	// with a known size. Normal returns remove it, but abrupt process termination
 	// can leave an operator-owned plaintext file in the OS temporary directory.
-	temporary, err := os.CreateTemp("", "bedrock-debug-proxy-decrypted-pack-*.mcpack")
+	temporary, err := os.CreateTemp("", "bedrock-engineering-suite-decrypted-pack-*.mcpack")
 	if err != nil {
 		return recordResourcePackDecryptFailure(ctx, recorder, sessionID, connectionID, hop, source, destination, pack, parentSequence, fmt.Errorf("create temporary decrypted archive: %w", err))
 	}

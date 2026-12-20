@@ -2,7 +2,7 @@ package bedrock
 
 import (
 	"bytes"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"io"
 	"strings"
 	"testing"

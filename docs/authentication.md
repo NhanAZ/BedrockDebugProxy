@@ -1,17 +1,17 @@
 # Authentication accounts
 
-BedrockDebugProxy keeps Microsoft authentication in per-user local cache files. The proxy, Golem network CLI and MCP network mode use the selected default account for `--auth device`. Run `login NAME` in a terminal before starting a host or piping a scenario into stdin. Keep labels private because they can appear in diagnostics and capture metadata.
+Bedrock Engineering Suite keeps Microsoft authentication in per-user local cache files. The proxy, Golem network CLI and MCP network mode use the selected default account for `--auth device`. Run `login NAME` in a terminal before starting a host or piping a scenario into stdin. Keep labels private because they can appear in diagnostics and capture metadata.
 
 The proxy authenticates each side separately. `--auth` controls its upstream connection. `--allow-unauthenticated-client` turns off Xbox authentication for the downstream client. Keep the default checks enabled. Reserve offline settings for a controlled local test server.
 
-For a quick command overview, run `bedrock-debug-proxy help`. Use `bedrock-debug-proxy help login` or `bedrock-debug-proxy help rename` for one account command's short workflow.
+For a quick command overview, run `bedrock-engineering-suite help`. Use `bedrock-engineering-suite help login` or `bedrock-engineering-suite help rename` for one account command's short workflow.
 
 ## First login
 
 The first interactive authentication must have a local account label. This prevents a new installation from silently assigning the token to the synthetic `default` profile. Start `run` or `golem network` interactively, or run `login` directly. A non-interactive first connection and MCP require prior setup in a terminal.
 
 ```powershell
-.\bin\bedrock-debug-proxy.exe login
+.\bin\bedrock-engineering-suite.exe login
 ```
 
 When no account exists, the terminal asks you to choose a local account label. Entering a non-empty label is required and the first successful account becomes the default. If accounts already exist, pressing Enter at this prompt reauthenticates the selected default instead.
@@ -19,7 +19,7 @@ When no account exists, the terminal asks you to choose a local account label. E
 After login, start the proxy with the selected account.
 
 ```powershell
-.\bin\bedrock-debug-proxy.exe run --upstream "<UPSTREAM>" --auth device
+.\bin\bedrock-engineering-suite.exe run --upstream "<UPSTREAM>" --auth device
 ```
 
 All three clients can refresh a usable cached token. If refresh fails, the proxy and network CLI can start device authentication. MCP requires a separate terminal login.
@@ -30,20 +30,20 @@ Use local labels to manage accounts. The examples below are independent.
 
 ```powershell
 # Add or reauthenticate an account.
-.\bin\bedrock-debug-proxy.exe login TestAccount
+.\bin\bedrock-engineering-suite.exe login TestAccount
 
 # See the selected account and cache state.
-.\bin\bedrock-debug-proxy.exe accounts
+.\bin\bedrock-engineering-suite.exe accounts
 
 # Select the default account for proxy and Golem device authentication.
-.\bin\bedrock-debug-proxy.exe use TestAccount
+.\bin\bedrock-engineering-suite.exe use TestAccount
 
 # Rename a legacy default cache without reauthenticating it.
-.\bin\bedrock-debug-proxy.exe rename default ExampleAccount
+.\bin\bedrock-engineering-suite.exe rename default ExampleAccount
 
 # Sign out the default account, or name another account explicitly.
-.\bin\bedrock-debug-proxy.exe logout
-.\bin\bedrock-debug-proxy.exe logout OtherAccount
+.\bin\bedrock-engineering-suite.exe logout
+.\bin\bedrock-engineering-suite.exe logout OtherAccount
 ```
 
 `login` without a label prompts for a label in an interactive terminal. A non-empty label adds or reauthenticates that profile. Pressing Enter is allowed only after at least one account exists, and reauthenticates the current default. The first successful account becomes the default. `use` changes only the local selection. `logout` removes only the selected account's local token cache. If the default is removed while another account remains, the remaining account with the stable first label becomes the default.
@@ -63,7 +63,7 @@ When `login` runs in a terminal without `--max-age`, it asks for a local cache a
 An optional local maximum cache age can require device authentication again even if the provider could still refresh the token.
 
 ```powershell
-.\bin\bedrock-debug-proxy.exe login --max-age 7d TestAccount
+.\bin\bedrock-engineering-suite.exe login --max-age 7d TestAccount
 ```
 
 `--max-age` is a `login` option stored per account. Use a positive duration in whole seconds, such as `168h` or `7d`. Fractional seconds such as `500ms` or `1.5s` are rejected. `none` and `0` remove the local limit. This setting does not change Microsoft's token lifetime.
@@ -84,7 +84,7 @@ To renew a limited account for MCP, repeat the intended limit when running `logi
 
 ## Storage and privacy
 
-On Windows, the legacy single-account cache is `%AppData%\BedrockDebugProxy\auth-token.json`. Additional named accounts use `%AppData%\BedrockDebugProxy\accounts\<label>.json`, and the local selection is in `%AppData%\BedrockDebugProxy\accounts.json`. Existing legacy caches continue to work as the `default` account without a migration prompt. A new installation with no cache cannot create an unnamed `default` profile through an interactive first login.
+On Windows, the single-account cache is `%AppData%\BedrockEngineeringSuite\auth-token.json`. Additional named accounts use `%AppData%\BedrockEngineeringSuite\accounts\<label>.json`, and the local selection is in `%AppData%\BedrockEngineeringSuite\accounts.json`. The first launch after the project rename moves the previous `%AppData%\BedrockDebugProxy` directory when the new directory does not exist. Existing legacy caches continue to work as the `default` account without a migration prompt. A new installation with no cache cannot create an unnamed `default` profile through an interactive first login.
 
 These files contain Microsoft authentication secrets. They are written with user-only permissions where the platform supports them, are ignored by Git, and must not be copied into captures, issues, logs, or commits. `logout` removes the local cache but does not revoke the Microsoft session or sign out other Microsoft applications.
 

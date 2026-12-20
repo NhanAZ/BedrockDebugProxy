@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrock"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 )
 
 func TestInspectFrames(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "frames")
-	r, err := capture.New(root, capture.Options{CaptureID: "frame-test", GeneratorName: "bedrock-debug-proxy", Values: map[string]string{"protocol_id": "2259"}})
+	r, err := capture.New(root, capture.Options{CaptureID: "frame-test", GeneratorName: "bedrock-engineering-suite", Values: map[string]string{"protocol_id": "2259"}})
 	if err != nil {
 		t.Fatal(err)
 	}

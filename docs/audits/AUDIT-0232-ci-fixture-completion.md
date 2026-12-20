@@ -1,6 +1,6 @@
 # AUDIT-0232 - Wait for completed fixture startup in CI
 
-This test-only change addresses two failures in [Quality run 39172130935](https://github.com/NhanAZ/BedrockDebugProxy/actions/runs/39172130935) for documentation commit 52e23b0045da46141b037dda2347089463188424. Runtime, networking, protocol, capture, resource-pack, CLI, and viewer behavior are unchanged. It does not change a validation report or server-specific behavior.
+This test-only change addresses two failures in [Quality run 39172130935](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/39172130935) for documentation commit 52e23b0045da46141b037dda2347089463188424. Runtime, networking, protocol, capture, resource-pack, CLI, and viewer behavior are unchanged. It does not change a validation report or server-specific behavior.
 
 The Linux race job failed the ordinary reconnect case of TestRunnerFollowsTransferAndAcceptsNextHop. The test closed its second client immediately after the downstream spawn notification, while the proxy was still completing the upstream startup acknowledgement. Run returned a canceled startup. The fixture now emits a synthetic child SetTime marker after upstream startup. The test waits for that packet through the initialized bridge before closing. It keeps the ordinary and overlapping reconnect cases, equal nonzero GUID and local UDP assertions, successful probe-before-dial ordering, both startup events, and old physical connection evidence. No sleep or error allowance replaces those assertions.
 

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/analysis"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/analysis"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 )
 
 func inspectionFixture(t *testing.T) (string, []byte) {

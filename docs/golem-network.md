@@ -44,7 +44,7 @@ and adds live capture queries. Its fixed server mode requires an explicit
 For an interactive session, choose an authorized `HOST:PORT` or `experience:NAME` and a new private capture directory. Use `login NAME` first for device authentication.
 
 ```powershell
-.\bin\bedrock-debug-proxy.exe golem network --server "<TARGET>" --capture .\captures\interactive --follow-transfers=false
+.\bin\bedrock-engineering-suite.exe golem network --server "<TARGET>" --capture .\captures\interactive --follow-transfers=false
 ```
 
 After the `connect` response, enter `{"op":"report"}` to inspect the session. Wait for the response before sending the next request. Finish with `{"op":"quit"}`. For a scripted spawn check, see [the one-line scenario](../README.md#connect-without-a-game-client).
@@ -63,7 +63,7 @@ After the `connect` response, enter `{"op":"report"}` to inspect the session. Wa
 For a file-based investigation, create a private scenario file and choose new output paths. This example uses Enchanted to illustrate a named Experience. The optional validation report requires a repository checkout and a stamped executable.
 
 ```powershell
-.\bin\bedrock-debug-proxy.exe golem network `
+.\bin\bedrock-engineering-suite.exe golem network `
     --server "experience:Enchanted [Skyblock]" `
     --auth device `
     --report .local\golem-network\enchanted.json `

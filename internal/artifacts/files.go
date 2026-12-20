@@ -10,7 +10,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 )
 
 // Blob reads are confined to the capture root and checked against recorded bytes.

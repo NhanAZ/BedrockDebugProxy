@@ -1,14 +1,16 @@
 # Changelog
 
-All notable changes to BedrockDebugProxy are documented in this single file. Each release keeps a concise, curated
+All notable changes to Bedrock Engineering Suite are documented in this single file. Each release keeps a concise, curated
 summary here, while GitHub's compare view and the commit audit records provide the complete history and evidence.
 Detailed rationale remains in [`docs/audits/`](docs/audits/).
+Release entries keep the product name used for that version.
 
 ## [Unreleased]
 
 ### Changed
 
 - Bundle the per-server release validation reports in one machine-readable `validation.json` asset.
+- Rename the project, desktop app, CLI, exports, and release documentation to Bedrock Engineering Suite. Capture schema identifiers remain unchanged.
 
 ## [0.9.1] - 2026-12-20
 
@@ -119,7 +121,7 @@ Supports Minecraft Bedrock 1.26.70 (protocol 2259).
 
 Supports Minecraft Bedrock 1.26.62 (protocol 2225).
 
-[All changes since v0.6.1](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.6.1...v0.6.2)
+[All changes since v0.6.1](https://github.com/NhanAZ/BedrockEngineeringSuite/compare/v0.6.1...v0.6.2)
 
 ### Fixed
 
@@ -134,7 +136,7 @@ Supports Minecraft Bedrock 1.26.62 (protocol 2225).
 
 Supports Minecraft Bedrock 1.26.62 (protocol 2225).
 
-[Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.6.1) | [All changes since v0.6.0](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.6.0...v0.6.1)
+[Published release](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/tag/v0.6.1) | [All changes since v0.6.0](https://github.com/NhanAZ/BedrockEngineeringSuite/compare/v0.6.0...v0.6.1)
 
 ### Fixed
 
@@ -144,7 +146,7 @@ Supports Minecraft Bedrock 1.26.62 (protocol 2225).
 
 Supports Minecraft Bedrock 1.26.62 (protocol 2225).
 
-[Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.6.0) | [All changes since v0.5.0](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.5.0...v0.6.0)
+[Published release](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/tag/v0.6.0) | [All changes since v0.5.0](https://github.com/NhanAZ/BedrockEngineeringSuite/compare/v0.5.0...v0.6.0)
 
 ### Changed
 
@@ -205,7 +207,7 @@ Supports Minecraft Bedrock 1.26.62 (protocol 2225).
 
 Supports Minecraft Bedrock 1.26.61 (protocol 2225).
 
-[Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.5.0) | [All changes since v0.4.2](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.4.2...v0.5.0)
+[Published release](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/tag/v0.5.0) | [All changes since v0.4.2](https://github.com/NhanAZ/BedrockEngineeringSuite/compare/v0.4.2...v0.5.0)
 
 ### Changed
 
@@ -228,7 +230,7 @@ Supports Minecraft Bedrock 1.26.61 (protocol 2225).
 
 Supports Minecraft Bedrock 1.26.52 (protocol 2193).
 
-[Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.4.2) | [All changes since v0.4.1](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.4.1...v0.4.2)
+[Published release](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/tag/v0.4.2) | [All changes since v0.4.1](https://github.com/NhanAZ/BedrockEngineeringSuite/compare/v0.4.1...v0.4.2)
 
 ### Fixed
 
@@ -249,7 +251,7 @@ Supports Minecraft Bedrock 1.26.52 (protocol 2193).
 
 Supports Minecraft Bedrock 1.26.52 (protocol 2193).
 
-[Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.4.1) | [All changes since v0.4.0](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.4.0...v0.4.1)
+[Published release](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/tag/v0.4.1) | [All changes since v0.4.0](https://github.com/NhanAZ/BedrockEngineeringSuite/compare/v0.4.0...v0.4.1)
 
 ### Changed
 
@@ -269,7 +271,7 @@ Supports Minecraft Bedrock 1.26.52 (protocol 2193).
 
 Supports Minecraft Bedrock 1.26.52 (protocol 2193).
 
-[Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.4.0) | [All changes since v0.3.0](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.3.0...v0.4.0)
+[Published release](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/tag/v0.4.0) | [All changes since v0.3.0](https://github.com/NhanAZ/BedrockEngineeringSuite/compare/v0.3.0...v0.4.0)
 
 ### Added
 
@@ -299,7 +301,7 @@ Supports Minecraft Bedrock 1.26.52 (protocol 2193).
 
 Supports Minecraft Bedrock 1.26.51 (protocol 2193).
 
-[Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.3.0) | [All changes since v0.2.1](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.2.1...v0.3.0)
+[Published release](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/tag/v0.3.0) | [All changes since v0.2.1](https://github.com/NhanAZ/BedrockEngineeringSuite/compare/v0.2.1...v0.3.0)
 
 ### Added
 
@@ -426,7 +428,7 @@ Supports Minecraft Bedrock 1.26.51 (protocol 2193).
 
 Supports Minecraft Bedrock 1.26.50 (protocol 2193).
 
-[Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.2.1) | [All changes since v0.2.0](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.2.0...v0.2.1)
+[Published release](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/tag/v0.2.1) | [All changes since v0.2.0](https://github.com/NhanAZ/BedrockEngineeringSuite/compare/v0.2.0...v0.2.1)
 
 ### Added
 
@@ -451,7 +453,7 @@ Supports Minecraft Bedrock 1.26.50 (protocol 2193).
 
 Supports Minecraft Bedrock 1.26.50 (protocol 2193).
 
-[Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.2.0) | [All changes since v0.1.0](https://github.com/NhanAZ/BedrockDebugProxy/compare/v0.1.0...v0.2.0)
+[Published release](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/tag/v0.2.0) | [All changes since v0.1.0](https://github.com/NhanAZ/BedrockEngineeringSuite/compare/v0.1.0...v0.2.0)
 
 ### Added
 
@@ -475,6 +477,6 @@ Supports Minecraft Bedrock 1.26.50 (protocol 2193).
 
 ## [0.1.0] - 2026-09-14
 
-[Published release](https://github.com/NhanAZ/BedrockDebugProxy/releases/tag/v0.1.0)
+[Published release](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/tag/v0.1.0)
 
 - Initial public release.

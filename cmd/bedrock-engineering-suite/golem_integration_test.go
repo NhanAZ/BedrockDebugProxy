@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/golem"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/golem"
 )
 
 // Exercise an agent choosing each next command after observing the last result.

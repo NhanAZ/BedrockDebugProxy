@@ -11,9 +11,9 @@ Push-Location $project
 try {
     $dest = [System.IO.Path]::GetFullPath($Output, $project)
     [System.IO.Directory]::CreateDirectory($dest) | Out-Null
-    $proxy = Join-Path $dest "bedrock-debug-proxy.exe"
+    $proxy = Join-Path $dest "bedrock-engineering-suite.exe"
     $archive = Join-Path $dest "bedrock-pack-archive.exe"
-    $gui = Join-Path $dest "BedrockDebugProxy.exe"
+    $gui = Join-Path $dest "BedrockEngineeringSuite.exe"
     Set-Location (Join-Path $project "internal/viewer/web")
     npm run build:desktop
     if ($LASTEXITCODE) { throw "The desktop frontend failed to build." }
@@ -21,7 +21,7 @@ try {
     if (git status --porcelain --untracked-files=normal) {
         if ($Version -ne "dev") { throw "Release builds require a clean checkout." }
         Write-Host "Building an unstamped CLI from a modified checkout."
-        go build -trimpath -o $proxy ./cmd/bedrock-debug-proxy
+        go build -trimpath -o $proxy ./cmd/bedrock-engineering-suite
     } else {
         & ./tools/build.ps1 -Version $Version -Output $proxy
     }
@@ -51,7 +51,7 @@ try {
     }
     Set-Location $project
     Copy-Item -LiteralPath LICENSE,THIRD_PARTY_NOTICES.md -Destination $dest
-    foreach ($package in @("./desktop", "./cmd/bedrock-debug-proxy", "./cmd/bedrock-pack-archive")) {
+    foreach ($package in @("./desktop", "./cmd/bedrock-engineering-suite", "./cmd/bedrock-pack-archive")) {
         $name = Split-Path $package -Leaf
         $bundle = Join-Path $dest ("licenses-" + $name + ".txt")
         $staging = Join-Path $dest ([guid]::NewGuid().ToString("N") + ".tmp")
@@ -60,9 +60,9 @@ try {
     }
     if ($Version -ne "dev") {
         if ((go env GOARCH) -ne "amd64") { throw "The Windows release bundle requires x64." }
-        $zip = Join-Path $dest "BedrockDebugProxy-desktop-windows-x64.zip"
+        $zip = Join-Path $dest "BedrockEngineeringSuite-desktop-windows-x64.zip"
         $files = @($gui, $proxy, $archive)
-        foreach ($file in @("LICENSE", "THIRD_PARTY_NOTICES.md", "licenses-desktop.txt", "licenses-bedrock-debug-proxy.txt", "licenses-bedrock-pack-archive.txt")) {
+        foreach ($file in @("LICENSE", "THIRD_PARTY_NOTICES.md", "licenses-desktop.txt", "licenses-bedrock-engineering-suite.txt", "licenses-bedrock-pack-archive.txt")) {
             $files += Join-Path $dest $file
         }
         Compress-Archive -LiteralPath $files -DestinationPath $zip -Force

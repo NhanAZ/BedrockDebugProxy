@@ -13,7 +13,7 @@ func TestPlainAndNarrowHelp(t *testing.T) {
 		var out bytes.Buffer
 		c := New(&out)
 		c.width = width
-		c.Usage("bedrock-debug-proxy inspect [filters] CAPTURE_DIRECTORY")
+		c.Usage("bedrock-engineering-suite inspect [filters] CAPTURE_DIRECTORY")
 		c.Row("golem network", "Connect a Bedrock client and run JSON Lines scenarios")
 		fs := flag.NewFlagSet("test", flag.ContinueOnError)
 		fs.String("capture-root", "captures", "parent for generated sessions")

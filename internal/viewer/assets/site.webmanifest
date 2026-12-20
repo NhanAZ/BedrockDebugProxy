@@ -1,6 +1,6 @@
 {
-  "name": "BedrockDebugProxy",
-  "short_name": "BedrockDebugProxy",
+  "name": "Bedrock Engineering Suite",
+  "short_name": "Bedrock Engineering Suite",
   "start_url": "../",
   "scope": "../",
   "display": "standalone",

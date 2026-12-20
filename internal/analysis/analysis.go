@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 )
 
 type Summary struct {
@@ -405,7 +405,7 @@ func Analyze(root string) (Summary, error) {
 
 func Explain(summary Summary) string {
 	var output strings.Builder
-	fmt.Fprintf(&output, "# BedrockDebugProxy capture explanation\n\n")
+	fmt.Fprintf(&output, "# Bedrock Engineering Suite capture explanation\n\n")
 	fmt.Fprintf(&output, "Capture `%s` uses schema `%s` and has status `%s`. It contains %d observed events from sequence %d through %d.\n\n", sanitizeInline(summary.CaptureID), sanitizeInline(summary.Schema), sanitizeInline(summary.Status), summary.ObservedEvents, summary.FirstSequence, summary.LastSequence)
 	if summary.Build.Commit != "" {
 		fmt.Fprintf(&output, "The capture was produced by revision `%s` version `%s` on `%s/%s`.\n\n", sanitizeInline(summary.Build.Commit), sanitizeInline(summary.Build.Version), sanitizeInline(summary.Build.GOOS), sanitizeInline(summary.Build.GOARCH))

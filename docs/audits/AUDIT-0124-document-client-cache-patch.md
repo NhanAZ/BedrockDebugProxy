@@ -12,7 +12,7 @@ listener and dialer hooks introduced by the client-cache parity fix.
 ## Scope
 
 - Document the opt-in deferred resource-pack offer mode in
-  `third_party/gophertunnel/BEDROCKDEBUGPROXY_PATCH.md`.
+  `third_party/gophertunnel/BEDROCKENGINEERINGSUITE_PATCH.md`.
 - State that the mode passes the observed downstream capability to the paired
   dialer's existing `EnableClientCache` field without changing default listener
   behavior or forwarded packet bytes.

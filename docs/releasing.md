@@ -1,6 +1,6 @@
 # Release workflow
 
-This is the required path from a release candidate commit to an official BedrockDebugProxy release. `docs/validation.md` defines the evidence in detail. This file defines the order of operations.
+This is the required path from a release candidate commit to an official Bedrock Engineering Suite release. `docs/validation.md` defines the evidence in detail. This file defines the order of operations.
 
 ## Maintainer and AI agent handoff
 
@@ -41,20 +41,20 @@ Do not continue if `git status --short` prints anything.
 .\tools\quality.ps1
 $revision = (git rev-parse HEAD).Trim()
 .\tools\build.ps1 -Version $version
-.\bin\bedrock-debug-proxy.exe version
+.\bin\bedrock-engineering-suite.exe version
 ```
 
 The printed binary commit must equal `$revision`. Keep this exact binary for all six live tests. Do not rebuild from a different commit between servers.
 
 If the candidate can affect the local web viewer, complete the automated and browser checks in [`web-validation.md`](web-validation.md) from this clean revision before starting the six-server matrix. A release candidate with an untested page, missing embedded asset, JavaScript error, or unexplained browser-console error is not ready for publication.
 
-For Windows releases, run `npm ci --prefix internal/viewer/web` and `./tools/build-desktop.ps1 -Version $version -Race -Output bin/release-desktop` in a clean checkout. Use its stamped CLI for the matrix and take both standalone downloads from that directory. Substitute `bin/release-desktop` for `bin` in the remaining binary paths. Keep the exact tested bytes. Package the three programs, LICENSE, THIRD_PARTY_NOTICES.md and the three generated license bundles at the root of `BedrockDebugProxy-desktop-windows-x64.zip`. Include only `tools/create-validation-report.ps1` under `tools` for Golem validation. Add the ZIP and its SHA-256 file to the release assets below. Verify every extracted file against its build input. Check the GUI revision with `go version -m`. Run the desktop browser checks with `npm run test:desktop` from the frontend directory.
+For Windows releases, run `npm ci --prefix internal/viewer/web` and `./tools/build-desktop.ps1 -Version $version -Race -Output bin/release-desktop` in a clean checkout. Use its stamped CLI for the matrix and take both standalone downloads from that directory. Substitute `bin/release-desktop` for `bin` in the remaining binary paths. Keep the exact tested bytes. Package the three programs, LICENSE, THIRD_PARTY_NOTICES.md and the three generated license bundles at the root of `BedrockEngineeringSuite-desktop-windows-x64.zip`. Include only `tools/create-validation-report.ps1` under `tools` for Golem validation. Add the ZIP and its SHA-256 file to the release assets below. Verify every extracted file against its build input. Check the GUI revision with `go version -m`. Run the desktop browser checks with `npm run test:desktop` from the frontend directory.
 
 ## 3. Validate the six-server baseline
 
 Use the stamped Go network client for every release session. It authenticates directly to the selected Experience, completes the offered packs, reaches lobby spawn and immediately executes `quit`. The release gate does not require a retail Minecraft client and makes no claim about retail rendering, UI, input, or gameplay.
 
-The first successful device login creates the selected default account cache, so later server runs normally do not require another device code. If the machine has multiple profiles, select the intended account with `bedrock-debug-proxy use NAME` before starting the stamped binary. The Go network client uses that approved cached Microsoft account and does not start a local proxy listener.
+The first successful device login creates the selected default account cache, so later server runs normally do not require another device code. If the machine has multiple profiles, select the intended account with `bedrock-engineering-suite use NAME` before starting the stamped binary. The Go network client uses that approved cached Microsoft account and does not start a local proxy listener.
 
 Transfer following is enabled by default in `golem network` so server-directed hops needed to finish joining the selected Experience are captured in the same session. For CubeCraft, do not select any minigame. For Enchanted, leave its automatically sent Hub form unanswered and close at spawn.
 
@@ -70,7 +70,7 @@ Transfer following is enabled by default in `golem network` so server-directed h
 Use the [minimal spawn scenario](decisions/0018-minimal-spawn-release-validation.md) with a single `{"op":"quit"}` operation. Use the selector shown in the matrix and replace only the value after `--server` for each run. The `experience:` selector resolves both Featured and Creator Experiences through Minecraft services. CubeCraft follows the same owner-controlled, read-only path without a separate repeated risk confirmation. Its public policy boundary still applies. Do not add bypass, mutation, replay, or anti-cheat evasion behavior to the release command.
 
 ```powershell
-.\bin\bedrock-debug-proxy.exe `
+.\bin\bedrock-engineering-suite.exe `
     golem network `
     --server "experience:The Hive" `
     --auth device `
@@ -118,7 +118,7 @@ Use the exact capture directory printed by the matching run. The following examp
 
 ```powershell
 .\tools\create-validation-report.ps1 `
-    -Binary .\bin\bedrock-debug-proxy.exe `
+    -Binary .\bin\bedrock-engineering-suite.exe `
     -Capture .\captures\<THE-HIVE-SESSION> `
     -Server "The Hive" `
     -Result pass `
@@ -147,9 +147,9 @@ Use this format for every GitHub release. Draft the English body in `validation/
 Replace every angle-bracket field with verified content. Keep the HTML details and summary tags. Use the actual GitHub heading anchor and the preceding published tag. Write a one-sentence overview and two to four short highlights about what users can do or what changed. Keep failures, retries and material limitations visible in Validation.
 
 ````markdown
-# BedrockDebugProxy v<version>
+# Bedrock Engineering Suite v<version>
 
-[Changelog](https://github.com/NhanAZ/BedrockDebugProxy/blob/v<version>/CHANGELOG.md#<version-anchor>) | [Changes since v<previous>](https://github.com/NhanAZ/BedrockDebugProxy/compare/v<previous>...v<version>)
+[Changelog](https://github.com/NhanAZ/BedrockEngineeringSuite/blob/v<version>/CHANGELOG.md#<version-anchor>) | [Changes since v<previous>](https://github.com/NhanAZ/BedrockEngineeringSuite/compare/v<previous>...v<version>)
 
 **Minecraft Bedrock <bedrock-version>** · Protocol `<protocol-id>` · Windows x64
 
@@ -168,13 +168,13 @@ Replace every angle-bracket field with verified content. Keep the HTML details a
 
 ## Windows downloads
 
-- Desktop app and both CLI programs | [Portable ZIP](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/BedrockDebugProxy-desktop-windows-x64.zip) | [SHA-256](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/BedrockDebugProxy-desktop-windows-x64.zip.sha256)
-- Proxy, viewer, and Golem MCP | [`bedrock-debug-proxy.exe`](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/bedrock-debug-proxy.exe) | [SHA-256](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/bedrock-debug-proxy.exe.sha256)
-- Pack import and collection | [`bedrock-pack-archive.exe`](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/bedrock-pack-archive.exe) | [SHA-256](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/bedrock-pack-archive.exe.sha256)
+- Desktop app and both CLI programs | [Portable ZIP](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/BedrockEngineeringSuite-desktop-windows-x64.zip) | [SHA-256](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/BedrockEngineeringSuite-desktop-windows-x64.zip.sha256)
+- Proxy, viewer, and Golem MCP | [`bedrock-engineering-suite.exe`](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/bedrock-engineering-suite.exe) | [SHA-256](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/bedrock-engineering-suite.exe.sha256)
+- Pack import and collection | [`bedrock-pack-archive.exe`](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/bedrock-pack-archive.exe) | [SHA-256](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/bedrock-pack-archive.exe.sha256)
 
-Extract the entire ZIP to a trusted folder and open `BedrockDebugProxy.exe`. The desktop app requires the Microsoft Edge WebView2 Runtime. Golem validation reports also require PowerShell 7 and the included `tools` directory. See the [desktop guide](https://github.com/NhanAZ/BedrockDebugProxy/blob/v<version>/docs/desktop.md).
+Extract the entire ZIP to a trusted folder and open `BedrockEngineeringSuite.exe`. The desktop app requires the Microsoft Edge WebView2 Runtime. Golem validation reports also require PowerShell 7 and the included `tools` directory. See the [desktop guide](https://github.com/NhanAZ/BedrockEngineeringSuite/blob/v<version>/docs/desktop.md).
 
-The release includes a machine-readable [`validation.json`](https://github.com/NhanAZ/BedrockDebugProxy/releases/download/v<version>/validation.json) bundle with the sanitized per-server reports. Keep captures, credentials, and extracted packs private.
+The release includes a machine-readable [`validation.json`](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/validation.json) bundle with the sanitized per-server reports. Keep captures, credentials, and extracted packs private.
 
 <details>
 <summary>Test coverage, build revisions, and SHA-256</summary>
@@ -189,13 +189,13 @@ The release includes a machine-readable [`validation.json`](https://github.com/N
 | Windows builds | `<build-commit>` |
 | Live tests | `<tested-revision>` |
 
-**BedrockDebugProxy-desktop-windows-x64.zip**
+**BedrockEngineeringSuite-desktop-windows-x64.zip**
 
 ```text
 <desktop-zip-sha256>
 ```
 
-**bedrock-debug-proxy.exe**
+**bedrock-engineering-suite.exe**
 
 ```text
 <proxy-sha256>
@@ -225,7 +225,7 @@ if ($revision -eq $runtimeRevision) {
     .\tools\check-release-readiness.ps1 -Revision $revision -ValidatedRevision $runtimeRevision
 }
 git status --short
-git tag -s "v$version" $revision -m "BedrockDebugProxy v$version"
+git tag -s "v$version" $revision -m "Bedrock Engineering Suite v$version"
 git push origin "v$version"
 ```
 
@@ -234,8 +234,8 @@ Use a signed annotated tag when signing is configured. If it is not configured, 
 Use the companion from the same clean desktop build. Run its [stamped producer checks](../cmd/bedrock-pack-archive/README.md#compatibility-checks). Include both Windows executables and a SHA-256 file per binary. Verify the dependency license inventory covers both. For the proxy, create a checksum and third-party license bundle, then create the GitHub release from that exact tag. In docs-only mode, the sanitized reports come from `$validationRevision` and the notes must state that live evidence was inherited from `$runtimeRevision`. Do not describe the candidate binary as having been run in those sessions. Include concise release notes, the supported Bedrock and protocol version, important limitations, automated check status, the six-server validation result, the candidate binary and checksum, the project license and notices, the generated dependency license bundle, and one `validation.json` asset containing every sanitized per-server report. Do not attach raw captures or captured third-party content.
 
 ```powershell
-$binary = (Resolve-Path .\bin\release-desktop\bedrock-debug-proxy.exe).Path
-$desktop = (Resolve-Path .\bin\release-desktop\BedrockDebugProxy-desktop-windows-x64.zip).Path
+$binary = (Resolve-Path .\bin\release-desktop\bedrock-engineering-suite.exe).Path
+$desktop = (Resolve-Path .\bin\release-desktop\BedrockEngineeringSuite-desktop-windows-x64.zip).Path
 $checksumFile = "$binary.sha256"
 $hashLine = "{0}  {1}" -f `
     ((Get-FileHash -Algorithm SHA256 -LiteralPath $binary).Hash.ToLowerInvariant()), `
@@ -267,8 +267,8 @@ $releaseAssets = @(
 )
 gh release create "v$version" `
     @releaseAssets `
-    --repo NhanAZ/BedrockDebugProxy `
-    --title "BedrockDebugProxy v$version" `
+    --repo NhanAZ/BedrockEngineeringSuite `
+    --title "Bedrock Engineering Suite v$version" `
     --notes-file .\validation\local\release-notes.md
 ```
 
@@ -278,7 +278,7 @@ The release notes file must be reviewed and must not contain credentials, server
 
 1. Confirm the GitHub release points to the intended tag and commit.
 2. Download the published binary or build from the tag and run `version`.
-3. Compare the published body from `gh release view "v$version" --repo NhanAZ/BedrockDebugProxy --json body --jq .body` with the reviewed Markdown, allowing only line-ending differences. Inspect the rendered page and expand the technical details.
+3. Compare the published body from `gh release view "v$version" --repo NhanAZ/BedrockEngineeringSuite --json body --jq .body` with the reviewed Markdown, allowing only line-ending differences. Inspect the rendered page and expand the technical details.
 4. Follow the changelog, comparison, CI and download links. Confirm both downloaded executables match the published SHA-256 values and checksum files. Download and parse `validation.json`, confirm its release tag and report count, and verify every report retains its server, result and tested revision. Verify the license assets.
 5. Confirm the README quick start matches the released CLI.
 6. Record any external outage, known limitation, or pending compatibility investigation in the release notes instead of silently omitting it.
@@ -306,7 +306,7 @@ if ([IO.Path]::GetFullPath($captureRoot) -ne [IO.Path]::Combine($projectRoot, "c
 Remove-Item -LiteralPath $captureRoot -Recurse -Force
 
 $tempRoot = [IO.Path]::GetTempPath()
-Get-ChildItem -LiteralPath $tempRoot -File -Filter "bedrock-debug-proxy-decrypted-pack-*.mcpack" |
+Get-ChildItem -LiteralPath $tempRoot -File -Filter "bedrock-engineering-suite-decrypted-pack-*.mcpack" |
     ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
 ```
 

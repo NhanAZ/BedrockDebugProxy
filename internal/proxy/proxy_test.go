@@ -19,10 +19,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/artifacts"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/urlpackcache"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/artifacts"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrock"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/urlpackcache"
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/google/uuid"
 	"github.com/sandertv/gophertunnel/minecraft"
@@ -733,7 +733,7 @@ func TestRunnerForwardsBidirectionalPacketsAndCapturesSession(t *testing.T) {
 	}}}
 	integrationItemRegistryRaw := integrationRawPacket(t, integrationItemRegistry)
 	integrationStartGame := &packet.StartGame{
-		WorldName:                "BedrockDebugProxy complete integration",
+		WorldName:                "Bedrock Engineering Suite complete integration",
 		EntityUniqueID:           1,
 		EntityRuntimeID:          1,
 		Generator:                2,
@@ -824,7 +824,7 @@ func TestRunnerForwardsBidirectionalPacketsAndCapturesSession(t *testing.T) {
 			return
 		}
 		if startErr := serverConn.StartGame(minecraft.GameData{
-			WorldName:                        "BedrockDebugProxy integration",
+			WorldName:                        "Bedrock Engineering Suite integration",
 			EntityUniqueID:                   1,
 			EntityRuntimeID:                  1,
 			SuppressGeneratedCreativeContent: true,
@@ -1068,7 +1068,7 @@ func TestRunnerForwardsBidirectionalPacketsAndCapturesSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	startGamePacket := client.GameData().StartGamePacket
-	if startGamePacket == nil || startGamePacket.WorldName != "BedrockDebugProxy complete integration" ||
+	if startGamePacket == nil || startGamePacket.WorldName != "Bedrock Engineering Suite complete integration" ||
 		startGamePacket.Generator != 2 || startGamePacket.EducationFeaturesEnabled || startGamePacket.MultiPlayerGame ||
 		startGamePacket.LANBroadcastEnabled || startGamePacket.CommandsEnabled || startGamePacket.LevelID != "integration-level" ||
 		startGamePacket.EnchantmentSeed != 17 || startGamePacket.GameVersion != "1.26.51" ||

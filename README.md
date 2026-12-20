@@ -1,16 +1,16 @@
-# BedrockDebugProxy
+# Bedrock Engineering Suite
 
-BedrockDebugProxy is a **Minecraft Bedrock packet capture and analysis tool** written in Go. Capture traffic through a proxy, connect directly with the Golem network client or import a packet file. Inspect a session in the local web viewer, query it over MCP or process ordered JSON Lines in a script.
+Bedrock Engineering Suite is a **Go toolkit for Minecraft Bedrock protocol engineering**. Capture and analyze traffic, reconstruct observed world state, control protocol clients, and simulate server-side players through Golem.
 
-For server-side testing, use the optional [GolemAgent integration](#simulate-players-on-a-test-server) to control simulated players and check how the server responds.
+Capture through a proxy, connect directly with the Golem network client, or import a packet file. Inspect sessions in the local viewer, query them over MCP, or process ordered JSON Lines in a script. The optional [GolemAgent integration](#simulate-players-on-a-test-server) controls simulated players on supported test servers.
 
-[![Quality gate](https://github.com/NhanAZ/BedrockDebugProxy/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/NhanAZ/BedrockDebugProxy/actions/workflows/quality.yml) [![Latest release](https://img.shields.io/github/v/release/NhanAZ/BedrockDebugProxy?display_name=tag&label=latest%20release)](https://github.com/NhanAZ/BedrockDebugProxy/releases/latest) [![Go version](https://img.shields.io/github/go-mod/go-version/NhanAZ/BedrockDebugProxy?label=Go)](go.mod) [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+[![Quality gate](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/workflows/quality.yml) [![Latest release](https://img.shields.io/github/v/release/NhanAZ/BedrockEngineeringSuite?display_name=tag&label=latest%20release)](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/latest) [![Go version](https://img.shields.io/github/go-mod/go-version/NhanAZ/BedrockEngineeringSuite?label=Go)](go.mod) [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-**Bedrock 1.26.70** · **Protocol 2259** · [Windows x64 downloads](https://github.com/NhanAZ/BedrockDebugProxy/releases/latest) · [Changelog](CHANGELOG.md) · [Build from source](#build-from-source)
+**Bedrock 1.26.70** · **Protocol 2259** · [Windows x64 downloads](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/latest) · [Changelog](CHANGELOG.md) · [Build from source](#build-from-source)
 
 <picture>
   <source srcset="docs/images/desktop-preview-dark.png" media="(prefers-color-scheme: dark)">
-  <img src="docs/images/desktop-preview-light.png" alt="BedrockDebugProxy desktop dashboard with a synthetic capture" loading="eager">
+  <img src="docs/images/desktop-preview-light.png" alt="Bedrock Engineering Suite desktop dashboard with a synthetic capture" loading="eager">
 </picture>
 
 *The dashboard shows a synthetic capture. Open Packet viewer to inspect captured events.*
@@ -35,14 +35,14 @@ For server-side testing, use the optional [GolemAgent integration](#simulate-pla
 
 ## Quick start
 
-Download `bedrock-debug-proxy.exe` and its `.sha256` file from the [same release](https://github.com/NhanAZ/BedrockDebugProxy/releases/latest). The executable includes the proxy, viewer, Golem CLI and MCP server. Server-side simulation also requires two server plugins. You only need `bedrock-pack-archive.exe` for the [pack archive workflows](cmd/bedrock-pack-archive/README.md).
+Download `bedrock-engineering-suite.exe` and its `.sha256` file from the [same release](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/latest). The executable includes the proxy, viewer, Golem CLI and MCP server. Server-side simulation also requires two server plugins. You only need `bedrock-pack-archive.exe` for the [pack archive workflows](cmd/bedrock-pack-archive/README.md).
 
 Open PowerShell in the download directory. Compare the hash with the first value in the checksum file before running the binary. For a source build, open `bin` and run the version command only.
 
 ```powershell
-Get-FileHash .\bedrock-debug-proxy.exe -Algorithm SHA256
-Get-Content .\bedrock-debug-proxy.exe.sha256
-.\bedrock-debug-proxy.exe version
+Get-FileHash .\bedrock-engineering-suite.exe -Algorithm SHA256
+Get-Content .\bedrock-engineering-suite.exe.sha256
+.\bedrock-engineering-suite.exe version
 ```
 
 Use `help` to list commands. Run `help run`, `inspect --help` or `golem network --help` to see the options and defaults for a workflow. The [terminal guide](docs/cli.md#terminal-output) explains status labels, color and output redirection.
@@ -54,7 +54,7 @@ Use a server you have permission to inspect. The proxy terminates the client con
 The example listens on the local computer. Replace `<UPSTREAM>` with `HOST:PORT` or `experience:<exact name shown in Minecraft>`.
 
 ```powershell
-.\bedrock-debug-proxy.exe run --listen 127.0.0.1:19133 --upstream "<UPSTREAM>" --auth device --web-viewer
+.\bedrock-engineering-suite.exe run --listen 127.0.0.1:19133 --upstream "<UPSTREAM>" --auth device --web-viewer
 ```
 
 1. Complete Microsoft device authentication if prompted. Wait for `Listening on`.
@@ -76,7 +76,7 @@ For login and resource packs alone, run `run --upstream "<UPSTREAM>" --auth devi
 [Golem network](docs/golem-network.md) completes login, pack exchange and spawn before reading a scenario. Run `login NAME` first so authentication prompts do not share the scenario input. Replace `<UPSTREAM>` and choose a new capture directory.
 
 ```powershell
-'{"op":"quit"}' | .\bedrock-debug-proxy.exe golem network --server "<UPSTREAM>" --capture .\captures\join-test --follow-transfers=false
+'{"op":"quit"}' | .\bedrock-engineering-suite.exe golem network --server "<UPSTREAM>" --capture .\captures\join-test --follow-transfers=false
 ```
 
 This scenario closes immediately after spawn. For [interactive control](docs/golem-network.md#command), start the command without piping in `quit` and enter one JSON request per line. For a saved scenario, use `--input FILE`.
@@ -89,7 +89,7 @@ Install [Golem and GolemAgent](docs/golem.md#installation) on a disposable serve
 
 ```powershell
 $data = "<GOLEMAGENT_DATA_DIRECTORY>"
-.\bedrock-debug-proxy.exe golem --data $data --request '{"op":"capabilities"}'
+.\bedrock-engineering-suite.exe golem --data $data --request '{"op":"capabilities"}'
 ```
 
 [Control players interactively](docs/golem.md#interactive-agent-control), configure [autonomous behavior](docs/golem.md#personalities-and-autonomy) or [run scenarios with assertions](docs/golem.md#scenarios-and-assertions). For example, you can compare what two players with different permissions can do and inspect the resulting events. The server records a simulation journal. Use the proxy or Golem network client when you need packet evidence.
@@ -100,9 +100,9 @@ Set `$capture` to the printed session directory. These commands work offline.
 
 ```powershell
 $capture = "<CAPTURE_DIRECTORY>"
-.\bedrock-debug-proxy.exe verify $capture
-.\bedrock-debug-proxy.exe explain $capture
-.\bedrock-debug-proxy.exe view $capture
+.\bedrock-engineering-suite.exe verify $capture
+.\bedrock-engineering-suite.exe explain $capture
+.\bedrock-engineering-suite.exe view $capture
 ```
 
 `verify` checks the stored evidence. **A failed connection can produce a valid capture.** Read `explain` for session milestones and limitations or use `analyze` for JSON. Check the exit code before processing results.
@@ -116,7 +116,7 @@ Open **Exact filters** to narrow the stream by packet, direction, connection, ho
 In a second terminal, set `$capture` again. To find events like the one in the screenshot, select the first five decoded `UpdateBlock` packets. The position locates the block. A runtime ID needs the matching [block palette](docs/analysis-and-export.md#block-states-and-block-entities) to identify its state.
 
 ```powershell
-.\bedrock-debug-proxy.exe inspect --kind packet.decoded --packet UpdateBlock --limit 5 $capture
+.\bedrock-engineering-suite.exe inspect --kind packet.decoded --packet UpdateBlock --limit 5 $capture
 ```
 
 ### Which packets account for a traffic spike?
@@ -124,8 +124,8 @@ In a second terminal, set `$capture` again. To find events like the one in the s
 Count raw upstream packets in one-second intervals. Use the same [display filter](docs/analysis-and-export.md#display-filters) in the CLI and viewer to investigate large observations or failures.
 
 ```powershell
-.\bedrock-debug-proxy.exe inspect --kind packet.raw --channel upstream --format stats --interval 1s $capture
-.\bedrock-debug-proxy.exe inspect --display-filter 'failed or (received and frame.len >= 1024)' --format summary $capture
+.\bedrock-engineering-suite.exe inspect --kind packet.raw --channel upstream --format stats --interval 1s $capture
+.\bedrock-engineering-suite.exe inspect --display-filter 'failed or (received and frame.len >= 1024)' --format summary $capture
 ```
 
 | Question | Command or reference |
@@ -144,7 +144,7 @@ Keep `manifest.json`, `events.jsonl` and `blobs/` together. The [automatic folde
 
 | Goal | PowerShell command |
 | --- | --- |
-| Preserve the verified session in a [portable archive](docs/analysis-and-export.md#portable-export) | `.\bedrock-debug-proxy.exe export $capture .\session.bdpcap` |
+| Preserve the verified session in a [portable archive](docs/analysis-and-export.md#portable-export) | `.\bedrock-engineering-suite.exe export $capture .\session.bdpcap` |
 | Extract and index resource packs from a closed native session | `.\bedrock-pack-archive.exe archive --capture $capture --output .\out` |
 
 Choose private destinations outside the capture. The portable archive includes the original source of an imported session and excludes the convenience folders. Extract a trusted archive into a new directory and run `verify` there.
@@ -159,7 +159,7 @@ For encrypted packs, [BedrockPackArchive](cmd/bedrock-pack-archive/README.md) ne
 {
   "mcpServers": {
     "bedrock-capture": {
-      "command": "C:/tools/bedrock-debug-proxy.exe",
+      "command": "C:/tools/bedrock-engineering-suite.exe",
       "args": ["golem", "mcp", "--capture", "C:/private/session"]
     }
   }
@@ -176,23 +176,23 @@ For scripts, `inspect` emits JSON Lines by default. Start with the [capture sche
 
 ## Reconstruct a Bedrock world
 
-BedrockDebugProxy can export a **partial Bedrock world snapshot** from a verified native protocol 2259 capture. The result covers observed terrain and updates. Missing sections are unknown. A runtime ID of zero alone does not establish air.
+Bedrock Engineering Suite can export a **partial Bedrock world snapshot** from a verified native protocol 2259 capture. The result covers observed terrain and updates. Missing sections are unknown. A runtime ID of zero alone does not establish air.
 
 Start with the [world report](docs/analysis-and-export.md#observed-block-layers). Select one flow with decoded `StartGame`, an observed Overworld column and a matching local network NBT palette. Review the reported issues before exporting.
 
 ```powershell
 $palette = "<BLOCK_PALETTE_FILE>"
-.\bedrock-debug-proxy.exe inspect --format world --channel upstream --hop 1 --block-palette $palette $capture
+.\bedrock-engineering-suite.exe inspect --format world --channel upstream --hop 1 --block-palette $palette $capture
 ```
 
 For binary redirection, use PowerShell 7.4 or later and a new private file outside the capture. Redirection can overwrite an existing file even if the command fails.
 
 ```powershell
-.\bedrock-debug-proxy.exe inspect --format mcworld --channel upstream --hop 1 --block-palette $palette $capture > observed.mcworld
+.\bedrock-engineering-suite.exe inspect --format mcworld --channel upstream --hop 1 --block-palette $palette $capture > observed.mcworld
 if ($LASTEXITCODE -ne 0) { throw "Discard the incomplete world export." }
 ```
 
-The [world save guide](docs/analysis-and-export.md#bedrock-world-save) explains how to overlay up to 32 compatible captures in argument order. Terrain uses private temporary disk storage. Review `bedrock-debug-proxy.json` inside the archive for gaps. The exporter does not install the world.
+The [world save guide](docs/analysis-and-export.md#bedrock-world-save) explains how to overlay up to 32 compatible captures in argument order. Terrain uses private temporary disk storage. Review `bedrock-engineering-suite.json` inside the archive for gaps. The exporter does not install the world.
 
 - [Block states and NBT](docs/analysis-and-export.md#block-states-and-block-entities) cover observed block layers, biomes and positioned block entities.
 - [Actor reconstruction](docs/analysis-and-export.md#actor-relationships-and-transactions) tracks supported inventories, equipment, item drops, owners, passengers, effects, attributes and server-confirmed transactions. The report can describe more than the save can persist.
@@ -204,9 +204,9 @@ The [offline importer](docs/analysis-and-export.md#offline-import) accepts Cloud
 
 ```powershell
 New-Item -ItemType Directory -Force .\captures | Out-Null
-.\bedrock-debug-proxy.exe import proxypass input.jsonl .\captures\converted-proxy
-.\bedrock-debug-proxy.exe import pcap2 input.pcap2 .\captures\converted-btcp
-.\bedrock-debug-proxy.exe view .\captures\converted-btcp
+.\bedrock-engineering-suite.exe import proxypass input.jsonl .\captures\converted-proxy
+.\bedrock-engineering-suite.exe import pcap2 input.pcap2 .\captures\converted-btcp
+.\bedrock-engineering-suite.exe view .\captures\converted-btcp
 ```
 
 The new session embeds the complete original file. Import does not replay traffic. Imported sessions lack the native evidence required for world and map reconstruction.
@@ -218,7 +218,7 @@ Use the Go toolchain declared in [go.mod](go.mod) and PowerShell from a clean ch
 ```powershell
 .\tools\build.ps1 -Version dev
 go build -trimpath -o bin/bedrock-pack-archive.exe ./cmd/bedrock-pack-archive
-.\bin\bedrock-debug-proxy.exe version
+.\bin\bedrock-engineering-suite.exe version
 ```
 
 Run `tools/format.ps1` and `tools/quality.ps1` before contributing. See [Contributing](CONTRIBUTING.md), the [agent guide](AGENTS.md) and [viewer checks](docs/web-validation.md).
@@ -227,17 +227,17 @@ Run `tools/format.ps1` and `tools/quality.ps1` before contributing. See [Contrib
 
 | Topic | Primary source |
 | --- | --- |
-| Release compatibility | [Published builds and validation reports](https://github.com/NhanAZ/BedrockDebugProxy/releases), [validation scope](docs/validation.md) and [release workflow](docs/releasing.md) |
+| Release compatibility | [Published builds and validation reports](https://github.com/NhanAZ/BedrockEngineeringSuite/releases), [validation scope](docs/validation.md) and [release workflow](docs/releasing.md) |
 | Protocol definitions | [Bedrock 1.26.70 evidence and known differences](docs/research/protocol-1.26.70.md) and [protocol update process](docs/protocol-updates.md) |
 | Capture storage and export | [Manifest, events and blobs](docs/capture-format.md), [analysis and export](docs/analysis-and-export.md) and [BedrockPackArchive](cmd/bedrock-pack-archive/README.md) |
 | Automation and testing | [Network client](docs/golem-network.md), [Golem MCP](docs/golem-mcp.md) and [server-side player simulation](docs/golem.md) |
 
-To cite BedrockDebugProxy, use the [software citation](CITATION.cff) and link the release or commit you examined. For a claim about a field or command, link the relevant source file or guide at that revision. Protocol-client validation covers the tested connection and spawn flow. It does not establish retail rendering or gameplay.
+To cite Bedrock Engineering Suite, use the [software citation](CITATION.cff) and link the release or commit you examined. For a claim about a field or command, link the relevant source file or guide at that revision. Protocol-client validation covers the tested connection and spawn flow. It does not establish retail rendering or gameplay.
 
 ## Responsible use and license
 
 Servers may prohibit proxies and may reject, kick or ban connections. Check the server rules and [responsible use guide](docs/legal-and-responsible-use.md). Do not publish captures, extracted assets or unredacted exports. Third-party content retains its owners' rights.
 
-BedrockDebugProxy is independent software and is not approved by Mojang or Microsoft.
+Bedrock Engineering Suite is independent software and is not approved by Mojang or Microsoft.
 
 Copyright (C) 2026 NhanAZ. Licensed under [GPL-3.0-or-later](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for dependency licenses and source provenance.

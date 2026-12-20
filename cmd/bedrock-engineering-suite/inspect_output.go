@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/analysis"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/analysis"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrock"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/terminal"
 )
 
 type inspectionOutput struct {

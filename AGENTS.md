@@ -1,8 +1,8 @@
-# BedrockDebugProxy Agent Guide
+# Bedrock Engineering Suite Agent Guide
 
 ## Mission
 
-BedrockDebugProxy is a high-fidelity observation and research tool for Minecraft Bedrock traffic. Its primary users are AI agents, followed by the project owner and protocol engineers.
+Bedrock Engineering Suite is a toolkit for engineering Minecraft Bedrock protocol-aware software. It currently focuses on high-fidelity traffic observation, capture analysis, world reconstruction, and controlled server-side testing. Its primary users are AI agents, followed by the project owner and protocol engineers.
 
 The central principle is "Capture once, analyze many times." Prefer preserving evidence over producing short or attractive logs.
 
@@ -49,11 +49,11 @@ Public issue and pull request comments are maintainer communication. When the ma
 
 ## Upstream fair-play and good-faith contributions
 
-BedrockDebugProxy depends on open-source projects and should return improvements when practical. If an agent finds a defect in a third-party dependency, it may investigate and propose an upstream contribution, but it must not contact an upstream maintainer or create an issue or pull request without explicit approval from the project maintainer. Approval to investigate is not approval to publish, and approval to publish one artifact does not imply approval for another.
+Bedrock Engineering Suite depends on open-source projects and should return improvements when practical. If an agent finds a defect in a third-party dependency, it may investigate and propose an upstream contribution, but it must not contact an upstream maintainer or create an issue or pull request without explicit approval from the project maintainer. Approval to investigate is not approval to publish, and approval to publish one artifact does not imply approval for another.
 
 Before proposing an upstream report or patch, reproduce the behavior with the smallest deterministic test, fixture, or redacted capture available. Check the dependency revision, supported versions, changelog, documentation, existing issues and pull requests, contribution rules, security policy, and license. Classify the finding as an upstream defect, local integration error, intentional behavior, duplicate report, or unresolved uncertainty. Preserve a local workaround only when it is needed for the project's supported behavior, and document why it does not hide the upstream evidence.
 
-Give the maintainer a concise proposal containing the target repository, immutable revision and file or symbol, reproduction steps, observed and expected behavior, impact on BedrockDebugProxy, relevant evidence, privacy or security concerns, and the proposed scope. State whether an issue, a pull request, or both are appropriate. Do not include tokens, private captures, decrypted third-party content, personal data, or unpublished security details.
+Give the maintainer a concise proposal containing the target repository, immutable revision and file or symbol, reproduction steps, observed and expected behavior, impact on Bedrock Engineering Suite, relevant evidence, privacy or security concerns, and the proposed scope. State whether an issue, a pull request, or both are appropriate. Do not include tokens, private captures, decrypted third-party content, personal data, or unpublished security details.
 
 After explicit approval, prepare the smallest respectful upstream contribution that follows that project's conventions. An issue should describe facts and a reproducible symptom without blame. A pull request should include focused code, tests, and documentation where appropriate, and should link the issue when the upstream project uses that workflow. Use only an account and credentials explicitly authorized for the action, do not impersonate a maintainer, and do not promise that upstream will accept the change. Route security vulnerabilities through the upstream security process before public disclosure.
 
@@ -95,7 +95,7 @@ Before adding or updating a capture citation:
 
 1. Resolve the capture's existing session ID from its directory and manifest. Do not guess or invent an ID. Use one archive repository per capture, named with that stable ID.
 2. Create or initialize the matching repository in `BedrockDebugProxy-Captures` if it does not exist, and set it to private before uploading any data.
-3. Preserve the capture unchanged. Package the complete capture directory as a release asset attached to the `capture-archive` tag. Keep raw capture data out of the BedrockDebugProxy source Git history and its official releases.
+3. Preserve the capture unchanged. Package the complete capture directory as a release asset attached to the `capture-archive` tag. Keep raw capture data out of the Bedrock Engineering Suite source Git history and its official releases.
 4. Record the archive filename and SHA-256 in the private repository README. Verify the repository is private and the uploaded release asset has the same SHA-256 as the prepared archive before citing it.
 5. Cite the release page with a Markdown link in the form `[session-20260925T023226Z](https://github.com/BedrockDebugProxy-Captures/session-20260925T023226Z/releases/tag/capture-archive)`, substituting the actual session ID. Replace any existing local-path citation with this link.
 6. Keep the original local capture until the private archive and citation have been verified. Delete local data only when the maintainer explicitly requests cleanup.
@@ -116,7 +116,7 @@ Do not weaken authentication, encryption, or certificate validation merely to si
 
 ## Dependencies and source reuse
 
-BedrockDebugProxy is licensed `GPL-3.0-or-later`. Treat this repository as public. Never use repository visibility as a substitute for a license or as an exception to the GPL.
+Bedrock Engineering Suite is licensed `GPL-3.0-or-later`. Treat this repository as public. Never use repository visibility as a substitute for a license or as an exception to the GPL.
 
 Captured and decrypted third-party content is not automatically covered by the project GPL. Keep the source-code license, dependency licenses, capture ownership, and artifact redistribution rights distinct in code, documentation, release material, and support responses.
 
@@ -178,7 +178,7 @@ After a substantial capability, protocol update, capture schema or storage chang
 
 Keep protocol support isolated behind explicit interfaces and version metadata. Before updating protocol definitions, read `docs/protocol-updates.md`, inspect upstream changes, identify local extension points, and establish a passing baseline.
 
-Prefer focused updates that preserve BedrockDebugProxy hooks. Do not copy a large upstream tree blindly. Validate packet IDs, field changes, compression negotiation, resource-pack flow, authentication, and representative capture fixtures.
+Prefer focused updates that preserve Bedrock Engineering Suite hooks. Do not copy a large upstream tree blindly. Validate packet IDs, field changes, compression negotiation, resource-pack flow, authentication, and representative capture fixtures.
 
 After the focused protocol checks pass, update the in-tree BedrockPackArchive protocol baseline, documentation and compatibility tests in the same change. Follow [the protocol workflow](docs/protocol-updates.md). Confirm that both executables use the reviewed protocol and the importer accepts a matching synthetic producer fixture.
 

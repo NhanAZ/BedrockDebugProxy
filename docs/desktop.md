@@ -1,4 +1,4 @@
-# BedrockDebugProxy for Windows
+# Bedrock Engineering Suite for Windows
 
 Use the desktop workspace to start a proxy, inspect packets, export evidence and run Golem. The command-line programs remain independently usable by agents and scripts.
 
@@ -6,14 +6,14 @@ Use the desktop workspace to start a proxy, inspect packets, export evidence and
 
 ## Download and open
 
-Download `BedrockDebugProxy-desktop-windows-x64.zip` and the matching `.sha256` from the [same release](https://github.com/NhanAZ/BedrockDebugProxy/releases/latest). Check the archive before extracting it to a new trusted directory. Windows needs the Microsoft Edge WebView2 Runtime.
+Download `BedrockEngineeringSuite-desktop-windows-x64.zip` and the matching `.sha256` from the [same release](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/latest). Check the archive before extracting it to a new trusted directory. Windows needs the Microsoft Edge WebView2 Runtime.
 
 ```powershell
-$zip = "BedrockDebugProxy-desktop-windows-x64.zip"
+$zip = "BedrockEngineeringSuite-desktop-windows-x64.zip"
 $expected = ((Get-Content "$zip.sha256" -Raw) -split " ")[0]
 if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) { throw "Checksum mismatch" }
-Expand-Archive -LiteralPath $zip -DestinationPath BedrockDebugProxy
-.\BedrockDebugProxy\BedrockDebugProxy.exe
+Expand-Archive -LiteralPath $zip -DestinationPath BedrockEngineeringSuite
+.\BedrockEngineeringSuite\BedrockEngineeringSuite.exe
 ```
 
 The upper-right buttons minimize, maximize or restore, and close the window in both the workspace and packet viewer. Drag an empty part of the header to move the window. Double-click it to toggle maximization. A running task prevents closing until the task finishes or you stop it.
@@ -25,12 +25,12 @@ Use PowerShell 7.4 or later, the Go toolchain from [desktop/go.mod](../desktop/g
 ```powershell
 npm ci --prefix internal/viewer/web
 ./tools/build-desktop.ps1
-.\bin\desktop\BedrockDebugProxy.exe
+.\bin\desktop\BedrockEngineeringSuite.exe
 ```
 
 The build runs the desktop checks, builds the current CLI and pack archive programs, embeds the React interface and collects the dependency notices. A clean checkout stamps the CLI with the Git revision. A modified checkout produces a development build without that stamp. Use `-Race` with a Go-compatible C compiler for race detection. On x64 the build embeds the project icon when GNU windres is available.
 
-Keep `BedrockDebugProxy.exe`, `bedrock-debug-proxy.exe`, `bedrock-pack-archive.exe`, the tools directory, the license files and the notices together in a trusted directory. The GUI executes the two adjacent programs. Never unpack captures or untrusted binaries into that directory. CLI-only installations do not require Node.js, Wails or WebView2. Golem validation reports require PowerShell 7 (`pwsh`) and the included `tools/create-validation-report.ps1` file. For a standalone CLI, run that workflow from the matching source checkout.
+Keep `BedrockEngineeringSuite.exe`, `bedrock-engineering-suite.exe`, `bedrock-pack-archive.exe`, the tools directory, the license files and the notices together in a trusted directory. The GUI executes the two adjacent programs. Never unpack captures or untrusted binaries into that directory. CLI-only installations do not require Node.js, Wails or WebView2. Golem validation reports require PowerShell 7 (`pwsh`) and the included `tools/create-validation-report.ps1` file. For a standalone CLI, run that workflow from the matching source checkout.
 
 ## Record and inspect
 
@@ -40,10 +40,10 @@ Keep `BedrockDebugProxy.exe`, `bedrock-debug-proxy.exe`, `bedrock-pack-archive.e
 4. Choose **Stop** once and wait for the CLI to close the capture and report the verification result. A successful shutdown can leave an incomplete session. Read the capture status separately.
 5. Open the session in **Captures**. Select a row in the [packet viewer](analysis-and-export.md#local-capture-viewer) to compare decoded fields, JSON and bytes. **Back to workspace** returns to the desktop tools. The **In a browser** tab runs the separate loopback viewer. Keep its URL private.
 
-The default library is `%APPDATA%\BedrockDebugProxy\captures`. Use **Change folder** for this window or supply an existing library when launching the application.
+The default library is `%APPDATA%\BedrockEngineeringSuite\captures`. The application moves the previous `%APPDATA%\BedrockDebugProxy` directory on first launch when no new data directory exists. Use **Change folder** for this window or supply an existing library when launching the application.
 
 ```powershell
-.\bin\desktop\BedrockDebugProxy.exe --library "D:\Bedrock sessions"
+.\bin\desktop\BedrockEngineeringSuite.exe --library "D:\Bedrock sessions"
 ```
 
 The list reads manifests one directory below the library. It counts skipped unreadable, unsupported or oversized manifests (over 4 MiB). The list is an index. Open or verify a session before relying on its contents. **Open capture** selects a single directory containing a manifest. Pick a parent folder for a new recording or type an unused absolute directory. Relative CLI arguments resolve from the program directory.

@@ -1,7 +1,7 @@
 # BedrockPackArchive
 
-Build this companion executable from the BedrockDebugProxy repository root.
-Offline captures converted with `bedrock-debug-proxy import` are analysis inputs only. BedrockPackArchive rejects their distinct generator. Embedded foreign cache bytes do not establish pack archive or key provenance.
+Build this companion executable from the Bedrock Engineering Suite repository root.
+Offline captures converted with `bedrock-engineering-suite import` are analysis inputs only. BedrockPackArchive rejects their distinct generator. Embedded foreign cache bytes do not establish pack archive or key provenance.
 
 The proxy and Golem keep their own command line. No sibling checkout,
 separate Go module or Minecraft installation is needed to import a capture.
@@ -23,9 +23,9 @@ Use `fetch --help` or `archive --help` for the same options as `help fetch` or `
 
 Replace `<SESSION>` with a native proxy or Golem capture directory whose manifest status is `closed`. A session marked `failed` can pass `verify` and still be rejected by `archive`. To preserve a failed session, use the proxy's [portable export](../../docs/analysis-and-export.md#portable-export).
 The built-in verifier checks the full capture before extraction. Existing
-scripts may pass `--bedrock-debug-proxy PATH` to use that trusted executable's
+scripts may pass `--bedrock-engineering-suite PATH` to use that trusted executable's
 `version` and `verify` commands instead. External executables must report
-a supported 0.3.x through 0.9.x version or a stamped development revision.
+a supported 0.3.x through 0.10.x version or a stamped development revision.
 Version acceptance alone does not guarantee support for each network option.
 
 The importer looks up derived ZIPs and contents manifests by parent
@@ -55,8 +55,8 @@ binary. Authenticate via the producer. Use only accounts, servers and
 material you have permission to access and retain.
 
 ```powershell
-.\tools\build.ps1 -Version dev -Output bin/bedrock-debug-proxy.exe
-.\bin\bedrock-pack-archive.exe fetch --bedrock-debug-proxy .\bin\bedrock-debug-proxy.exe --output .\out --target "experience:<NAME>"
+.\tools\build.ps1 -Version dev -Output bin/bedrock-engineering-suite.exe
+.\bin\bedrock-pack-archive.exe fetch --bedrock-engineering-suite .\bin\bedrock-engineering-suite.exe --output .\out --target "experience:<NAME>"
 ```
 
 Replace `<NAME>` with the exact Experience name. Repeat `--target` for
@@ -85,7 +85,7 @@ external verifier and Golem MCP against the same stamped build, run in a
 fresh PowerShell session after building the producer.
 
 ```powershell
-$env:BPA_TEST_BEDROCK_DEBUG_PROXY = (Resolve-Path .\bin\bedrock-debug-proxy.exe).Path
+$env:BPA_TEST_BEDROCK_ENGINEERING_SUITE = (Resolve-Path .\bin\bedrock-engineering-suite.exe).Path
 $env:BPA_TEST_GOLEM_MCP = "1"
 go test -count=1 ./cmd/bedrock-pack-archive
 ```

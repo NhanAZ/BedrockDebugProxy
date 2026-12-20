@@ -2,7 +2,7 @@
 
 ## Reproduction and classification
 
-[Quality run 38614252382](https://github.com/NhanAZ/BedrockDebugProxy/actions/runs/38614252382) tests producer revision `06344a964b1157951320c5b684228f9d221d7a56`. Windows tests and build pass. Linux formatting, module checks, license inventory, the full race-enabled test suite, build, and static analysis pass. The subsequent govulncheck v1.1.4 invocation panics with `unexpected expr: *ast.KeyValueExpr` in `golang.org/x/tools/go/ssa.(*builder).expr0`, using x/tools v0.29.0 and Go 1.27.2.
+[Quality run 38614252382](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/38614252382) tests producer revision `06344a964b1157951320c5b684228f9d221d7a56`. Windows tests and build pass. Linux formatting, module checks, license inventory, the full race-enabled test suite, build, and static analysis pass. The subsequent govulncheck v1.1.4 invocation panics with `unexpected expr: *ast.KeyValueExpr` in `golang.org/x/tools/go/ssa.(*builder).expr0`, using x/tools v0.29.0 and Go 1.27.2.
 
 This is a toolchain integration incompatibility. The failure is not a vulnerability finding and does not establish a runtime defect in BedrockDebugProxy. The precise Linux-selected function that triggers the unsupported SSA expression has not been isolated. Do not infer that all targets fail. The same scanner passed the prior Windows-only local gate.
 

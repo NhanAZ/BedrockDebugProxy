@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/golem"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/golem"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/terminal"
 )
 
 func runGolem(args []string, stdout, stderr io.Writer) int {

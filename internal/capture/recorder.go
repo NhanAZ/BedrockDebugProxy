@@ -120,7 +120,7 @@ func New(root string, options Options) (*Recorder, error) {
 	}
 	executable, _ := os.Executable()
 	if options.GeneratorName == "" {
-		options.GeneratorName = "bedrock-debug-proxy"
+		options.GeneratorName = "bedrock-engineering-suite"
 	}
 	queueCapacity := options.WriterQueueCapacity
 	if queueCapacity <= 0 {

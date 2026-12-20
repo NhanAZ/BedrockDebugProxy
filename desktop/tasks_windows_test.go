@@ -14,13 +14,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"golang.org/x/sys/windows"
 )
 
 func TestCommandBoundary(t *testing.T) {
 	d := Desktop{dir: t.TempDir()}
-	for _, q := range []Request{{Command: "powershell"}, {Command: "run", Output: "override"}, {Command: "fetch", Args: []string{"-bedrock-debug-proxy=other"}}, {Command: "archive", Args: []string{"--bedrock-debug-proxy", "other"}}} {
+	for _, q := range []Request{{Command: "powershell"}, {Command: "run", Output: "override"}, {Command: "fetch", Args: []string{"-bedrock-engineering-suite=other"}}, {Command: "archive", Args: []string{"--bedrock-engineering-suite", "other"}}} {
 		if _, err := d.command(q); err == nil {
 			t.Errorf("accepted %v", q)
 		}

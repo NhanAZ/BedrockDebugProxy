@@ -6,7 +6,7 @@ import (
 	"math/bits"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 )
 
 type Traffic struct {

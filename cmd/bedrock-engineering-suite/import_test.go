@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/viewer"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/viewer"
 )
 
 const proxySample = `{"proxypass":1,"player":"PRIVATE","minecraftVersion":"example","protocolVersion":123,"start":"2026-01-02T00:00:00Z"}

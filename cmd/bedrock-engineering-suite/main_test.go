@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 )
 
 func TestVerifyCommand(t *testing.T) {
@@ -166,7 +166,7 @@ func TestCommandHelpAndUnknownHelp(t *testing.T) {
 	if code := run([]string{"help", "login"}, &stdout, &stderr); code != 0 {
 		t.Fatalf("login help code = %d, stderr = %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Usage - bedrock-debug-proxy login") {
+	if !strings.Contains(stdout.String(), "Usage - bedrock-engineering-suite login") {
 		t.Fatalf("login help = %s", stdout.String())
 	}
 	stdout.Reset()
@@ -283,7 +283,7 @@ func TestViewRejectsMissingCapture(t *testing.T) {
 	if code := run([]string{"view"}, &stdout, &stderr); code != 2 {
 		t.Fatalf("run() code = %d", code)
 	}
-	if !strings.Contains(stderr.String(), "bedrock-debug-proxy view") {
+	if !strings.Contains(stderr.String(), "bedrock-engineering-suite view") {
 		t.Fatalf("stderr = %s", stderr.String())
 	}
 }

@@ -6,7 +6,7 @@
 
 ## Intent
 
-Resolve protocol-update issue [#12](https://github.com/NhanAZ/BedrockDebugProxy/issues/12) after reviewing Mojang's stable `v1.26.66` schema release.
+Resolve protocol-update issue [#12](https://github.com/NhanAZ/BedrockEngineeringSuite/issues/12) after reviewing Mojang's stable `v1.26.66` schema release.
 
 ## Evidence and scope
 

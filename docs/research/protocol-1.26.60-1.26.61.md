@@ -36,7 +36,7 @@ The in-tree gophertunnel copy remains a composite rather than a wholesale
 upstream replacement. Existing BedrockDebugProxy resource-pack, raw-packet,
 capture, transfer, NBT, and transport patches are retained. The imported
 upstream code is MIT-licensed and its provenance remains recorded in
-`third_party/gophertunnel/BEDROCKDEBUGPROXY_PATCH.md` and
+`third_party/gophertunnel/BEDROCKENGINEERINGSUITE_PATCH.md` and
 `THIRD_PARTY_NOTICES.md`.
 
 ## Validation limits

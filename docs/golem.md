@@ -19,7 +19,7 @@ Choose a test server that can load both plugins. The instructions below describe
 
 Use the PHP binary required by your server and install the standalone
 [GolemAgent plugin](https://github.com/NhanAZ-Plugins/GolemAgent) alongside the
-pinned Golem runtime. The plugin is maintained outside BedrockDebugProxy so
+pinned Golem runtime. The plugin is maintained outside Bedrock Engineering Suite so
 the Go protocol client and the optional PocketMine/Axolotl companion have
 independent release lifecycles.
 
@@ -43,12 +43,12 @@ Copy both PHAR files into the disposable server's plugins directory and start it
 Find GolemAgent's data directory. With current server defaults it is `SERVER_DATA/plugin_data/GolemAgent`. Servers configured for legacy plugin data may use `PLUGINS/GolemAgent`. Successful startup creates `ready.json`, `requests`, `responses`, and `scripts` there. Use that directory for `--data`.
 
 ```powershell
-go build -o bin/bedrock-debug-proxy.exe ./cmd/bedrock-debug-proxy
+go build -o bin/bedrock-engineering-suite.exe ./cmd/bedrock-engineering-suite
 $data = 'C:/dev-server/plugin_data/GolemAgent'
-bin/bedrock-debug-proxy.exe golem --data $data --request '{"op":"capabilities"}'
-bin/bedrock-debug-proxy.exe golem --data $data --request '{"op":"spawn","args":{"name":"AgentOne"}}'
-bin/bedrock-debug-proxy.exe golem --data $data --request '{"op":"chat","player":"AgentOne","args":{"message":"/help"}}'
-bin/bedrock-debug-proxy.exe golem --data $data --request '{"op":"messages","player":"AgentOne"}'
+bin/bedrock-engineering-suite.exe golem --data $data --request '{"op":"capabilities"}'
+bin/bedrock-engineering-suite.exe golem --data $data --request '{"op":"spawn","args":{"name":"AgentOne"}}'
+bin/bedrock-engineering-suite.exe golem --data $data --request '{"op":"chat","player":"AgentOne","args":{"message":"/help"}}'
+bin/bedrock-engineering-suite.exe golem --data $data --request '{"op":"messages","player":"AgentOne"}'
 ```
 
 Player names are case insensitive. Names belonging to online players, saved players or operators are rejected. Players persist across CLI invocations. `reset` disconnects all companion-owned players and removes operator status granted through the factory. A rejected or interrupted spawn also resets the companion-owned players to prevent a half-created session from leaking.
@@ -56,7 +56,7 @@ Player names are case insensitive. Names belonging to online players, saved play
 ## CLI and JSON contract
 
 ```text
-bedrock-debug-proxy golem --data DIRECTORY [--request JSON | --input FILE] [--timeout 30s]
+bedrock-engineering-suite golem --data DIRECTORY [--request JSON | --input FILE] [--timeout 30s]
 ```
 
 Input defaults to stdin. `--request` supplies one JSON object. `--input` supplies a JSON Lines scenario. They are mutually exclusive. Blank lines are ignored. A scenario stops on the first failed response. Exit 0 means all submitted requests succeeded, exit 1 means a runtime, transport or assertion failure, and exit 2 means invalid CLI or JSON input. Check the resulting server state with assertions. A request can succeed even when a handler cancels the underlying interaction.
@@ -94,7 +94,7 @@ Use `args.name` to spawn a player and `player` to target an existing player. Ses
 
 ## Interactive agent control
 
-An agent can start `bedrock-debug-proxy golem --data DIRECTORY`, keep stdin/stdout open, write one JSON line, read its response, inspect the result and decide what to write next. Output is emitted for each request before the next input line is required. Each line must end with a newline. Requests are sequential. EOF ends the CLI but leaves owned players online. A later CLI process can list and control the same players. Errors end that CLI process without silently retrying a potentially completed action.
+An agent can start `bedrock-engineering-suite golem --data DIRECTORY`, keep stdin/stdout open, write one JSON line, read its response, inspect the result and decide what to write next. Output is emitted for each request before the next input line is required. Each line must end with a newline. Requests are sequential. EOF ends the CLI but leaves owned players online. A later CLI process can list and control the same players. Errors end that CLI process without silently retrying a potentially completed action.
 
 For example, send these requests individually, choosing the next one only after observing the response:
 
@@ -224,7 +224,7 @@ Copy `tests/smoke.php` from the companion repository into the companion's
 scripts directory, then run:
 
 ```powershell
-bin/bedrock-debug-proxy.exe golem --data $data --timeout 60s --request '{"op":"script","args":{"file":"smoke.php"}}'
+bin/bedrock-engineering-suite.exe golem --data $data --timeout 60s --request '{"op":"script","args":{"file":"smoke.php"}}'
 ```
 
 This fixture changes a small flat-world area and exercises player actions, event delivery, negative inputs, forms, inventory transactions, HUD observations and cleanup. Use it only in a disposable world. See the commit audit for the exact server revision and verified results. Real network login, public-server checks and retail gameplay are not part of this local simulation feature's evidence.
@@ -235,7 +235,7 @@ For reproducible Go-to-PHP integration checks, set `BDP_GOLEM_TEST_DATA` to the 
 $env:BDP_GOLEM_TEST_FIXTURES = (Resolve-Path .local/golem-agent).Path
 $env:BDP_GOLEM_TEST_DATA = (Resolve-Path C:/dev-server/plugin_data/GolemAgent).Path
 go test -count=1 -run TestDevelopmentServerIntegration -v ./internal/golem
-go test -count=1 -run TestGolemInteractiveServerControl -v ./cmd/bedrock-debug-proxy
+go test -count=1 -run TestGolemInteractiveServerControl -v ./cmd/bedrock-engineering-suite
 ```
 
 The first copies and runs both `smoke.php` and `behaviour-smoke.php`, then checks that an expired request cannot complete a later request. The second keeps stdin open, chooses movement from observed coordinates, reads state during movement, stops it, chats, closes the CLI and controls the same player through another invocation. Without both environment variables these server-dependent tests are skipped explicitly. Unset the variables after testing.

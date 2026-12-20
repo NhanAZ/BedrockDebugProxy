@@ -9,7 +9,8 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/appdata"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/terminal"
 	"github.com/sandertv/gophertunnel/minecraft/auth"
 	"golang.org/x/oauth2"
 )
@@ -45,11 +46,11 @@ type Options struct {
 
 // DefaultPath returns the per-user path used for the Microsoft OAuth token cache.
 func DefaultPath() (string, error) {
-	root, err := os.UserConfigDir()
+	root, err := appdata.Path()
 	if err != nil {
-		return "", fmt.Errorf("locate user configuration directory: %w", err)
+		return "", err
 	}
-	return filepath.Join(root, "BedrockDebugProxy", "auth-token.json"), nil
+	return filepath.Join(root, "auth-token.json"), nil
 }
 
 // Remove deletes the local Microsoft OAuth token cache. It does not revoke the

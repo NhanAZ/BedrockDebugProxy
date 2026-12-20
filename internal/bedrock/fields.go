@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
@@ -37,7 +37,16 @@ type WireFields struct {
 }
 
 func NativeProtocol(m capture.Manifest) bool {
-	return (m.Generator.Name == "bedrock-debug-proxy" || m.Generator.Name == "bedrock-debug-proxy-golem") && m.Options.Values["protocol_id"] == strconv.Itoa(protocol.CurrentProtocol)
+	return isNativeGenerator(m.Generator.Name) && m.Options.Values["protocol_id"] == strconv.Itoa(protocol.CurrentProtocol)
+}
+
+func isNativeGenerator(name string) bool {
+	switch name {
+	case "bedrock-engineering-suite", "bedrock-engineering-suite-golem", "bedrock-debug-proxy", "bedrock-debug-proxy-golem":
+		return true
+	default:
+		return false
+	}
 }
 
 // TraceFields reads a packet body or a UDP observation in isolation.

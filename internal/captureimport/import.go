@@ -14,8 +14,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/buildinfo"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/buildinfo"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
@@ -134,7 +134,7 @@ func Import(ctx context.Context, format, path, destination string) (Result, erro
 		options["source_game_version"] = meta.game
 	}
 	recorder, err := capture.New(destination, capture.Options{
-		CaptureID: result.ID, GeneratorName: "bedrock-debug-proxy-import", Version: buildinfo.Version, Commit: buildinfo.Commit,
+		CaptureID: result.ID, GeneratorName: "bedrock-engineering-suite-import", Version: buildinfo.Version, Commit: buildinfo.Commit,
 		Now: func() time.Time { return now }, Values: options, WriterQueueCapacity: 1,
 		RawLayers:   []string{"import.source", "packet.raw"},
 		Limitations: []string{"Imported observations only. Source may omit packets. No local body decoding, session verification or resource-pack reconstruction."},

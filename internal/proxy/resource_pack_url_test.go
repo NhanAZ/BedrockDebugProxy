@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/urlpackcache"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/urlpackcache"
 	"github.com/google/uuid"
 	"github.com/sandertv/gophertunnel/minecraft"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"

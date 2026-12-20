@@ -20,8 +20,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/experience"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/urlpackcache"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/experience"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/urlpackcache"
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/google/uuid"
 	"github.com/sandertv/gophertunnel/minecraft"

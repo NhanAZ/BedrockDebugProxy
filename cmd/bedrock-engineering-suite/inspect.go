@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/analysis"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/analysis"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrock"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/terminal"
 )
 
 type inspectOptions struct {
@@ -444,7 +444,7 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...str
 			noun = "issue"
 		}
 		if o.format == "mcworld" {
-			terminal.Log(stderr, "WARN", "Partial world with %d %s. See bedrock-debug-proxy.json.", issues, noun)
+			terminal.Log(stderr, "WARN", "Partial world with %d %s. See bedrock-engineering-suite.json.", issues, noun)
 		} else {
 			terminal.Log(stderr, "WARN", "%s report has %d %s. See issues in the summary for sequences and reasons.", report, issues, noun)
 		}

@@ -18,7 +18,7 @@ An authenticated Galaxite Golem session spawned, closed, and decrypted all 20 en
 
 ## Validation
 
-- Automated checks: `tools/quality.ps1 -Race` passed locally. Hosted run [44799947359](https://github.com/NhanAZ/BedrockDebugProxy/actions/runs/44799947359) passed both the race-enabled quality gate and Windows compatibility job. The preceding hosted failure [44798722087](https://github.com/NhanAZ/BedrockDebugProxy/actions/runs/44798722087) exposed a test-only snapshot timing race, corrected in commit `84ab313`.
+- Automated checks: `tools/quality.ps1 -Race` passed locally. Hosted run [44799947359](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/44799947359) passed both the race-enabled quality gate and Windows compatibility job. The preceding hosted failure [44798722087](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/44798722087) exposed a test-only snapshot timing race, corrected in commit `84ab313`.
 - Live validation: the stamped `0.6.0` binary from revision `84ab31396cc2b80aa094c47d924489a69581ed43` passed The Hive, Galaxite, Lifeboat, Mineville Zeqa, Enchanted, and CubeCraft. Each report records authenticated upstream, spawn, immediate close, bidirectional decoded traffic, and passing capture evidence. The 61 encrypted packs offered by The Hive, Galaxite, Lifeboat, and CubeCraft were all decrypted. Enchanted and Mineville offered no encrypted packs during these sessions.
 - Capture or report: each of the six closed captures passed the CLI verifier, and `tools/check-release-readiness.ps1 -Revision 84ab31396cc2b80aa094c47d924489a69581ed43` passed all six sanitized reports. The reports remain in ignored local validation storage.
 

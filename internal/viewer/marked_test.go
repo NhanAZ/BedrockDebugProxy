@@ -8,13 +8,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
 func TestDatagramAndNestedDetailSpans(t *testing.T) {
 	root := t.TempDir()
-	rec, err := capture.New(root, capture.Options{GeneratorName: "bedrock-debug-proxy", Values: map[string]string{"protocol_id": "2259"}})
+	rec, err := capture.New(root, capture.Options{GeneratorName: "bedrock-engineering-suite", Values: map[string]string{"protocol_id": "2259"}})
 	if err != nil {
 		t.Fatal(err)
 	}

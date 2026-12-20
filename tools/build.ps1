@@ -29,7 +29,7 @@ try {
         if ($LASTEXITCODE -ne 0) {
             throw "go env GOEXE failed with exit code $LASTEXITCODE."
         }
-        $fileName = "bedrock-debug-proxy$goExecutableSuffix"
+        $fileName = "bedrock-engineering-suite$goExecutableSuffix"
         $Output = Join-Path $projectRoot (Join-Path "bin" $fileName)
     }
     if ([System.IO.Path]::IsPathRooted($Output)) {
@@ -39,8 +39,8 @@ try {
     }
     $outputDirectory = Split-Path -Parent $outputPath
     [System.IO.Directory]::CreateDirectory($outputDirectory) | Out-Null
-    $ldflags = "-X github.com/NhanAZ/BedrockDebugProxy/internal/buildinfo.Version=$Version -X github.com/NhanAZ/BedrockDebugProxy/internal/buildinfo.Commit=$commit"
-    & go build -trimpath "-ldflags=$ldflags" -o $outputPath ./cmd/bedrock-debug-proxy
+    $ldflags = "-X github.com/NhanAZ/BedrockEngineeringSuite/internal/buildinfo.Version=$Version -X github.com/NhanAZ/BedrockEngineeringSuite/internal/buildinfo.Commit=$commit"
+    & go build -trimpath "-ldflags=$ldflags" -o $outputPath ./cmd/bedrock-engineering-suite
     if ($LASTEXITCODE -ne 0) {
         throw "Validation build failed with exit code $LASTEXITCODE."
     }

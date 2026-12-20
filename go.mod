@@ -1,4 +1,4 @@
-module github.com/NhanAZ/BedrockDebugProxy
+module github.com/NhanAZ/BedrockEngineeringSuite
 
 go 1.26.0
 
@@ -28,7 +28,7 @@ replace github.com/sandertv/gophertunnel => ./third_party/gophertunnel
 
 // Keep the RakNet client GUID observable and reusable across featured-experience
 // transfers. The local copy is a narrow MIT-compatible patch over the selected
-// upstream revision; see third_party/go-raknet/BEDROCKDEBUGPROXY_PATCH.md.
+// upstream revision; see third_party/go-raknet/BEDROCKENGINEERINGSUITE_PATCH.md.
 replace github.com/sandertv/go-raknet => ./third_party/go-raknet
 
 require (

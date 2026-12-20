@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/appdata"
 )
 
 const (
@@ -59,11 +61,11 @@ type Account struct {
 
 // NewAccountStore returns the per-user account registry.
 func NewAccountStore() (*AccountStore, error) {
-	root, err := os.UserConfigDir()
+	root, err := appdata.Path()
 	if err != nil {
-		return nil, fmt.Errorf("locate user configuration directory: %w", err)
+		return nil, err
 	}
-	return newAccountStore(filepath.Join(root, "BedrockDebugProxy")), nil
+	return newAccountStore(root), nil
 }
 
 func newAccountStore(root string) *AccountStore {
@@ -172,7 +174,7 @@ func (s *AccountStore) Use(name string) (Account, error) {
 	}
 	record, ok := registry.Accounts[key]
 	if !ok {
-		return Account{}, fmt.Errorf("account %q was not found. Run bedrock-debug-proxy login %s first", name, name)
+		return Account{}, fmt.Errorf("account %q was not found. Run bedrock-engineering-suite login %s first", name, name)
 	}
 	registry.Default = key
 	if err := s.save(registry); err != nil {

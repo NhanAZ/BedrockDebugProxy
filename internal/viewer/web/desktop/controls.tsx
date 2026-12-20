@@ -209,7 +209,7 @@ export function TaskPanel({
             params: {
               protocolVersion: "2025-11-25",
               capabilities: {},
-              clientInfo: { name: "BedrockDebugProxy", version: "1" },
+              clientInfo: { name: "Bedrock Engineering Suite", version: "1" },
             },
           }),
           Ready: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),

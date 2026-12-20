@@ -1,6 +1,6 @@
-# BedrockDebugProxy command reference
+# Bedrock Engineering Suite command reference
 
-Run `bedrock-debug-proxy version` to identify the build and protocol. Use `help` for the command list, `help COMMAND` for a specific command and `help golem network` or `help golem mcp` for the nested clients. Put flags before positional paths. Quote selectors and paths containing spaces.
+Run `bedrock-engineering-suite version` to identify the build and protocol. Use `help` for the command list, `help COMMAND` for a specific command and `help golem network` or `help golem mcp` for the nested clients. Put flags before positional paths. Quote selectors and paths containing spaces.
 
 For an interactive Windows application, see the [desktop guide](desktop.md). The CLI, structured output and MCP stdio transport work independently.
 
@@ -21,7 +21,7 @@ The terminal adapts help and progress to the available width. On narrow terminal
 For automation, read structured stdout and leave stderr separate. `verify` returns JSON even when the manifest describes a failed session. `golem` and `golem network` write scenario responses as JSON Lines. `golem mcp` reserves stdout for the MCP transport. Keep terminal transcripts private because paths, account labels and server details can appear in diagnostics.
 
 ```powershell
-.\bedrock-debug-proxy.exe verify $capture > verification.json
+.\bedrock-engineering-suite.exe verify $capture > verification.json
 if ($LASTEXITCODE -ne 0) { throw "Capture verification failed" }
 Get-Content -Raw verification.json | ConvertFrom-Json
 ```
@@ -35,7 +35,7 @@ When launching from automation, prefer starting the executable directly and read
 If a launcher requires PowerShell, use a dedicated script. The following example assumes the executable is beside the script. Save it as `capture.ps1` and pass it the usual CLI arguments. The `finally` block forwards the native exit code even on interruption.
 
 ```powershell
-$proxy = Get-Command "$PSScriptRoot\bedrock-debug-proxy.exe" -CommandType Application -ErrorAction Stop
+$proxy = Get-Command "$PSScriptRoot\bedrock-engineering-suite.exe" -CommandType Application -ErrorAction Stop
 try {
     & $proxy.Source @args
 } finally {
@@ -43,7 +43,7 @@ try {
 }
 ```
 
-Run `pwsh -NoProfile -File .\capture.ps1 run --upstream "HOST:PORT"` with your own upstream. Keep `exit` inside the script to avoid closing an interactive shell. A runtime failure can still return `1` and invalid arguments can return `2`. If a stop is unclear, check stderr and run `bedrock-debug-proxy verify CAPTURE_DIRECTORY` on the closed session.
+Run `pwsh -NoProfile -File .\capture.ps1 run --upstream "HOST:PORT"` with your own upstream. Keep `exit` inside the script to avoid closing an interactive shell. A runtime failure can still return `1` and invalid arguments can return `2`. If a stop is unclear, check stderr and run `bedrock-engineering-suite verify CAPTURE_DIRECTORY` on the closed session.
 
 ## Choose a connection or input
 
@@ -125,4 +125,4 @@ Blob searches, byte spans, reconstruction and binary output require verified, fi
 The separate [BedrockPackArchive executable](../cmd/bedrock-pack-archive/README.md) supports two workflows. Use `bedrock-pack-archive help archive` or `bedrock-pack-archive help fetch` for syntax.
 
 - `archive --capture DIR --output ROOT` extracts and indexes packs from an existing closed proxy or Golem session. Encrypted packs need the plaintext archive and contents manifest captured during the original connection.
-- `fetch --bedrock-debug-proxy PATH --output ROOT --target "experience:NAME"` starts new authenticated sessions. Repeat `--target` for additional Experiences. Review [navigation and retention](../cmd/bedrock-pack-archive/NAVIGATION.md) before connecting.
+- `fetch --bedrock-engineering-suite PATH --output ROOT --target "experience:NAME"` starts new authenticated sessions. Repeat `--target` for additional Experiences. Review [navigation and retention](../cmd/bedrock-pack-archive/NAVIGATION.md) before connecting.

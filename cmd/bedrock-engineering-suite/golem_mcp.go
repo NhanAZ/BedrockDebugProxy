@@ -14,9 +14,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/buildinfo"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/golem"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/buildinfo"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/golem"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/terminal"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -91,7 +91,7 @@ func runGolemMCP(args []string, stdin io.ReadCloser, stdout, stderr io.Writer) i
 func (g *golemMCP) serve(parent context.Context, transport mcp.Transport) error {
 	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
-	server := mcp.NewServer(&mcp.Implementation{Name: "bedrock-debug-proxy-golem", Version: buildinfo.Version}, nil)
+	server := mcp.NewServer(&mcp.Implementation{Name: "bedrock-engineering-suite-golem", Version: buildinfo.Version}, nil)
 	if g.data != "" {
 		addGolemTool(server, "simulate", "Control disposable GolemAgent players. Use op capabilities first. PHP script execution is unavailable.", g.timeout, g.simulate)
 	} else {

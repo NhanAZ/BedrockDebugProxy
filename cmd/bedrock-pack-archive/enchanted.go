@@ -17,7 +17,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/terminal"
 	"github.com/google/uuid"
 	"github.com/sandertv/gophertunnel/minecraft"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
@@ -240,13 +240,13 @@ func runArchiveSession(parent context.Context, binary, captureParent, target str
 	cmd.Stdin = os.Stdin
 	reader, writer, err := os.Pipe()
 	if err != nil {
-		return "", enchantedOutcome{}, fmt.Errorf("create BedrockDebugProxy output pipe: %w", err)
+		return "", enchantedOutcome{}, fmt.Errorf("create Bedrock Engineering Suite output pipe: %w", err)
 	}
 	cmd.Stdout, cmd.Stderr = writer, writer
 	if err := cmd.Start(); err != nil {
 		_ = reader.Close()
 		_ = writer.Close()
-		return "", enchantedOutcome{}, fmt.Errorf("start BedrockDebugProxy: %w", err)
+		return "", enchantedOutcome{}, fmt.Errorf("start Bedrock Engineering Suite: %w", err)
 	}
 	_ = writer.Close()
 
@@ -282,12 +282,12 @@ func runArchiveSession(parent context.Context, binary, captureParent, target str
 	case <-processDone:
 		readyTimer.Stop()
 		<-outputDone
-		return firstCapture(captureParent), enchantedOutcome{}, errors.Join(errors.New("BedrockDebugProxy stopped before listening"), processErr)
+		return firstCapture(captureParent), enchantedOutcome{}, errors.Join(errors.New("bedrock engineering suite stopped before listening"), processErr)
 	case <-readyTimer.C:
 		cancel()
 		<-processDone
 		<-outputDone
-		return firstCapture(captureParent), enchantedOutcome{}, errors.New("BedrockDebugProxy did not start its loopback listener within 2 minutes")
+		return firstCapture(captureParent), enchantedOutcome{}, errors.New("bedrock engineering suite did not start its loopback listener within 2 minutes")
 	case <-ctx.Done():
 		cancel()
 		<-processDone
@@ -322,7 +322,7 @@ func runArchiveSession(parent context.Context, binary, captureParent, target str
 			case result := <-clientDone:
 				outcome, clientErr = result.outcome, result.err
 			case <-time.After(enchantedClientStop):
-				clientErr = errors.New("local archive client did not stop after BedrockDebugProxy exited")
+				clientErr = errors.New("local archive client did not stop after Bedrock Engineering Suite exited")
 			}
 		}
 	case <-ctx.Done():
@@ -337,7 +337,7 @@ func runArchiveSession(parent context.Context, binary, captureParent, target str
 		cancel()
 		<-processDone
 		if clientErr == nil {
-			clientErr = errors.New("BedrockDebugProxy did not close after the local archive client disconnected")
+			clientErr = errors.New("bedrock engineering suite did not close after the local archive client disconnected")
 		}
 	}
 	<-outputDone
@@ -346,7 +346,7 @@ func runArchiveSession(parent context.Context, binary, captureParent, target str
 		return "", outcome, errors.Join(clientErr, fmt.Errorf("no capture was created under %s", captureParent))
 	}
 	if processErr != nil {
-		clientErr = errors.Join(clientErr, fmt.Errorf("BedrockDebugProxy exited with an error: %w", processErr))
+		clientErr = errors.Join(clientErr, fmt.Errorf("bedrock engineering suite exited with an error: %w", processErr))
 	}
 	return captureDir, outcome, clientErr
 }
@@ -365,7 +365,7 @@ func driveEnchantedMenuClient(ctx context.Context, listenAddr string, choices []
 	conn, err := dialLoopbackClient(initialDialCtx, dialer, listenAddr)
 	cancelInitialDial()
 	if err != nil {
-		return enchantedOutcome{}, fmt.Errorf("connect archive client to BedrockDebugProxy: %w", err)
+		return enchantedOutcome{}, fmt.Errorf("connect archive client to Bedrock Engineering Suite: %w", err)
 	}
 	// Reconnect as the same client instead of generating new device defaults.
 	dialer.ClientData = conn.ClientData()
@@ -500,7 +500,7 @@ func validateLoopbackTransfer(transfer *packet.Transfer, listenAddr string) erro
 	transferIP := net.ParseIP(strings.Trim(transfer.Address, "[]"))
 	listenerIP := net.ParseIP(host)
 	if transferIP == nil || listenerIP == nil || !transferIP.IsLoopback() || !listenerIP.IsLoopback() || uint64(transfer.Port) != port {
-		return fmt.Errorf("BedrockDebugProxy returned a Transfer outside the expected loopback listener")
+		return fmt.Errorf("bedrock engineering suite returned a Transfer outside the expected loopback listener")
 	}
 	return nil
 }

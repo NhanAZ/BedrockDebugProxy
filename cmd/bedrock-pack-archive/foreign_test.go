@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/captureimport"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/captureimport"
 )
 
 func TestForeignSourceIsNotAnArchiveProducer(t *testing.T) {
@@ -20,7 +20,7 @@ func TestForeignSourceIsNotAnArchiveProducer(t *testing.T) {
 	if _, err := captureimport.Import(t.Context(), "proxypass", input, root); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := importCapture("", root, filepath.Join(dir, "out")); err == nil || !strings.Contains(err.Error(), "supported BedrockDebugProxy client") {
+	if _, err := importCapture("", root, filepath.Join(dir, "out")); err == nil || !strings.Contains(err.Error(), "supported Bedrock Engineering Suite client") {
 		t.Fatal(err)
 	}
 }

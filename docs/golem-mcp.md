@@ -15,7 +15,7 @@ disabled. No connection starts until the host calls `connect_server`.
 {
   "mcpServers": {
     "golem": {
-      "command": "C:/dev/BedrockDebugProxy/bin/bedrock-debug-proxy.exe",
+      "command": "C:/dev/BedrockEngineeringSuite/bin/bedrock-engineering-suite.exe",
       "args": [
         "golem", "mcp", "--server", "127.0.0.1:19132", "--auth", "none",
         "--capture-root", "C:/dev/private-captures"
@@ -92,7 +92,7 @@ loopback server listening on port 19132, the following command forwards
 one offline development connection. Keep the listener on loopback.
 
 ```powershell
-.\bin\bedrock-debug-proxy.exe run --listen 127.0.0.1:19133 --upstream 127.0.0.1:19132 --auth none --allow-unauthenticated-client --capture C:\dev\private-captures\proxy-test
+.\bin\bedrock-engineering-suite.exe run --listen 127.0.0.1:19133 --upstream 127.0.0.1:19132 --auth none --allow-unauthenticated-client --capture C:\dev\private-captures\proxy-test
 ```
 
 Set the network MCP destination to `127.0.0.1:19133`. Register a second

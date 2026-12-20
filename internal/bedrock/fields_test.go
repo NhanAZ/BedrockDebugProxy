@@ -2,13 +2,13 @@ package bedrock
 
 import (
 	"bytes"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 	"testing"
 )
 
 func traceFixture(id uint32, raw []byte) WireFields {
-	m := capture.Manifest{Generator: capture.Generator{Name: "bedrock-debug-proxy"}, Options: capture.CaptureOptions{Values: map[string]string{"protocol_id": "2259"}}}
+	m := capture.Manifest{Generator: capture.Generator{Name: "bedrock-engineering-suite"}, Options: capture.CaptureOptions{Values: map[string]string{"protocol_id": "2259"}}}
 	e := capture.Event{Kind: "packet.raw", Packet: &capture.PacketInfo{ID: id}, Blob: &capture.BlobRef{Size: int64(len(raw)), Representation: "bedrock_packet_payload"}, Direction: capture.DirectionServerToClient}
 	return TraceFields(m, e, raw)
 }
@@ -36,6 +36,15 @@ func TestMeasuredFields(t *testing.T) {
 	}
 	if f = traceFixture(4000, raw); f.Issue == "" || f.Linked != 0 {
 		t.Fatal(f)
+	}
+}
+
+func TestNativeProtocolKeepsPreviousProducerIdentity(t *testing.T) {
+	for _, name := range []string{"bedrock-debug-proxy", "bedrock-debug-proxy-golem"} {
+		m := capture.Manifest{Generator: capture.Generator{Name: name}, Options: capture.CaptureOptions{Values: map[string]string{"protocol_id": "2259"}}}
+		if !NativeProtocol(m) {
+			t.Fatalf("previous producer %q was not recognized", name)
+		}
 	}
 }
 

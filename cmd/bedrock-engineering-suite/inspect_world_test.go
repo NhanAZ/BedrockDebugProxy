@@ -4,7 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/json"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/sandertv/gophertunnel/minecraft/nbt"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
@@ -17,7 +17,7 @@ import (
 
 func TestInspectWorldTransactions(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "world")
-	r, err := capture.New(root, capture.Options{CaptureID: "transactions", GeneratorName: "bedrock-debug-proxy-golem", Values: map[string]string{"protocol_id": "2259"}})
+	r, err := capture.New(root, capture.Options{CaptureID: "transactions", GeneratorName: "bedrock-engineering-suite-golem", Values: map[string]string{"protocol_id": "2259"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestInspectWorldTransactions(t *testing.T) {
 
 func TestInspectWorld(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "world")
-	r, err := capture.New(root, capture.Options{CaptureID: "world-test", GeneratorName: "bedrock-debug-proxy-golem", Values: map[string]string{"protocol_id": "2259"}})
+	r, err := capture.New(root, capture.Options{CaptureID: "world-test", GeneratorName: "bedrock-engineering-suite-golem", Values: map[string]string{"protocol_id": "2259"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +127,7 @@ func TestInspectWorld(t *testing.T) {
 func saveFixture(t *testing.T, id, name string, x int32) string {
 	t.Helper()
 	root := filepath.Join(t.TempDir(), "capture")
-	r, err := capture.New(root, capture.Options{CaptureID: id, GeneratorName: "bedrock-debug-proxy", Values: map[string]string{"protocol_id": "2259"}})
+	r, err := capture.New(root, capture.Options{CaptureID: id, GeneratorName: "bedrock-engineering-suite", Values: map[string]string{"protocol_id": "2259"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +184,7 @@ func TestInspectMCWorld(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f, err := z.Open("bedrock-debug-proxy.json")
+	f, err := z.Open("bedrock-engineering-suite.json")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,12 +1,12 @@
 cff-version: 1.2.0
 message: "Cite the release or commit you examined and link the relevant guide or source file."
-title: BedrockDebugProxy
+title: Bedrock Engineering Suite
 type: software
 authors:
   - name: NhanAZ
-repository-code: "https://github.com/NhanAZ/BedrockDebugProxy"
+repository-code: "https://github.com/NhanAZ/BedrockEngineeringSuite"
 abstract: >-
-  BedrockDebugProxy records Minecraft Bedrock traffic as ordered events and
+  Bedrock Engineering Suite records Minecraft Bedrock traffic as ordered events and
   content-addressed blobs. It provides a local packet viewer, a command-line
   analyzer and partial world reconstruction. Golem supports direct network
   sessions and server-side player simulation on compatible servers. MCP hosts

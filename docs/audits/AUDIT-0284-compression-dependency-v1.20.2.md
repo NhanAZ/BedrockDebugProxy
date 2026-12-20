@@ -17,7 +17,7 @@ The Dependabot commit updates `github.com/klauspost/compress` from v1.18.7 to v1
 - Upstream [v1.20.2 release](https://github.com/klauspost/compress/releases/tag/v1.20.2), commit `7f5d8528720c895a6106f201719f87eb030a565d`, includes an S2 LZ4 block conversion fix for writing past the destination buffer.
 - The upstream [GHSA-fpmh-frq8-7rj8 advisory](https://github.com/klauspost/compress/security/advisories/GHSA-fpmh-frq8-7rj8) identifies the zstd decoder issue and marks v1.20.2 as patched.
 - BedrockDebugProxy's vendored gophertunnel compression code uses the dependency's S2 and flate packages. [AUDIT-0267](AUDIT-0267-minimal-spawn-release-validation.md) records that the production code does not use the affected zstd decoder path.
-- Pull request [#13](https://github.com/NhanAZ/BedrockDebugProxy/pull/13) changes only the indirect module version and checksums.
+- Pull request [#13](https://github.com/NhanAZ/BedrockEngineeringSuite/pull/13) changes only the indirect module version and checksums.
 
 ## Validation
 

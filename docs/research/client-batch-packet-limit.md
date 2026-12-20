@@ -12,7 +12,7 @@ In the pinned gophertunnel source, `packet.NewDecoder` applies a default maximum
 
 - Vendored base revision: gophertunnel `v1.61.0`, commit `283a5a97dfe65da94bcc0b401807f6aefa9e72ee`.
 - Primary source: [pinned gophertunnel decoder](https://github.com/Sandertv/gophertunnel/blob/283a5a97dfe65da94bcc0b401807f6aefa9e72ee/minecraft/protocol/packet/decoder.go) and [pinned gophertunnel listener](https://github.com/Sandertv/gophertunnel/blob/283a5a97dfe65da94bcc0b401807f6aefa9e72ee/minecraft/listener.go).
-- Local provenance: `third_party/gophertunnel/BEDROCKDEBUGPROXY_PATCH.md`.
+- Local provenance: `third_party/gophertunnel/BEDROCKENGINEERINGSUITE_PATCH.md`.
 
 ## Implementation boundary
 

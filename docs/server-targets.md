@@ -16,7 +16,7 @@ The service rejected the exact screenshot names. The catalog also listed `experi
 
 ## Proxy-use disclaimer
 
-BedrockDebugProxy is a read-only observation and research tool, but that does not make proxy use authorized by a server. Each server controls its own rules, terms, authentication, and anti-abuse systems. A server may reject a connection, disconnect or kick a player, or issue a temporary or permanent ban even when the proxy does not intentionally modify, inject, replay, or automate gameplay traffic. Check the server's current policy before connecting through a proxy. An explicit maintainer request to run an owner-controlled session is sufficient authorization for this internal workflow. Do not request, store, or publish private server messages. The project does not provide authorization to use any listed service.
+Bedrock Engineering Suite is a read-only observation and research tool, but that does not make proxy use authorized by a server. Each server controls its own rules, terms, authentication, and anti-abuse systems. A server may reject a connection, disconnect or kick a player, or issue a temporary or permanent ban even when the proxy does not intentionally modify, inject, replay, or automate gameplay traffic. Check the server's current policy before connecting through a proxy. An explicit maintainer request to run an owner-controlled session is sufficient authorization for this internal workflow. Do not request, store, or publish private server messages. The project does not provide authorization to use any listed service.
 
 ### The Hive policy status
 

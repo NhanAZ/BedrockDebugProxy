@@ -140,27 +140,35 @@ func TestCheckProducerVersion(t *testing.T) {
 		{version: "0.8.1", accept: true},
 		{version: "0.9.0", accept: true},
 		{version: "0.9.1", accept: true},
-		{version: "0.10.0"},
+		{version: "0.10.0", accept: true},
 		{version: "0.08.0"},
 		{version: "1.4.0"},
 		{version: "dev"},
 	} {
 		t.Run(test.version, func(t *testing.T) {
-			t.Setenv("BPA_TEST_VERSION_HELPER", "bedrock-debug-proxy "+test.version+" (synthetic) - Bedrock 1.26.61 protocol 2225")
+			t.Setenv("BPA_TEST_VERSION_HELPER", "bedrock-engineering-suite "+test.version+" (synthetic) - Bedrock 1.26.61 protocol 2225")
 			if err := checkVersion(binary); (err == nil) != test.accept {
 				t.Fatalf("checkVersion error = %v, accept = %v", err, test.accept)
 			}
 		})
+	}
+	for _, legacy := range []string{
+		"bedrock-debug-proxy 0.9.1 (synthetic) - Bedrock 1.26.70 protocol 2259",
+		"bedrock-debug-proxy dev (0123456789abcdef0123456789abcdef01234567) - Bedrock 1.26.70 protocol 2259",
+	} {
+		if err := checkVersionOutput(legacy); err != nil {
+			t.Fatalf("legacy producer %q was rejected: %v", legacy, err)
+		}
 	}
 	for _, test := range []struct {
 		name    string
 		version string
 		accept  bool
 	}{
-		{name: "stamped dev", version: "bedrock-debug-proxy dev (0123456789abcdef0123456789abcdef01234567) - Bedrock 1.26.62 protocol 2225", accept: true},
-		{name: "current stamped dev metadata", version: "bedrock-debug-proxy dev (0123456789abcdef0123456789abcdef01234567) - Bedrock 1.26.70 protocol 2259", accept: true},
-		{name: "unstamped dev", version: "bedrock-debug-proxy dev - Bedrock 1.26.62 protocol 2225"},
-		{name: "dirty dev", version: "bedrock-debug-proxy dev (working-tree) - Bedrock 1.26.62 protocol 2225"},
+		{name: "stamped dev", version: "bedrock-engineering-suite dev (0123456789abcdef0123456789abcdef01234567) - Bedrock 1.26.62 protocol 2225", accept: true},
+		{name: "current stamped dev metadata", version: "bedrock-engineering-suite dev (0123456789abcdef0123456789abcdef01234567) - Bedrock 1.26.70 protocol 2259", accept: true},
+		{name: "unstamped dev", version: "bedrock-engineering-suite dev - Bedrock 1.26.62 protocol 2225"},
+		{name: "dirty dev", version: "bedrock-engineering-suite dev (working-tree) - Bedrock 1.26.62 protocol 2225"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			if err := checkVersionOutput(test.version); (err == nil) != test.accept {
@@ -204,7 +212,7 @@ func TestImportCapturePreservesRootManifestAndPackMetadata(t *testing.T) {
 				t.Run(fmt.Sprintf("hop-%d", hop), func(t *testing.T) {
 					for _, version := range []string{"1.26.51", protocol.CurrentVersion} {
 						t.Run(version, func(t *testing.T) {
-							for _, generator := range []string{"bedrock-debug-proxy", "bedrock-debug-proxy-golem"} {
+							for _, generator := range []string{"bedrock-engineering-suite", "bedrock-engineering-suite-golem", "bedrock-debug-proxy", "bedrock-debug-proxy-golem"} {
 								t.Run(generator, func(t *testing.T) {
 									testImportCapturePreservesPackMetadata(t, hop, language.data, version, false, generator)
 								})
@@ -218,7 +226,7 @@ func TestImportCapturePreservesRootManifestAndPackMetadata(t *testing.T) {
 }
 
 func TestImportCaptureAcceptsNestedOnlyPackManifest(t *testing.T) {
-	testImportCapturePreservesPackMetadata(t, 1, []byte("pack.name=Root Pack\n"), protocol.CurrentVersion, true, "bedrock-debug-proxy")
+	testImportCapturePreservesPackMetadata(t, 1, []byte("pack.name=Root Pack\n"), protocol.CurrentVersion, true, "bedrock-engineering-suite")
 }
 
 // The expanded StartGame block list does not change the archive contract.
@@ -236,7 +244,7 @@ func TestStartGameBlockLimitKeepsArchiveCompatibility(t *testing.T) {
 	if len(decoded.Blocks) != len(pk.Blocks) || reader.Len() != 0 {
 		t.Fatalf("decoded %d blocks with %d bytes remaining", len(decoded.Blocks), reader.Len())
 	}
-	testImportCapturePreservesPackMetadata(t, 1, []byte("pack.name=Root Pack\n"), protocol.CurrentVersion, false, "bedrock-debug-proxy-golem")
+	testImportCapturePreservesPackMetadata(t, 1, []byte("pack.name=Root Pack\n"), protocol.CurrentVersion, false, "bedrock-engineering-suite-golem")
 }
 
 func TestHasManifestUsesProducerCaseSensitiveName(t *testing.T) {
@@ -264,14 +272,14 @@ func TestHasManifestUsesProducerCaseSensitiveName(t *testing.T) {
 }
 
 func TestImportCaptureRejectsNonCanonicalManifestLayout(t *testing.T) {
-	binary := os.Getenv("BPA_TEST_BEDROCK_DEBUG_PROXY")
+	binary := os.Getenv("BPA_TEST_BEDROCK_ENGINEERING_SUITE")
 	for _, field := range []string{"events_path", "blob_root"} {
 		t.Run(field, func(t *testing.T) {
 			root, output := t.TempDir(), t.TempDir()
 			manifest := map[string]any{
 				"schema": schema, "capture_id": "synthetic-invalid-layout", "status": "closed",
 				"events_path": "events.jsonl", "blob_root": "blobs/sha256",
-				"generator": map[string]any{"name": "bedrock-debug-proxy", "version": "0.5.0", "commit": "synthetic"},
+				"generator": map[string]any{"name": "bedrock-engineering-suite", "version": "0.5.0", "commit": "synthetic"},
 			}
 			manifest[field] = "alternate.jsonl"
 			data, err := json.Marshal(manifest)
@@ -341,7 +349,7 @@ func testImportCapturePreservesPackMetadata(t *testing.T, hop int, language []by
 	}
 	packResponse := uint32(packet.PackResponseSendPacks)
 	downloadURL := ""
-	if generator == "bedrock-debug-proxy-golem" {
+	if generator == "bedrock-engineering-suite-golem" {
 		// The direct Golem path can satisfy a URL offer from its per-session
 		// cache and capture the resulting canonical archive without chunk events.
 		packResponse = packet.PackResponseAllPacksDownloaded
@@ -519,10 +527,10 @@ func testImportCapturePreservesPackMetadata(t *testing.T, hop int, language []by
 	}
 
 	// Without a configured producer, use the in-tree verifier.
-	binary := os.Getenv("BPA_TEST_BEDROCK_DEBUG_PROXY")
+	binary := os.Getenv("BPA_TEST_BEDROCK_ENGINEERING_SUITE")
 	if os.Getenv("BPA_TEST_GOLEM_MCP") == "1" && gameVersion == protocol.CurrentVersion {
 		if binary == "" {
-			t.Fatal("BPA_TEST_GOLEM_MCP requires BPA_TEST_BEDROCK_DEBUG_PROXY")
+			t.Fatal("BPA_TEST_GOLEM_MCP requires BPA_TEST_BEDROCK_ENGINEERING_SUITE")
 		}
 		checkMCPBeforeImport(t, binary, captureRoot, offerSequence, hop)
 		for path, want := range map[string][]byte{"manifest.json": manifestData, "events.jsonl": events} {
@@ -778,7 +786,7 @@ func TestArchivePackNameRejectsChecksumError(t *testing.T) {
 }
 
 func TestImportCaptureRejectsExtractionFailureAfterManifest(t *testing.T) {
-	binary := os.Getenv("BPA_TEST_BEDROCK_DEBUG_PROXY")
+	binary := os.Getenv("BPA_TEST_BEDROCK_ENGINEERING_SUITE")
 	var archive bytes.Buffer
 	writer := zip.NewWriter(&archive)
 	for _, name := range []string{"manifest.json", "../outside.txt"} {
@@ -807,7 +815,7 @@ func TestImportCaptureRejectsExtractionFailureAfterManifest(t *testing.T) {
 	manifest, err := json.Marshal(map[string]any{
 		"schema": schema, "capture_id": "synthetic-extraction-failure", "status": "closed",
 		"events_path": "events.jsonl", "blob_root": "blobs/sha256", "counts": map[string]int{"events": 1, "blobs": 1, "blob_bytes": archive.Len()},
-		"generator": map[string]any{"name": "bedrock-debug-proxy", "version": "0.4.1-dev"},
+		"generator": map[string]any{"name": "bedrock-engineering-suite", "version": "0.4.1-dev"},
 		"options":   map[string]any{"values": map[string]any{"upstream_name": "Synthetic Server"}},
 	})
 	if err != nil {

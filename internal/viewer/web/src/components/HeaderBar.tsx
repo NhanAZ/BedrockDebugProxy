@@ -65,7 +65,7 @@ export function HeaderBar({
             className="size-6 rounded-sm border bg-background/80 object-contain"
           />
           <span className="font-semibold tracking-tight text-sm text-foreground">
-            BedrockDebugProxy
+            Bedrock Engineering Suite
           </span>
         </div>
 
@@ -95,7 +95,7 @@ export function HeaderBar({
           ) : (
             <Badge variant="secondary" className="gap-1 text-muted-foreground">
               <Radio className="size-3" />
-              {manifest?.generator?.name === "bedrock-debug-proxy-import" ? "Imported" : "Closed"}
+              {manifest?.generator?.name === "bedrock-engineering-suite-import" ? "Imported" : "Closed"}
             </Badge>
           )}
 

@@ -15,10 +15,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/bedrock"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/packetview"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/urlpackcache"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrock"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/packetview"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/urlpackcache"
 	"github.com/google/uuid"
 	"github.com/sandertv/gophertunnel/minecraft"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/login"
@@ -335,7 +335,7 @@ func (r *Runner) Run(ctx context.Context) error {
 		AllowInvalidPackets:    true,
 		MaxBatchPackets:        maxDownstreamBatchPackets,
 		DeferResourcePackOfferUntilClientCacheStatus: true,
-		StatusProvider:     minecraft.NewStatusProvider("BedrockDebugProxy", r.config.UpstreamAddress),
+		StatusProvider:     minecraft.NewStatusProvider("Bedrock Engineering Suite", r.config.UpstreamAddress),
 		MaxDecompressedLen: r.config.MaxDecompressedBytes,
 		PacketFunc: func(header packet.Header, payload []byte, source, destination net.Addr) {
 			downstreamPacketFunc(header, payload, source, destination)
@@ -574,7 +574,7 @@ func (r *Runner) Run(ctx context.Context) error {
 		}
 		live.Info("Client connected - %s, Bedrock %s protocol %d (hop %d)", authentication, clientConn.Proto().Ver(), clientConn.Proto().ID(), state.hop)
 		if state.slot.err != nil {
-			reason := "BedrockDebugProxy could not connect to the destination server"
+			reason := "Bedrock Engineering Suite could not connect to the destination server"
 			var timeoutErr *upstreamDialTimeoutError
 			if errors.As(state.slot.err, &timeoutErr) {
 				reason = fmt.Sprintf("The upstream login and resource-pack exchange exceeded the configured %s deadline", timeoutErr.timeout)
@@ -584,7 +584,7 @@ func (r *Runner) Run(ctx context.Context) error {
 			return state.slot.err
 		}
 		if state.slot.conn == nil {
-			_ = listener.Disconnect(clientConn, "BedrockDebugProxy did not establish an upstream connection")
+			_ = listener.Disconnect(clientConn, "Bedrock Engineering Suite did not establish an upstream connection")
 			_ = clientConn.Close()
 			return errors.New("upstream connection was not established during resource-pack negotiation")
 		}

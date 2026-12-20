@@ -5,14 +5,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
 func biomeTestWorld(t *testing.T) *World {
 	t.Helper()
-	w, err := NewWorld(capture.Manifest{Generator: capture.Generator{Name: "bedrock-debug-proxy"}, Options: capture.CaptureOptions{Values: map[string]string{"protocol_id": "2259"}}})
+	w, err := NewWorld(capture.Manifest{Generator: capture.Generator{Name: "bedrock-engineering-suite"}, Options: capture.CaptureOptions{Values: map[string]string{"protocol_id": "2259"}}})
 	if err != nil {
 		t.Fatal(err)
 	}

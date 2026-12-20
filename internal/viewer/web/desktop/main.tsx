@@ -202,7 +202,7 @@ function Workspace() {
   const [setup, init] = useState<Setup>();
   const [page, route] = useState("home");
   const [mode, tab] = useState("");
-  const [theme, setTheme] = useState(() => localStorage.getItem("bdp-viewer-theme") || "dark");
+  const [theme, setTheme] = useState(() => localStorage.getItem("bes-viewer-theme") || localStorage.getItem("bdp-viewer-theme") || "dark");
   const [library, setLibrary] = useState("");
   const [sessions, load] = useState<Session[]>([]);
   const request = useRef(0);
@@ -260,7 +260,7 @@ function Workspace() {
   }, [refresh]);
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
-    localStorage.setItem("bdp-viewer-theme", theme);
+    localStorage.setItem("bes-viewer-theme", theme);
   }, [theme]);
   useEffect(() => {
     if (!status.Running) return;
@@ -936,7 +936,7 @@ function Workspace() {
           </Button>
         </section>
         <section className="panel">
-          <h2>About BedrockDebugProxy</h2>
+          <h2>About Bedrock Engineering Suite</h2>
           <p>
             Minecraft Bedrock {setup?.Version} · Protocol {setup?.Protocol} · GPL-3.0-or-later
           </p>
@@ -1018,7 +1018,7 @@ function Workspace() {
             onClick={() => {
               void bridge.CloseCapture();
               display("");
-              setTheme(localStorage.getItem("bdp-viewer-theme") || "dark");
+              setTheme(localStorage.getItem("bes-viewer-theme") || localStorage.getItem("bdp-viewer-theme") || "dark");
             }}
           >
             Back to workspace
@@ -1048,7 +1048,10 @@ function Workspace() {
       <aside>
         <div className="brand" onDoubleClick={toggleWindow}>
           <img src="./assets/original-logo.png" alt="" width="34" height="34" draggable={false} />
-          <strong>BedrockDebugProxy</strong>
+          <strong className="brand-name" aria-label="Bedrock Engineering Suite">
+            <span>Bedrock</span>
+            <span>Engineering Suite</span>
+          </strong>
         </div>
         <nav className="themed-scroll">
           {navigation.map(([section, links]) => (

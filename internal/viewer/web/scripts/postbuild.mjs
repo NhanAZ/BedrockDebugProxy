@@ -75,7 +75,7 @@ if (fs.existsSync(lockPath)) {
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const sections = [
-    "BedrockDebugProxy embedded web-viewer frontend third-party notices",
+    "Bedrock Engineering Suite embedded web-viewer frontend third-party notices",
     "This file lists the licenses and copyright notices of third-party packages bundled into internal/viewer/assets/app.js and app.css.",
   ];
 

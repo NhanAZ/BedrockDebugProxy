@@ -19,11 +19,12 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/capture"
-	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/terminal"
 )
 
 const schema = capture.SchemaVersion
@@ -36,8 +37,8 @@ const oneBlockAutomaticTransferPath = "Automatic transfer"
 const oneBlockAutomaticTransferWait = "60s"
 
 var (
-	releasedProducerVersion = regexp.MustCompile(`bedrock-debug-proxy\s+(\d+)\.(\d+)\.(\d+)`)
-	stampedDevProducer      = regexp.MustCompile(`^bedrock-debug-proxy dev \([0-9a-f]{40}\) - Bedrock [^ ]+ protocol [0-9]+$`)
+	releasedProducerVersion = regexp.MustCompile(`(?:bedrock-engineering-suite|bedrock-debug-proxy)\s+(\d+)\.(\d+)\.(\d+)`)
+	stampedDevProducer      = regexp.MustCompile(`^(?:bedrock-engineering-suite|bedrock-debug-proxy) dev \([0-9a-f]{40}\) - Bedrock [^ ]+ protocol [0-9]+$`)
 )
 
 type blobRef = capture.BlobRef
@@ -165,7 +166,7 @@ func archiveOptions(fs *flag.FlagSet, args []string) error {
 	if errors.Is(err, flag.ErrHelp) {
 		c := terminal.New(os.Stdout)
 		if fs.Name() == "fetch" {
-			c.Usage("bedrock-pack-archive fetch --bedrock-debug-proxy PATH --output DIR --target SELECTOR [options]")
+			c.Usage("bedrock-pack-archive fetch --bedrock-engineering-suite PATH --output DIR --target SELECTOR [options]")
 			c.Text(`Repeat --target for multiple servers. Quote names with spaces, for example --target "experience:The Hive".`)
 		} else {
 			c.Usage("bedrock-pack-archive archive --capture DIR --output DIR [options]")
@@ -182,7 +183,7 @@ func archiveLog(label, format string, args ...any) {
 
 func fetch(args []string) error {
 	fs := flag.NewFlagSet("fetch", flag.ContinueOnError)
-	bdp := fs.String("bedrock-debug-proxy", "", "`path` to the BedrockDebugProxy executable")
+	bdp := fs.String("bedrock-engineering-suite", "", "`path` to the Bedrock Engineering Suite executable")
 	output := fs.String("output", "", "write the archive to `DIR`")
 	keep := fs.Bool("keep-captures", true, "retain successful temporary captures (failures are always kept)")
 	connectTimeout := fs.Duration("connect-timeout", defaultFetchConnectTimeout, "per-hop upstream login and resource-pack exchange deadline (maximum 15m)")
@@ -192,7 +193,7 @@ func fetch(args []string) error {
 		return err
 	}
 	if fs.NArg() != 0 || *bdp == "" || *output == "" || len(targets) == 0 {
-		return errors.New("fetch requires --bedrock-debug-proxy, --output, and --target")
+		return errors.New("fetch requires --bedrock-engineering-suite, --output, and --target")
 	}
 	if err := validateFetchConnectTimeout(*connectTimeout); err != nil {
 		return err
@@ -235,7 +236,7 @@ func fetch(args []string) error {
 			cmd := exec.CommandContext(context.Background(), *bdp, "run", "--upstream", target, "--auth", "device", "--packs-only", "--decrypt-resource-packs", "--connect-timeout", connectTimeout.String(), "--capture-root", temp)
 			cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 			if runErr := cmd.Run(); runErr != nil {
-				err = fmt.Errorf("BedrockDebugProxy run failed: %w", runErr)
+				err = fmt.Errorf("bedrock engineering suite run failed: %w", runErr)
 			} else {
 				var captures []string
 				captures, err = filepath.Glob(filepath.Join(temp, "session-*"))
@@ -316,7 +317,7 @@ func fetchSpawnedGolemSession(binary, tempRoot, output, target string, connectTi
 	cmd := exec.CommandContext(context.Background(), binary, golemNetworkArgs(target, captureDir, inputPath, connectTimeout)...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("BedrockDebugProxy golem network failed: %w", err)
+		return nil, fmt.Errorf("bedrock engineering suite golem network failed: %w", err)
 	}
 	packs, err := importCaptureWithNavigation(binary, captureDir, output, navigationPath, false)
 	if err != nil {
@@ -398,7 +399,7 @@ func orderTargets(targets []string) ([]string, error) {
 }
 func archiveCapture(args []string) error {
 	fs := flag.NewFlagSet("archive", flag.ContinueOnError)
-	bdp := fs.String("bedrock-debug-proxy", "", "`path` to an external verifier (built-in by default)")
+	bdp := fs.String("bedrock-engineering-suite", "", "`path` to an external verifier (built-in by default)")
 	capture := fs.String("capture", "", "read a closed capture from `DIR`")
 	output := fs.String("output", "", "write the archive to `DIR`")
 	if err := archiveOptions(fs, args); err != nil {
@@ -428,7 +429,7 @@ func checkVersion(binary string) error {
 	// #nosec G204 -- the operator selects the executable and the version argument is fixed.
 	out, err := exec.CommandContext(ctx, binary, "version").CombinedOutput()
 	if err != nil {
-		return fmt.Errorf("read BedrockDebugProxy version: %w", err)
+		return fmt.Errorf("read Bedrock Engineering Suite version: %w", err)
 	}
 	return checkVersionOutput(string(out))
 }
@@ -440,10 +441,11 @@ func checkVersionOutput(output string) error {
 	}
 	m := releasedProducerVersion.FindStringSubmatch(output)
 	if len(m) != 4 {
-		return fmt.Errorf("unrecognized BedrockDebugProxy version: %s", output)
+		return fmt.Errorf("unrecognized Bedrock Engineering Suite version: %s", output)
 	}
-	if m[1] != "0" || len(m[2]) != 1 || m[2] < "3" || m[2] > "9" {
-		return fmt.Errorf("unsupported BedrockDebugProxy version %s. Use a release from 0.3.x through 0.9.x or a stamped development build", m[0])
+	minor, err := strconv.Atoi(m[2])
+	if err != nil || strconv.Itoa(minor) != m[2] || m[1] != "0" || minor < 3 || minor > 10 {
+		return fmt.Errorf("unsupported Bedrock Engineering Suite version %s. Use a release from 0.3.x through 0.10.x or a stamped development build", m[0])
 	}
 	return nil
 }
@@ -477,8 +479,8 @@ func importCaptureWithNavigation(binary, captureDir, outputRoot, navigationPath 
 	if info.Status != "closed" && !(allowFailed && info.Status == "failed") {
 		return nil, fmt.Errorf("capture status %q is not closed", info.Status)
 	}
-	if (info.GeneratorName != "bedrock-debug-proxy" && info.GeneratorName != "bedrock-debug-proxy-golem") || info.GeneratorVersion == "" {
-		return nil, errors.New("capture was not generated by a supported BedrockDebugProxy client")
+	if !supportedProducerGenerator(info.GeneratorName) || info.GeneratorVersion == "" {
+		return nil, errors.New("capture was not generated by a supported Bedrock Engineering Suite client")
 	}
 	if len(packs) == 0 {
 		return nil, errors.New("capture has no resource_pack.archive events")
@@ -619,6 +621,15 @@ func importCaptureWithNavigation(binary, captureDir, outputRoot, navigationPath 
 		return results, err
 	}
 	return results, nil
+}
+
+func supportedProducerGenerator(name string) bool {
+	switch name {
+	case "bedrock-engineering-suite", "bedrock-engineering-suite-golem", "bedrock-debug-proxy", "bedrock-debug-proxy-golem":
+		return true
+	default:
+		return false
+	}
 }
 
 func existingArchiveFolders(serverDir string) (map[string]string, map[string]string, error) {

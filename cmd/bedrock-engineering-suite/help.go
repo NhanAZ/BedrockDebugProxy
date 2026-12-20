@@ -6,14 +6,14 @@ import (
 	"io"
 	"strings"
 
-	"github.com/NhanAZ/BedrockDebugProxy/internal/terminal"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/terminal"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
 
 func printUsage(w io.Writer) {
 	c := terminal.New(w)
-	c.Title("BedrockDebugProxy", "Minecraft Bedrock "+protocol.CurrentVersion+" traffic capture and analysis")
-	c.Usage("bedrock-debug-proxy COMMAND [arguments]")
+	c.Title("Bedrock Engineering Suite", "Minecraft Bedrock "+protocol.CurrentVersion+" traffic capture and analysis")
+	c.Usage("bedrock-engineering-suite COMMAND [arguments]")
 	c.Section("Proxy and automation")
 	c.Row("run", "Start the observation proxy or capture packs only")
 	c.Row("golem", "Simulate players on a disposable server")
@@ -37,10 +37,10 @@ func printUsage(w io.Writer) {
 	c.Row("version", "Show the build and Bedrock protocol")
 	c.Row("help [COMMAND]", "Show command options. COMMAND --help works too")
 	c.Section("Command syntax")
-	c.Text("bedrock-debug-proxy run --upstream HOST:PORT --web-viewer")
-	c.Text("bedrock-debug-proxy view CAPTURE_DIRECTORY")
-	c.Text("bedrock-debug-proxy import (proxypass|pcap2) INPUT NEW_DIRECTORY")
-	c.Text("bedrock-debug-proxy help inspect")
+	c.Text("bedrock-engineering-suite run --upstream HOST:PORT --web-viewer")
+	c.Text("bedrock-engineering-suite view CAPTURE_DIRECTORY")
+	c.Text("bedrock-engineering-suite import (proxypass|pcap2) INPUT NEW_DIRECTORY")
+	c.Text("bedrock-engineering-suite help inspect")
 	c.Section("Capture options")
 	c.Text("Use --sync-each-event for disk sync on the asynchronous writer.")
 	c.Text("Use --raknet-datagrams to keep private UDP traffic in a capture.")
@@ -58,7 +58,7 @@ func runHelp(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	if len(args) > 1 && (len(args) != 2 || args[0] != "golem") {
-		terminal.Log(stderr, "ERROR", "Use bedrock-debug-proxy help [COMMAND].")
+		terminal.Log(stderr, "ERROR", "Use bedrock-engineering-suite help [COMMAND].")
 		return 2
 	}
 	name := strings.Join(args, " ")
@@ -93,14 +93,14 @@ func parseOptions(flags *flag.FlagSet, args []string, stdout, stderr io.Writer) 
 
 func usageError(w io.Writer, name, reason string) int {
 	terminal.Log(w, "ERROR", "%s", reason)
-	terminal.Log(w, "HELP", "Run bedrock-debug-proxy help %s", name)
+	terminal.Log(w, "HELP", "Run bedrock-engineering-suite help %s", name)
 	return 2
 }
 
 func commandGuide(w io.Writer, name string, flags *flag.FlagSet) {
 	c := terminal.New(w)
 	usage := func(args string) {
-		c.Usage("bedrock-debug-proxy " + name + " " + args)
+		c.Usage("bedrock-engineering-suite " + name + " " + args)
 	}
 	switch name {
 	case "run":

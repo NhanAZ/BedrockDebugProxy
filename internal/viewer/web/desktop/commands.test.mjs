@@ -7,7 +7,7 @@ import { groups, build, defaults, formats } from "./forms.ts";
 const directory = process.env.BDP_DESKTOP_BIN;
 function help(command, archive = false) {
   return execFileSync(
-    join(directory, archive ? "bedrock-pack-archive.exe" : "bedrock-debug-proxy.exe"),
+    join(directory, archive ? "bedrock-pack-archive.exe" : "bedrock-engineering-suite.exe"),
     archive ? [command, "--help"] : ["help", ...command.split(" ").filter(Boolean)],
     { encoding: "utf8", windowsHide: true },
   );
@@ -33,7 +33,7 @@ for (const [command, sections] of Object.entries(groups)) {
     );
     if (command === "run") fields.add("packs-only");
     if (command === "golem network") fields.add("upstream"); // alias of --server
-    if (archive) fields.add("bedrock-debug-proxy"); // fixed sibling
+    if (archive) fields.add("bedrock-engineering-suite"); // fixed sibling
     assert.deepEqual(fields, flags);
     if (command === "inspect") {
       const supported = text
